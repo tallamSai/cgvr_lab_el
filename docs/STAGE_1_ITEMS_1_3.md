@@ -37,11 +37,10 @@ To repeat the profiled run, use `& ".\build\Release\RealityShift.exe" --borderle
 
 Please supply the cabinet, locker, generator and portal-frame assets described in the request sheet. Candidates and licence links are recorded there. Four visibly labelled GLB blocks keep their intended dimensions inspectable. The ceiling sample reuses the 4 m floor module upside down. [Asset request sheet](../MISSING_ASSETS.md)
 
-The current shaders provide a neutral asset preview and channel diagnostics. Items 4–6 remain pending, including cinematic PBR lighting, IBL and HDRI use, quality presets, the optimized renderer and the assembled test chamber. Physics, puzzles and audio are later work. Jolt and miniaudio have no runtime consumers in this milestone. The current glTF reader targets static meshes. The pipeline notes list its supported material features.
+The current shaders provide a neutral asset preview and channel diagnostics. Items 4–6 remain pending, including cinematic PBR lighting, IBL and HDRI use, quality presets, the optimized renderer and the assembled test chamber. Physics, puzzles and audio are later work. CMake declares Jolt 5.6.0 and miniaudio 0.11.26 with pinned local archives. Their download and integration belong to the physics and audio milestones. The current glTF reader targets static meshes. The pipeline notes list its supported material features.
 
 ## Disk use
 
 Rounded decimal MB at handoff, including both build configurations, test outputs and Git history. The working folder occupies about **835 MB**. Assets account for **75.0 MB**. Build outputs and local QA files account for **124.4 MB**, extracted third-party sources and their builds for **454.1 MB**, and downloads plus portable tool caches for **121.5 MB**. All files together fit below the 1.5 GB repo/build allowance, the 3.5 GB asset allowance and the 10 GB workspace ceiling. Git excludes `"build/"`, `"downloads/"` and `"third_party/"`.
 
 Setup, core loop, asset pipeline and timing diagnostics were committed independently. The manual checks cover input feel, the overlay, screenshot capture and rebuilds. [Manual checklist](MANUAL_TEST.md)
-
