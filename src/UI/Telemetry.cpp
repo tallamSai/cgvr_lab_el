@@ -46,17 +46,21 @@ Stats Telemetry::summarize() const {
     if (gpuCount) {
         auto sortedGpu = gpuTimes;
         int p = static_cast<int>(std::ceil(gpuCount * 0.99)) - 1;
-        std::nth_element(sortedGpu.begin(), sortedGpu.begin() + p, sortedGpu.begin() + gpuCount);
+        std::nth_element(sortedGpu.data(), sortedGpu.data() + p, sortedGpu.data() + gpuCount);
         s.gpuP99Ms = sortedGpu[p];
     }
     if (!count)
         return s;
     auto sorted = times;
-    std::sort(sorted.begin(), sorted.begin() + count);
-    const int tail = std::max(1, (count + 99) / 100);
-    s.meanMs = std::accumulate(sorted.begin(), sorted.begin() + count, 0.0f) / count;
-    s.p99Ms = sorted[static_cast<int>(std::ceil(count * 0.99)) - 1];
-    s.lowFps = 1000.0f * tail / std::accumulate(sorted.begin() + count - tail, sorted.begin() + count, 0.0f);
+    const int tail = (count + 99) / 100;
+    const int p99 = static_cast<int>(std::ceil(count * 0.99)) - 1;
+    // Partition once. The worst ceil(N/100) frames occupy the tail in arbitrary order.
+    // Using contiguous pointers also keeps Debug iterator checks out of the profiler.
+    auto values = sorted.data();
+    std::nth_element(values, values + p99, values + count);
+    s.meanMs = std::accumulate(values, values + count, 0.0f) / count;
+    s.p99Ms = values[p99];
+    s.lowFps = 1000.0f * tail / std::accumulate(values + count - tail, values + count, 0.0f);
     return s;
 }
 void Telemetry::beginScene() {

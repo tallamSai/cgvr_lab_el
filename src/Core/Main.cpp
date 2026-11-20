@@ -4,6 +4,7 @@
 #include "Renderer/Preview.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 #include <future>
+#include <fstream>
 #include <chrono>
 #include <algorithm>
 #include <atomic>
@@ -35,13 +36,17 @@ int main(int argc, char **argv) {
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
     glfwWindowHint(GLFW_SRGB_CAPABLE, GLFW_TRUE);
     int limit = 0, cap = 0, widthHint = 1280, heightHint = 720, inspect = 0, warmup = 90;
-    bool sync = true, screenshot = false, borderless = false;
+    bool sync = true, screenshot = false, borderless = false, profile = false;
     std::string levelName = "foundation.json";
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
             if (a == "--no-vsync") {
                 sync = false;
+                continue;
+            }
+            if (a == "--profile") {
+                profile = true;
                 continue;
             }
             if (a == "--borderless") {
@@ -114,10 +119,15 @@ int main(int argc, char **argv) {
         glfwSwapInterval(sync);
         telemetry.channel = inspect;
         constexpr double tick = 1.0 / 120.0;
-        int rendered = 0, fbw = 0, fbh = 0;
+        int64_t rendered = 0;
+        int fbw = 0, fbh = 0;
+        const int64_t stopFrame = int64_t(limit) + warmup;
+        std::array<std::array<double, 5>, 2048> trace{};
+        size_t traceFrames = 0;
         bool ready = false, snapHeld = false;
         double previous = glfwGetTime(), accumulator = 0;
-        while (!glfwWindowShouldClose(w) && (!limit || rendered < limit + warmup)) {
+        while (!glfwWindowShouldClose(w) && (!limit || rendered < stopFrame)) {
+            const double pollStart = profile ? glfwGetTime() : 0;
             glfwPollEvents();
             if (input.pressed(rs::Action::Quit))
                 break;
@@ -182,12 +192,13 @@ int main(int argc, char **argv) {
             if (ready && telemetry.preview)
                 preview.draw(projection * view, telemetry.channel, telemetry);
             telemetry.endScene();
+            const double overlayStart = profile ? glfwGetTime() : 0;
             telemetry.overlay(!input.captured());
             if (ready)
                 ++rendered;
             bool snap = glfwGetKey(w, GLFW_KEY_F12) == GLFW_PRESS;
             if ((snap && !snapHeld) ||
-                (ready && screenshot && rendered == (limit ? limit + warmup : warmup + 1))) {
+                (ready && screenshot && rendered == (limit ? stopFrame : int64_t(warmup) + 1))) {
                 const auto file = root / "build" / "screenshots" /
                                   ("inspection-" +
                                    std::to_string(static_cast<long long>(
@@ -197,14 +208,37 @@ int main(int argc, char **argv) {
                 std::printf("capture=%s\n", file.string().c_str());
             }
             snapHeld = snap;
+            const double swapStart = profile ? glfwGetTime() : 0;
             glfwSwapBuffers(w);
+            const double capStart = profile ? glfwGetTime() : 0;
             if (telemetry.cap > 0)
                 pacer.wait(now + 1.0 / telemetry.cap);
+            if (profile && ready && rendered > warmup) {
+                trace[traceFrames++ % trace.size()] = {now - pollStart, overlayStart - now,
+                                                       swapStart - overlayStart, capStart - swapStart,
+                                                       glfwGetTime() - capStart};
+            }
         }
         std::printf("framebuffer=%dx%d warmup=%d vsync=%d cap=%d\n", fbw, fbh, warmup, int(sync),
                     telemetry.cap);
         std::printf("camera_m=(%.3f,%.3f,%.3f) raw_mouse_available=%d\n", camera.current.x, camera.current.y,
                     camera.current.z, glfwRawMouseMotionSupported());
+        if (profile && traceFrames) {
+            auto path =
+                root / "build" /
+                ("frame-trace-" +
+                 std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) + ".csv");
+            std::ofstream output(path);
+            output.exceptions(std::ios::badbit | std::ios::failbit);
+            output << "poll_ms,scene_cpu_ms,overlay_and_capture_ms,swap_ms,limiter_ms\n";
+            for (size_t i = traceFrames - std::min(traceFrames, trace.size()); i < traceFrames; ++i) {
+                const auto &sample = trace[i % trace.size()];
+                for (size_t c = 0; c < sample.size(); ++c)
+                    output << (c ? "," : "") << 1000.0 * sample[c];
+                output << '\n';
+            }
+            std::printf("trace=%s\n", path.string().c_str());
+        }
         auto s = telemetry.summarize();
         std::printf("frames=%d mean_ms=%.3f p99_ms=%.3f low_1pct_fps=%.2f scene_gpu_ms=%.4f gpu_p99_ms=%.4f "
                     "draws=%d triangles=%d gl_errors=%d\n",
