@@ -1,0 +1,33 @@
+#pragma once
+#include "Scene/Scene.hpp"
+#include <array>
+namespace rs {
+class Telemetry;
+class Preview {
+  public:
+    explicit Preview(const fs::path &shaders);
+    ~Preview();
+    Preview(const Preview &) = delete;
+    Preview &operator=(const Preview &) = delete;
+    void upload(Scene scene);
+    void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats) const;
+
+  private:
+    struct Geometry {
+        unsigned vao{}, vbo{}, ebo{};
+        int count{};
+        size_t material{};
+    };
+    struct Surface {
+        Material material;
+        std::array<unsigned, Channels> samplers{};
+        std::array<bool, Channels> xyNormal{};
+    };
+    std::vector<unsigned> textures, samplers;
+    std::vector<Geometry> geometry;
+    std::vector<Surface> surfaces;
+    std::vector<Node> nodes;
+    unsigned program{};
+};
+void captureFrame(const fs::path &filename, int width, int height);
+} // namespace rs

@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 include("cmake/Dependencies.cmake")
 
 add_executable(RealityShift "src/Core/Main.cpp" "src/Core/Controls.cpp" "src/UI/Telemetry.cpp")
+target_sources(RealityShift PRIVATE "src/Assets/Images.cpp" "src/Assets/Import.cpp" "src/Levels/Level.cpp" "src/Renderer/Preview.cpp")
 target_include_directories(RealityShift PRIVATE "src")
 target_compile_definitions(RealityShift PRIVATE GLFW_INCLUDE_NONE NOMINMAX WIN32_LEAN_AND_MEAN "$<$<CONFIG:Debug>:RS_DEBUG>")
 target_compile_options(RealityShift PRIVATE /W4 /permissive- /utf-8)

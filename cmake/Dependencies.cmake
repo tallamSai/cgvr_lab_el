@@ -37,10 +37,12 @@ add_custom_command(OUTPUT "${gen}/src/gl.c" "${gen}/include/glad/gl.h"
   DEPENDS "${glad_SOURCE_DIR}/glad/files/gl.xml" VERBATIM)
 add_library(glad_gl STATIC "${gen}/src/gl.c")
 target_include_directories(glad_gl PUBLIC "${gen}/include")
-add_library(rs_imgui STATIC EXCLUDE_FROM_ALL
-  "${imgui_SOURCE_DIR}/imgui.cpp" "${imgui_SOURCE_DIR}/imgui_draw.cpp"
-  "${imgui_SOURCE_DIR}/imgui_tables.cpp" "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
-  "${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp" "${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp")
-target_include_directories(rs_imgui PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
-target_link_libraries(rs_imgui PRIVATE glfw)
+# The executable consumes this interface only in Debug. Multi-config Ninja therefore
+# builds no ImGui objects for Release, even when both configurations share a build tree.
+add_library(rs_imgui INTERFACE)
+foreach(source IN ITEMS imgui.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp
+    backends/imgui_impl_glfw.cpp backends/imgui_impl_opengl3.cpp)
+  target_sources(rs_imgui INTERFACE "${imgui_SOURCE_DIR}/${source}")
+endforeach()
+target_include_directories(rs_imgui SYSTEM INTERFACE "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
 

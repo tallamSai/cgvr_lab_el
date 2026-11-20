@@ -1,0 +1,337 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        4
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "concrete_floor_02",
+      "mesh": 0,
+      "translation": [
+        -1.875,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "blue_metal_plate",
+      "mesh": 1,
+      "translation": [
+        -0.625,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "interior_tiles",
+      "mesh": 2,
+      "translation": [
+        0.625,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Metal009",
+      "mesh": 3,
+      "translation": [
+        1.875,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Swatch rail",
+      "translation": [
+        0,
+        1.3,
+        0
+      ],
+      "children": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "concrete_floor_02",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      },
+      "occlusionTexture": {
+        "index": 2
+      }
+    },
+    {
+      "name": "blue_metal_plate",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 3
+        },
+        "metallicRoughnessTexture": {
+          "index": 5
+        }
+      },
+      "normalTexture": {
+        "index": 4
+      },
+      "occlusionTexture": {
+        "index": 5
+      },
+      "emissiveTexture": {
+        "index": 3
+      },
+      "emissiveFactor": [
+        0.1,
+        0.25,
+        0.5
+      ]
+    },
+    {
+      "name": "interior_tiles",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 6
+        },
+        "metallicRoughnessTexture": {
+          "index": 8
+        }
+      },
+      "normalTexture": {
+        "index": 7
+      },
+      "occlusionTexture": {
+        "index": 8
+      }
+    },
+    {
+      "name": "Metal009",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 9
+        },
+        "metallicRoughnessTexture": {
+          "index": 11
+        }
+      },
+      "normalTexture": {
+        "index": 10
+      },
+      "occlusionTexture": {
+        "index": 11
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    },
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 1
+        }
+      ]
+    },
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 2
+        }
+      ]
+    },
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 3
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "uri": "../surfaces/concrete_floor_02/concrete_floor_02_diff_1k.jpg"
+    },
+    {
+      "uri": "../surfaces/concrete_floor_02/concrete_floor_02_nor_gl_1k.png"
+    },
+    {
+      "uri": "../surfaces/concrete_floor_02/concrete_floor_02_arm_1k.png"
+    },
+    {
+      "uri": "../surfaces/blue_metal_plate/blue_metal_plate_diff_1k.jpg"
+    },
+    {
+      "uri": "../surfaces/blue_metal_plate/blue_metal_plate_nor_gl_1k.png"
+    },
+    {
+      "uri": "../surfaces/blue_metal_plate/blue_metal_plate_arm_1k.png"
+    },
+    {
+      "uri": "../surfaces/interior_tiles/interior_tiles_diff_1k.jpg"
+    },
+    {
+      "uri": "../surfaces/interior_tiles/interior_tiles_nor_gl_1k.png"
+    },
+    {
+      "uri": "../surfaces/interior_tiles/interior_tiles_arm_1k.png"
+    },
+    {
+      "uri": "../surfaces/Metal009/Metal009_Color.jpg"
+    },
+    {
+      "uri": "../surfaces/Metal009/Metal009_NormalGL.jpg"
+    },
+    {
+      "uri": "../surfaces/Metal009/Metal009_ORM.png"
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    },
+    {
+      "source": 3
+    },
+    {
+      "source": 4
+    },
+    {
+      "source": 5
+    },
+    {
+      "source": 6
+    },
+    {
+      "source": 7
+    },
+    {
+      "source": 8
+    },
+    {
+      "source": 9
+    },
+    {
+      "source": 10
+    },
+    {
+      "source": 11
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 140,
+      "uri": "data:application/octet-stream;base64,4XoUv+F6FL8AAAAA4XoUP+F6FL8AAAAA4XoUP+F6FD8AAAAA4XoUv+F6FD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAEAAgAAAAIAAwA="
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 48,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 96,
+      "byteLength": 32
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 128,
+      "byteLength": 12
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC3",
+      "min": [
+        -0.58,
+        -0.58,
+        0
+      ],
+      "max": [
+        0.58,
+        0.58,
+        0
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 6,
+      "type": "SCALAR"
+    }
+  ]
+}
