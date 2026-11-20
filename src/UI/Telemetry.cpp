@@ -1,0 +1,95 @@
+#include "UI/Telemetry.hpp"
+#include <glad/gl.h>
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+#ifdef RS_DEBUG
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+#endif
+namespace rs {
+Telemetry::Telemetry(GLFWwindow* window) {
+    glGenQueries(static_cast<int>(queries.size()),queries.data());
+#ifdef RS_DEBUG
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGui::GetIO().IniFilename = nullptr;
+    ImGui_ImplGlfw_InitForOpenGL(window,true);
+    ImGui_ImplOpenGL3_Init("#version 450 core");
+#else
+    (void)window;
+#endif
+}
+Telemetry::~Telemetry() {
+#ifdef RS_DEBUG
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
+#endif
+    glDeleteQueries(static_cast<int>(queries.size()),queries.data());
+}
+void Telemetry::sample(double seconds) {
+    if (seconds <= 0) return;
+    times[head] = static_cast<float>(seconds * 1000);
+    head = (head + 1) % capacity;
+    count = std::min(capacity,count+1);
+}
+Stats Telemetry::summarize() const {
+    Stats s{}; s.frames=count; s.gpuMs=gpuMs; s.draws=draws; s.triangles=triangles;
+    if (!count) return s;
+    auto sorted = times;
+    std::sort(sorted.begin(), sorted.begin()+count);
+    const int tail = std::max(1,(count+99)/100);
+    s.meanMs=std::accumulate(sorted.begin(),sorted.begin()+count,0.0f)/count;
+    s.p99Ms=sorted[static_cast<int>(std::ceil(count*0.99))-1];
+    s.lowFps=1000.0f*tail/std::accumulate(sorted.begin()+count-tail,sorted.begin()+count,0.0f);
+    return s;
+}
+void Telemetry::beginScene() {
+    draws=triangles=0;
+    if (pending[slot]) {
+        GLint ready=0;
+        glGetQueryObjectiv(queries[2*slot+1], GL_QUERY_RESULT_AVAILABLE, &ready);
+        if (!ready) return;
+        GLuint64 a,b;
+        glGetQueryObjectui64v(queries[2*slot],GL_QUERY_RESULT,&a);
+        glGetQueryObjectui64v(queries[2*slot+1],GL_QUERY_RESULT,&b);
+        gpuMs=static_cast<float>(static_cast<double>(b-a)*1e-6);
+        pending[slot]=false;
+    }
+    recording=true;
+    glQueryCounter(queries[2*slot],GL_TIMESTAMP);
+}
+void Telemetry::endScene() {
+    if (recording) {
+        glQueryCounter(queries[2*slot+1],GL_TIMESTAMP);
+        pending[slot]=true;
+        recording=false;
+    }
+    slot=(slot+1)%pending.size();
+}
+void Telemetry::overlay(bool interactive) {
+#ifdef RS_DEBUG
+    ImGui_ImplOpenGL3_NewFrame(); ImGui_ImplGlfw_NewFrame(); ImGui::NewFrame();
+    ImGui::SetNextWindowBgAlpha(0.9f);
+    ImGui::SetNextWindowSize(ImVec2(345,0), ImGuiCond_FirstUseEver);
+    if(ImGui::Begin("Reality Shift | Foundation",nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
+        static Stats s{}; static double next=0;
+        if (ImGui::GetTime()>=next) {s=summarize();next=ImGui::GetTime()+0.25;}
+        ImGui::TextUnformatted(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+        ImGui::Text("Frame %.2f ms   P99 %.2f ms",s.meanMs,s.p99Ms);
+        ImGui::Text("1%% low %.1f FPS   Scene GPU %.3f ms",s.lowFps,s.gpuMs);
+        ImGui::PlotLines("##frame",times.data(),count,count==capacity?head:0,"frame time (ms)",0,33.3f,ImVec2(310,55));
+        ImGui::Text("%d scene draws   %d triangles",draws,triangles);
+        ImGui::Checkbox("Asset preview pass",&preview);
+        ImGui::Checkbox("VSync",&vsync);
+        ImGui::SliderInt("Frame cap",&cap,0,240,"%d FPS");
+        ImGui::TextUnformatted(interactive?"Tab to capture mouse":"Tab for controls | F11 fullscreen");
+    }
+    ImGui::End(); ImGui::Render(); ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+#else
+    (void)interactive;
+#endif
+}
+}

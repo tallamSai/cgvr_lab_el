@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.28)
+project(RealityShift VERSION 0.1.0 LANGUAGES C CXX)
+if(NOT WIN32)
+  message(FATAL_ERROR "Reality Shift targets Windows desktops")
+endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+include("cmake/Dependencies.cmake")
+
+add_executable(RealityShift "src/Core/Main.cpp" "src/UI/Telemetry.cpp")
+target_include_directories(RealityShift PRIVATE "src")
+target_compile_definitions(RealityShift PRIVATE GLFW_INCLUDE_NONE NOMINMAX WIN32_LEAN_AND_MEAN "$<$<CONFIG:Debug>:RS_DEBUG>")
+target_compile_options(RealityShift PRIVATE /W4 /permissive- /utf-8)
+target_link_libraries(RealityShift PRIVATE glfw glad_gl glm::glm-header-only assimp::assimp nlohmann_json::nlohmann_json "$<$<CONFIG:Debug>:rs_imgui>")
+target_include_directories(RealityShift SYSTEM PRIVATE "${stb_SOURCE_DIR}")
+

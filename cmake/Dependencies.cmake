@@ -1,0 +1,46 @@
+include(FetchContent)
+find_package(Python3 3.12 REQUIRED COMPONENTS Interpreter)
+set(FETCHCONTENT_BASE_DIR "${CMAKE_SOURCE_DIR}/third_party" CACHE PATH "" FORCE)
+file(READ "${CMAKE_CURRENT_LIST_DIR}/dependencies.json" deps)
+# Only preflighted local archives may enter this build. FetchContent never initiates network traffic.
+foreach(lib IN ITEMS glfw glm glad assimp stb imgui json)
+  string(JSON filename GET "${deps}" "${lib}" file)
+  string(JSON digest GET "${deps}" "${lib}" sha256)
+  set(archive "${CMAKE_SOURCE_DIR}/downloads/${filename}")
+  if(NOT EXISTS "${archive}")
+    message(FATAL_ERROR "Missing ${filename}. Run tools/fetch.py for the sized dependency list.")
+  endif()
+  FetchContent_Declare(${lib} URL "${archive}" URL_HASH "SHA256=${digest}" SOURCE_SUBDIR "rs_no_auto_build")
+  FetchContent_MakeAvailable(${lib})
+endforeach()
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+set(GLM_BUILD_LIBRARY OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
+set(ASSIMP_NO_EXPORT ON CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_GLTF_IMPORTER ON CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ZLIB ON CACHE BOOL "" FORCE)
+set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
+set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+foreach(lib IN ITEMS glfw glm assimp json)
+  add_subdirectory("${${lib}_SOURCE_DIR}" "${${lib}_BINARY_DIR}" EXCLUDE_FROM_ALL)
+endforeach()
+set(gen "${PROJECT_BINARY_DIR}/generated/glad")
+add_custom_command(OUTPUT "${gen}/src/gl.c" "${gen}/include/glad/gl.h"
+  COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${glad_SOURCE_DIR}" "PYTHONDONTWRITEBYTECODE=1"
+    "${Python3_EXECUTABLE}" -B -m glad --quiet --reproducible --api gl:core=4.5
+    --extensions GL_EXT_texture_filter_anisotropic --out-path "${gen}" c
+  DEPENDS "${glad_SOURCE_DIR}/glad/files/gl.xml" VERBATIM)
+add_library(glad_gl STATIC "${gen}/src/gl.c")
+target_include_directories(glad_gl PUBLIC "${gen}/include")
+add_library(rs_imgui STATIC EXCLUDE_FROM_ALL
+  "${imgui_SOURCE_DIR}/imgui.cpp" "${imgui_SOURCE_DIR}/imgui_draw.cpp"
+  "${imgui_SOURCE_DIR}/imgui_tables.cpp" "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
+  "${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp" "${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp")
+target_include_directories(rs_imgui PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
+target_link_libraries(rs_imgui PRIVATE glfw)
+

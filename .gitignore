@@ -1,0 +1,8 @@
+/build/
+/downloads/
+/third_party/
+/.cache/
+CMakeUserPresets.json
+imgui.ini
+*.user
+__pycache__/

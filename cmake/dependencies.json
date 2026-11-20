@@ -1,0 +1,44 @@
+{
+  "glfw": {
+    "url": "https://deb.debian.org/debian/pool/main/g/glfw3/glfw3_3.4.orig.tar.gz",
+    "size": 936948,
+    "file": "glfw3_3.4.orig.tar.gz",
+    "sha256": "c038d34200234d071fae9345bc455e4a8f2f544ab60150765d7704e08f3dac01"
+  },
+  "glm": {
+    "url": "https://deb.debian.org/debian/pool/main/g/glm/glm_1.0.1+ds.orig.tar.xz",
+    "size": 3030568,
+    "file": "glm_1.0.1+ds.orig.tar.xz",
+    "sha256": "899644d5c2344cea27eb733f863ec7c8aab989c96765c05b4a015262ca649ffd"
+  },
+  "imgui": {
+    "url": "https://deb.debian.org/debian/pool/main/i/imgui/imgui_1.90.1+ds.orig.tar.xz",
+    "size": 824644,
+    "file": "imgui_1.90.1+ds.orig.tar.xz",
+    "sha256": "ecce377df0f90b292f15dcbd83d438bddc162b2388c881132bde18c787572a1c"
+  },
+  "stb": {
+    "url": "https://deb.debian.org/debian/pool/main/libs/libstb/libstb_0.0~git20241109.5c20573+ds.orig.tar.xz",
+    "size": 1158700,
+    "file": "libstb_0.0~git20241109.5c20573+ds.orig.tar.xz",
+    "sha256": "a3a5820445a7dd063516bb542a5cd54ced8efc9c5a30bfbaae1bab6dec2c1a74"
+  },
+  "assimp": {
+    "url": "https://sources.buildroot.net/assimp/assimp-5.4.3.tar.gz",
+    "size": 53964510,
+    "file": "assimp-5.4.3.tar.gz",
+    "sha256": "66dfbaee288f2bc43172440a55d0235dfc7bf885dda6435c038e8000e79582cb"
+  },
+  "json": {
+    "url": "https://deb.debian.org/debian/pool/main/n/nlohmann-json3/nlohmann-json3_3.11.3.orig.tar.gz",
+    "size": 8053705,
+    "file": "nlohmann-json3_3.11.3.orig.tar.gz",
+    "sha256": "0d8ef5af7f9794e3263480193c491549b2ba6cc74bb018906202ada498a79406"
+  },
+  "glad": {
+    "url": "https://files.pythonhosted.org/packages/6e/5a/d62b24fe1c7c2f34e15c2aa4418a5327a8550fdc272999a59e0dddebc3ee/glad2-2.0.8.tar.gz",
+    "size": 586041,
+    "file": "glad2-2.0.8.tar.gz",
+    "sha256": "b84079b9fa404f37171b961bdd1d8da21370e6c818defb8481c5b3fe3d6436da"
+  }
+}
