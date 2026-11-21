@@ -1,4 +1,5 @@
 #version 450 core
+layout(location=1) out vec4 normalRough;layout(location=2) out vec4 reflected;
 layout(location=0) out vec4 color;
 in vec3 N;
 in vec4 T;
@@ -107,6 +108,7 @@ vec3 shade(vec3 baseColor,vec3 n,vec3 geom,float metal,float rough,float ao){
         }
         vec2 ab=texture(brdfLut,vec2(nv,rough)).rg;
         vec3 F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
+        reflected=vec4(ao*spec*(f0*ab.x+ab.y),1);
         result+=ao*((1.-metal)*(1.-F)*baseColor*texture(irradiance,n).rgb+spec*(f0*ab.x+ab.y));
     }
     return result;
@@ -133,6 +135,7 @@ void main(){
     float ao=mix(1.0,sampleMap(3,vec4(1)).r,factors.w);
     vec3 e=emission*sampleMap(4,vec4(1)).rgb;
     // The unlit fallback preserves material inspection independently of the light rig.
+    reflected=vec4(0);normalRough=vec4(n,clamp(mr.g*factors.y,mix(.045,.32,smoothstep(.85,.98,normalize(N).y)),1.));
     vec3 shown=features.w==0?albedo.rgb+e:shade(albedo.rgb,n,normalize(gl_FrontFacing?N:-N),clamp(mr.b*factors.x,0.,1.),clamp(mr.g*factors.y,mix(.045,.32,smoothstep(.85,.98,normalize(N).y)),1.),ao)+e;
     if(channel==1)shown=albedo.rgb;
     if(channel==2)shown=n*0.5+0.5;

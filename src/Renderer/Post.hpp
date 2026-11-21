@@ -1,0 +1,27 @@
+#pragma once
+#include "Renderer/Targets.hpp"
+#include "Renderer/Settings.hpp"
+#include "Scene/Lighting.hpp"
+#include <filesystem>
+#include <glm/glm.hpp>
+namespace rs {
+struct Surface {
+ GLuint id{};int w{},h{};
+ ~Surface(){glDeleteTextures(1,&id);}
+ void size(int,int);
+};
+class Post {
+ struct Frame {glm::mat4 proj,invProj,view,invView,spotVP;
+ glm::vec4 spot,point,spotColor,pointColor,axisCone,params,look,grade;
+ } frame{};
+ GLuint block{},aoProgram{},bilateral{},compose{};
+ Surface ping[2],occlusion,filtered;
+ GLuint current{};int next{},width{},height{};
+ void run(GLuint program,Surface& dst,int mode=0);
+ void composite(GLuint program,int mode=0);
+public:
+ explicit Post(const std::filesystem::path&);
+ ~Post();
+ GLuint apply(const Targets&,const RenderSettings&,const Lighting&,const glm::mat4&,const glm::mat4&,const glm::mat4&,int,int);
+};
+}

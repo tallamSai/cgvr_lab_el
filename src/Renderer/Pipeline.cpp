@@ -14,7 +14,7 @@ void matrix(GLuint prog, int loc, const glm::mat4 &m) {
     glProgramUniformMatrix4fv(prog, loc, 1, GL_FALSE, glm::value_ptr(m));
 }
 } // namespace
-Pipeline::Pipeline(const std::filesystem::path &root) : environment(root / "shaders") {
+Pipeline::Pipeline(const std::filesystem::path &root) : post(root/"shaders"),environment(root / "shaders") {
     glGenQueries(1,&shadowQuery);glCreateSamplers(1,&compareSampler);
     glSamplerParameteri(compareSampler,GL_TEXTURE_COMPARE_MODE,GL_COMPARE_REF_TO_TEXTURE);
     glSamplerParameteri(compareSampler,GL_TEXTURE_COMPARE_FUNC,GL_LEQUAL);
@@ -213,10 +213,12 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     timers.mark(3);
     targets.resolve();
     timers.mark(4);
+    GLuint image=targets.hdr();
+    if(loaded && !s.shadowView && !ui.channel)image=post.apply(targets,s,rig,p,v,spotMatrix,w,h);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_FRAMEBUFFER_SRGB);
-    glBindTextureUnit(0, targets.hdr());
+    glBindTextureUnit(0,image);
     glBindSampler(0, 0);
     glUseProgram(tone);glBindSampler(6,0);
     glProgramUniform1f(tone, 0, s.exposure);

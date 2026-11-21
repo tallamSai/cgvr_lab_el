@@ -3,12 +3,13 @@
 #include "Renderer/Targets.hpp"
 #include "Renderer/PassTimers.hpp"
 #include "Renderer/Settings.hpp"
+#include "Renderer/Post.hpp"
 #include "Scene/Lighting.hpp"
 namespace rs {
 class Preview;
 class Telemetry;
 class Pipeline {
-    Targets targets;
+    Targets targets; Post post;
     Environment environment;
     PassTimers timers;
     Lighting rig;
