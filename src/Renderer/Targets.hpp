@@ -1,13 +1,15 @@
 #pragma once
+#include <filesystem>
 #include <glad/gl.h>
 namespace rs {
 class Targets {
-    GLuint fb[2]{}, textures[8]{};
+    GLuint fb{},resolver{}, textures[8]{};
     int width = 0, height = 0, samples = 0;
     void reset();
 
   public:
-    ~Targets() { reset(); }
+    explicit Targets(const std::filesystem::path& shaders);
+    ~Targets() { reset();glDeleteProgram(resolver); }
     void resize(int w, int h, int n);
     void begin();
     void resolve();

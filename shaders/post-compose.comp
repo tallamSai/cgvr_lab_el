@@ -13,11 +13,12 @@ vec4 effect(vec2 uv) {
     vec3 n = textureLod(material, uv, 0).xyz;
     float z = position(uv).z;
     bool ultra = params.x > 2.;
-    int first = ultra ? -2 : 0, last = ultra ? 2 : 1;
+    int first=ultra?-1:0,last=1;
     for (int y = first; y <= last; y++)
         for (int x = first; x <= last; x++) {
-            vec2 delta = vec2(x, y) - fract(pixel);
-            vec2 q = clamp((floor(pixel) + vec2(x, y) + .5) / size, 0., 1.);
+            vec2 texel=(ultra?round(pixel):floor(pixel))+vec2(x,y);
+            vec2 delta=texel-pixel;
+            vec2 q = clamp((texel + .5) / size, 0., 1.);
             float spatial = ultra ? exp(-.35 * dot(delta, delta))
                                   : max(0., 1. - abs(delta.x)) * max(0., 1. - abs(delta.y));
             float weight = spatial * exp(-18. * abs(position(q).z - z)) *

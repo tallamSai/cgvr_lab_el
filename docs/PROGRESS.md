@@ -40,3 +40,5 @@
 - Final pass 2: retained half-resolution Ultra fog and depth-aware reconstruction. Integrated ambient fog analytically, bounded local shadow sampling to light volumes and removed the separate 25-tap blur.
 
 - Final pass 3: SSR skips nonintersecting 8x8 depth intervals. Distance, resolution and iteration budgets bound work. A blue-noise start, refined depth hit, roughness-scaled depth/normal filter and confidence fades reconstruct the reflection.
+
+- Final pass 4: removing the entire old SSR and fog costs would still leave Ultra at 18.8 ms against 14 ms. Ultra now computes AO at half resolution with a nine-tap bilateral reconstruction, retains 4x MSAA, and resolves HDR and coherent surface data together. Static shadow caching is retained.

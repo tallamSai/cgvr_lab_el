@@ -16,7 +16,7 @@ void matrix(GLuint prog, int loc, const glm::mat4 &m) {
 }
 } // namespace
 Pipeline::Pipeline(const std::filesystem::path &root)
-    : post(root / "shaders"), environment(root / "shaders") {
+    : targets(root/"shaders"),post(root / "shaders"), environment(root / "shaders") {
     glGenQueries(1, &shadowQuery);
     glCreateSamplers(1, &compareSampler);
     glSamplerParameteri(compareSampler, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);

@@ -1,0 +1,22 @@
+#version 450 core
+layout(local_size_x=8,local_size_y=8) in;
+layout(binding=0) uniform sampler2DMS colorMS;
+layout(binding=1) uniform sampler2DMS depthMS;
+layout(binding=2) uniform sampler2DMS normalMS;
+layout(binding=3) uniform sampler2DMS specMS;
+layout(rgba16f,binding=0) writeonly uniform image2D hdr;
+layout(r32f,binding=1) writeonly uniform image2D depth;
+layout(rgba16f,binding=2) writeonly uniform image2D normal;
+layout(rgba16f,binding=3) writeonly uniform image2D spec;
+void main(){
+ ivec2 px=ivec2(gl_GlobalInvocationID.xy);if(any(greaterThanEqual(px,imageSize(hdr))))return;
+ vec4 c=texelFetch(colorMS,px,0);float z=texelFetch(depthMS,px,0).r;int nearest=0;
+ int samples=textureSamples(colorMS);
+ for(int i=1;i<samples;++i){
+    c+=texelFetch(colorMS,px,i);float d=texelFetch(depthMS,px,i).r;
+    if(d>z){z=d;nearest=i;} // Reverse Z: the greatest value is nearest the camera.
+ }
+ imageStore(hdr,px,c/float(samples));imageStore(depth,px,vec4(z));
+ // A single surface's depth, normal and probe contribution stay coherent at silhouettes.
+ imageStore(normal,px,texelFetch(normalMS,px,nearest));imageStore(spec,px,texelFetch(specMS,px,nearest));
+}

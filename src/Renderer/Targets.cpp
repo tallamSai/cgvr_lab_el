@@ -1,13 +1,15 @@
 #include "Renderer/Targets.hpp"
+#include "Renderer/Program.hpp"
 #include <stdexcept>
 namespace rs {
 void checkFramebuffer(GLuint f) {
     if (glCheckNamedFramebufferStatus(f, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
         throw std::runtime_error("Incomplete renderer framebuffer");
 }
+Targets::Targets(const std::filesystem::path& shaders):resolver(loadCompute(shaders/"resolve.comp")){}
 void Targets::reset() {
     glDeleteTextures(8, textures);
-    glDeleteFramebuffers(2, fb);
+    glDeleteFramebuffers(1, &fb);
 }
 void Targets::resize(int w, int h, int n) {
     if (w == width && h == height && n == samples)
@@ -16,7 +18,7 @@ void Targets::resize(int w, int h, int n) {
     width = w;
     height = h;
     samples = n;
-    glCreateFramebuffers(2, fb);
+    glCreateFramebuffers(1, &fb);
     // Even the one-sample preset uses the same resolve path and linear float formats.
     glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 2, textures);
     glTextureStorage2DMultisample(textures[0], n, GL_RGBA16F, w, h, GL_TRUE);
@@ -24,14 +26,12 @@ void Targets::resize(int w, int h, int n) {
     glCreateTextures(GL_TEXTURE_2D, 1, &textures[2]);
     glTextureStorage2D(textures[2], 1, GL_RGBA16F, w, h);
     glTextureParameteri(textures[2], GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glNamedFramebufferTexture(fb[0], GL_COLOR_ATTACHMENT0, textures[0], 0);
-    glNamedFramebufferTexture(fb[0], GL_DEPTH_ATTACHMENT, textures[1], 0);
-    glNamedFramebufferTexture(fb[1], GL_COLOR_ATTACHMENT0, textures[2], 0);
+    glNamedFramebufferTexture(fb, GL_COLOR_ATTACHMENT0, textures[0], 0);
+    glNamedFramebufferTexture(fb, GL_DEPTH_ATTACHMENT, textures[1], 0);
     glCreateTextures(GL_TEXTURE_2D, 1, &textures[3]);
-    glTextureStorage2D(textures[3], 1, GL_DEPTH_COMPONENT32F, w, h);
+    glTextureStorage2D(textures[3], 1, GL_R32F, w, h);
     glTextureParameteri(textures[3], GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTextureParameteri(textures[3], GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glNamedFramebufferTexture(fb[1], GL_DEPTH_ATTACHMENT, textures[3], 0);
     for (int i = 0; i < 2; ++i) {
         auto &ms = textures[4 + 2 * i];
         auto &dst = textures[5 + 2 * i];
@@ -41,16 +41,14 @@ void Targets::resize(int w, int h, int n) {
         glTextureStorage2D(dst, 1, GL_RGBA16F, w, h);
         glTextureParameteri(dst, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTextureParameteri(dst, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glNamedFramebufferTexture(fb[0], GL_COLOR_ATTACHMENT1 + i, ms, 0);
-        glNamedFramebufferTexture(fb[1], GL_COLOR_ATTACHMENT1 + i, dst, 0);
+        glNamedFramebufferTexture(fb, GL_COLOR_ATTACHMENT1 + i, ms, 0);
     }
     GLenum buffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2};
-    glNamedFramebufferDrawBuffers(fb[0], 3, buffers);
-    for (auto f : fb)
-        checkFramebuffer(f);
+    glNamedFramebufferDrawBuffers(fb, 3, buffers);
+    checkFramebuffer(fb);
 }
 void Targets::begin() {
-    glBindFramebuffer(GL_FRAMEBUFFER, fb[0]);
+    glBindFramebuffer(GL_FRAMEBUFFER, fb);
     glViewport(0, 0, width, height);
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
@@ -59,12 +57,12 @@ void Targets::begin() {
     glClearColor(.013f, .018f, .025f, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
-void Targets::resolve() {
-    for (int i = 0; i < 3; ++i) {
-        glNamedFramebufferReadBuffer(fb[0], GL_COLOR_ATTACHMENT0 + i);
-        glNamedFramebufferDrawBuffer(fb[1], GL_COLOR_ATTACHMENT0 + i);
-        glBlitNamedFramebuffer(fb[0], fb[1], 0, 0, width, height, 0, 0, width, height,
-                               GL_COLOR_BUFFER_BIT | (i == 0 ? GL_DEPTH_BUFFER_BIT : 0), GL_NEAREST);
-    }
+void Targets::resolve(){
+    const GLuint source[]={textures[0],textures[1],textures[4],textures[6]};
+    glBindTextures(0,4,source);glUseProgram(resolver);
+    const GLuint dest[]={textures[2],textures[3],textures[5],textures[7]};
+    for(int i=0;i<4;i++)glBindImageTexture(i,dest[i],0,GL_FALSE,0,GL_WRITE_ONLY,i==1?GL_R32F:GL_RGBA16F);
+    glDispatchCompute((width+7)/8,(height+7)/8,1);
+    glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT|GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 }
 } // namespace rs

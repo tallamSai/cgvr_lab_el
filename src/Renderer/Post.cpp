@@ -103,7 +103,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     timers.mark(5);
     const bool contactActive = s.contact && s.lighting && rig.spot >= 0;
     if (s.gtao || contactActive) {
-        int div = s.preset == 3 ? 1 : 2;
+        constexpr int div=2; // Ultra retains its larger horizon sampling budget.
         occlusion.size((w + div - 1) / div, (h + div - 1) / div);
         if (s.gtao)
             run(aoProgram, occlusion, 1);
