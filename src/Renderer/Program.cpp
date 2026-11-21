@@ -11,8 +11,14 @@ unsigned compile(const fs::path &path, GLenum type) {
     if (!in)
         throw std::runtime_error("Missing shader: " + path.string());
     std::string text{std::istreambuf_iterator<char>(in), {}};
-    const std::string include="#include \"post-common.glsl\"";auto at=text.find(include);
-    if(at!=std::string::npos){std::ifstream common(path.parent_path()/"post-common.glsl");if(!common)throw std::runtime_error("Missing post-common.glsl");text.replace(at,include.size(),std::string(std::istreambuf_iterator<char>(common),{}));}
+    const std::string include = "#include \"post-common.glsl\"";
+    auto at = text.find(include);
+    if (at != std::string::npos) {
+        std::ifstream common(path.parent_path() / "post-common.glsl");
+        if (!common)
+            throw std::runtime_error("Missing post-common.glsl");
+        text.replace(at, include.size(), std::string(std::istreambuf_iterator<char>(common), {}));
+    }
     const char *src = text.c_str();
     GLuint id = glCreateShader(type);
     glShaderSource(id, 1, &src, nullptr);

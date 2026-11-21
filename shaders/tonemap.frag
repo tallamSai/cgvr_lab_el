@@ -1,30 +1,45 @@
 #version 450 core
-in vec2 uv;layout(location=0) out vec4 color;
-layout(binding=0) uniform sampler2D hdr;
-layout(binding=6) uniform sampler2D spotDepth;
-layout(binding=7) uniform samplerCube pointDepth;
-layout(location=0) uniform float ev;
-layout(location=1) uniform int debugMap;
-layout(location=2) uniform int applyCurve;
-layout(location=3) uniform float spotFar;
-layout(std430,binding=5) readonly buffer Meter{float exposure;};layout(location=4) uniform int autoEV;
-layout(location=5) uniform vec4 lens;layout(location=6) uniform uint frame;
-layout(binding=12) uniform sampler3D gradeLut;
-void main(){
-    vec2 radial=2.*uv-1.,shift=radial*dot(radial,radial)*lens.z/vec2(textureSize(hdr,0));
-    vec3 x=texture(hdr,uv).rgb;if(lens.z>0.){x.r=texture(hdr,clamp(uv+shift,0.,1.)).r;x.b=texture(hdr,clamp(uv-shift,0.,1.)).b;}
-    x*=exp2(ev)*(autoEV!=0?exposure:1.);
-    if(debugMap==1){float d=texture(spotDepth,uv).r;
+in vec2 uv;
+layout(location = 0) out vec4 color;
+layout(binding = 0) uniform sampler2D hdr;
+layout(binding = 6) uniform sampler2D spotDepth;
+layout(binding = 7) uniform samplerCube pointDepth;
+layout(location = 0) uniform float ev;
+layout(location = 1) uniform int debugMap;
+layout(location = 2) uniform int applyCurve;
+layout(location = 3) uniform float spotFar;
+layout(std430, binding = 5) readonly buffer Meter { float exposure; };
+layout(location = 4) uniform int autoEV;
+layout(location = 5) uniform vec4 lens;
+layout(location = 6) uniform uint frame;
+layout(binding = 12) uniform sampler3D gradeLut;
+void main() {
+    vec2 radial = 2. * uv - 1., shift = radial * dot(radial, radial) * lens.z / vec2(textureSize(hdr, 0));
+    vec3 x = texture(hdr, uv).rgb;
+    if (lens.z > 0.) {
+        x.r = texture(hdr, clamp(uv + shift, 0., 1.)).r;
+        x.b = texture(hdr, clamp(uv - shift, 0., 1.)).b;
+    }
+    x *= exp2(ev) * (autoEV != 0 ? exposure : 1.);
+    if (debugMap == 1) {
+        float d = texture(spotDepth, uv).r;
         // Invert the finite perspective projection to display linear light-space distance.
-        color=vec4(vec3(.05/(spotFar-d*(spotFar-.05))),1);return;}
-    if(debugMap==2){vec2 a=(uv-vec2(.5))*vec2(6.2831853,3.1415927);
-        color=vec4(vec3(texture(pointDepth,vec3(cos(a.y)*cos(a.x),sin(a.y),cos(a.y)*sin(a.x))).r),1);return;}
+        color = vec4(vec3(.05 / (spotFar - d * (spotFar - .05))), 1);
+        return;
+    }
+    if (debugMap == 2) {
+        vec2 a = (uv - vec2(.5)) * vec2(6.2831853, 3.1415927);
+        color =
+            vec4(vec3(texture(pointDepth, vec3(cos(a.y) * cos(a.x), sin(a.y), cos(a.y) * sin(a.x))).r), 1);
+        return;
+    }
     // Narkowicz ACES filmic fit. The sRGB framebuffer applies the output transfer exactly once.
-    vec3 display=applyCurve!=0?clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.):x;
-    display=mix(display,texture(gradeLut,(clamp(display,0.,1.)*31.+.5)/32.).rgb,lens.w);
-    float lum=dot(display,vec3(.2126,.7152,.0722));
-    uint h=uint(gl_FragCoord.x)*1973u+uint(gl_FragCoord.y)*9277u+frame*26699u;h=(h^(h>>16u))*2246822519u;
-    display*=1.-lens.x*smoothstep(.22,1.9,dot(radial,radial));
-    display+=(float(h)/4294967295.-.5)*lens.y*sqrt(clamp(lum,0.,1.));
-    color=vec4(display,1);
+    vec3 display = applyCurve != 0 ? clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.) : x;
+    display = mix(display, texture(gradeLut, (clamp(display, 0., 1.) * 31. + .5) / 32.).rgb, lens.w);
+    float lum = dot(display, vec3(.2126, .7152, .0722));
+    uint h = uint(gl_FragCoord.x) * 1973u + uint(gl_FragCoord.y) * 9277u + frame * 26699u;
+    h = (h ^ (h >> 16u)) * 2246822519u;
+    display *= 1. - lens.x * smoothstep(.22, 1.9, dot(radial, radial));
+    display += (float(h) / 4294967295. - .5) * lens.y * sqrt(clamp(lum, 0., 1.));
+    color = vec4(display, 1);
 }

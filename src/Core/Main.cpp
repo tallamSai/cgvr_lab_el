@@ -111,6 +111,12 @@ int main(int argc, char **argv) {
     }
     if (benchmark) {
         if (pathBench) {
+            SYSTEM_POWER_STATUS power{};
+            if (!GetSystemPowerStatus(&power) || power.ACLineStatus != 1) {
+                std::fprintf(stderr, "Benchmark requires AC power\n");
+                glfwTerminate();
+                return 2;
+            }
             warmup = 90;
             sync = false;
             cap = 0;
@@ -186,6 +192,7 @@ int main(int argc, char **argv) {
         bool measuring = false;
         int reportedInterval = -1;
         bool ready = false, snapHeld = false;
+        double nextPowerCheck = 0;
         double previous = glfwGetTime(), accumulator = 0;
         while (!glfwWindowShouldClose(w) && (!limit || rendered < stopFrame)) {
             // Include event dispatch in the budget. A slow WM_* handler can exhaust the
@@ -264,6 +271,13 @@ int main(int argc, char **argv) {
             glm::vec3 eye = glm::mix(camera.previous, camera.current, float(accumulator / tick));
             const auto view =
                 onPath ? bench.view(now, eye) : camera.view(static_cast<float>(accumulator / tick));
+            if (onPath && now >= nextPowerCheck) {
+                SYSTEM_POWER_STATUS power{};
+                if (!GetSystemPowerStatus(&power) || power.ACLineStatus != 1)
+                    throw std::runtime_error("AC power lost during benchmark");
+                nextPowerCheck = now + 1.;
+            }
+            const double submitStart = onPath ? glfwGetTime() : 0;
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             const double overlayStart = profile ? glfwGetTime() : 0;
             statusIndicator.draw(width, height, input.captured(), camera.flying);
@@ -288,14 +302,21 @@ int main(int argc, char **argv) {
                 std::fflush(stdout);
             }
             snapHeld = snap;
-            const double swapStart = profile ? glfwGetTime() : 0;
+            const double swapStart = (profile || onPath) ? glfwGetTime() : 0;
             glfwSwapBuffers(w);
-            const double capStart = profile ? glfwGetTime() : 0;
+            const double capStart = (profile || onPath) ? glfwGetTime() : 0;
+            if (onPath) {
+                bench.submitSeconds += swapStart - submitStart;
+                bench.swapSeconds += capStart - swapStart;
+            }
             pacer.wait(frameStart, telemetry.cap);
             if (onPath && bench.complete(glfwGetTime())) {
+                SYSTEM_POWER_STATUS power{};
+                if (!GetSystemPowerStatus(&power) || power.ACLineStatus != 1)
+                    throw std::runtime_error("Benchmark ended without AC power");
                 if (errors.load())
                     throw std::runtime_error("OpenGL error invalidated benchmark");
-                bench.write(root, preset, pipeline.mean(),pipeline.shadowRefreshMs());
+                bench.write(root, preset, pipeline.mean(), pipeline.shadowRefreshMs());
                 break;
             }
             if (profile)

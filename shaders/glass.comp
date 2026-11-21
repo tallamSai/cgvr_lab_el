@@ -1,31 +1,45 @@
 #version 450 core
 #include "post-common.glsl"
-layout(binding=11) uniform samplerCube roomProbe;
-vec4 effect(vec2 uv){
- vec3 background=textureLod(scene,uv,0).rgb;
- vec3 eye=invView[3].xyz,opaque=(invView*vec4(position(uv),1)).xyz,ray=normalize(opaque-eye);
- vec3 normal=vec3(sin(pane.w),0,cos(pane.w));float denom=dot(ray,normal);
- if(abs(denom)<.0001)return vec4(background,1);
- float t=dot(pane.xyz-eye,normal)/denom;
- if(t<=.05||t>=length(opaque-eye))return vec4(background,1);
- vec3 hit=eye+t*ray;
- vec2 local=vec2(dot(hit-pane.xyz,vec3(normal.z,0,-normal.x)),hit.y-pane.y);
- if(any(greaterThan(abs(local),glass.xy)))return vec4(background,1);
- if(denom>0.)normal=-normal;
- vec3 bent=refract(ray,normal,1./1.52);
- // A slab has parallel entry and exit surfaces. Trace its lateral ray displacement
- // onto the opaque sample plane, rejecting foreground or off-screen fetches.
- vec3 exitPoint=hit+bent*(glass.z/max(.1,-dot(bent,normal)));
- float remaining=dot(opaque-exitPoint,ray);
- vec2 refracted=project((view*vec4(exitPoint+ray*max(0.,remaining),1)).xyz);
- if(!inside(refracted)||length(position(refracted))<t)refracted=uv;
- vec3 through=vec3(0);int taps=2+2*int(params.x);
- for(int i=0;i<taps;i++){float a=2.399963*float(i),radius=glass.w*12.*sqrt((float(i)+.5)/taps);
- vec2 u=clamp(refracted+vec2(cos(a),sin(a))*radius/params.zw,0.,1.);through+=textureLod(scene,length(position(u))>=t?u:uv,0).rgb;}
- through/=taps;
- vec3 r=reflect(ray,normal),safe=mix(vec3(-1),vec3(1),greaterThanEqual(r,vec3(0)))*max(abs(r),vec3(.00001));
- vec3 distances=(mix(boundsLo.xyz,boundsHi.xyz,greaterThanEqual(r,vec3(0)))-hit)/safe;
- vec3 reflection=textureLod(roomProbe,hit+r*min(distances.x,min(distances.y,distances.z))-center.xyz,glass.w*7.).rgb;
- float F=.0426+.9574*pow(1.-abs(denom),5.);
- return vec4(mix(through*exp(-vec3(.8,.16,.1)*glass.z/max(.15,abs(denom))),reflection,F),1);
+layout(binding = 11) uniform samplerCube roomProbe;
+vec4 effect(vec2 uv) {
+    vec3 background = textureLod(scene, uv, 0).rgb;
+    vec3 eye = invView[3].xyz, opaque = (invView * vec4(position(uv), 1)).xyz, ray = normalize(opaque - eye);
+    vec3 normal = vec3(sin(pane.w), 0, cos(pane.w));
+    float denom = dot(ray, normal);
+    if (abs(denom) < .0001)
+        return vec4(background, 1);
+    float t = dot(pane.xyz - eye, normal) / denom;
+    if (t <= .05 || t >= length(opaque - eye))
+        return vec4(background, 1);
+    vec3 hit = eye + t * ray;
+    vec2 local = vec2(dot(hit - pane.xyz, vec3(normal.z, 0, -normal.x)), hit.y - pane.y);
+    if (any(greaterThan(abs(local), glass.xy)))
+        return vec4(background, 1);
+    if (denom > 0.)
+        normal = -normal;
+    vec3 bent = refract(ray, normal, 1. / 1.52);
+    // A slab has parallel entry and exit surfaces. Trace its lateral ray displacement
+    // onto the opaque sample plane, rejecting foreground or off-screen fetches.
+    vec3 exitPoint = hit + bent * (glass.z / max(.1, -dot(bent, normal)));
+    float remaining = dot(opaque - exitPoint, ray);
+    vec2 refracted = project((view * vec4(exitPoint + ray * max(0., remaining), 1)).xyz);
+    if (!inside(refracted) || length(position(refracted)) < t)
+        refracted = uv;
+    vec3 through = vec3(0);
+    int taps = 2 + 2 * int(params.x);
+    for (int i = 0; i < taps; i++) {
+        float a = 2.399963 * float(i), radius = glass.w * 12. * sqrt((float(i) + .5) / taps);
+        vec2 u = clamp(refracted + vec2(cos(a), sin(a)) * radius / params.zw, 0., 1.);
+        through += textureLod(scene, length(position(u)) >= t ? u : uv, 0).rgb;
+    }
+    through /= taps;
+    vec3 r = reflect(ray, normal),
+         safe = mix(vec3(-1), vec3(1), greaterThanEqual(r, vec3(0))) * max(abs(r), vec3(.00001));
+    vec3 distances = (mix(boundsLo.xyz, boundsHi.xyz, greaterThanEqual(r, vec3(0))) - hit) / safe;
+    vec3 reflection =
+        textureLod(roomProbe, hit + r * min(distances.x, min(distances.y, distances.z)) - center.xyz,
+                   glass.w * 7.)
+            .rgb;
+    float F = .0426 + .9574 * pow(1. - abs(denom), 5.);
+    return vec4(mix(through * exp(-vec3(.8, .16, .1) * glass.z / max(.15, abs(denom))), reflection, F), 1);
 }

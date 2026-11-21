@@ -14,19 +14,32 @@ void matrix(GLuint prog, int loc, const glm::mat4 &m) {
     glProgramUniformMatrix4fv(prog, loc, 1, GL_FALSE, glm::value_ptr(m));
 }
 } // namespace
-Pipeline::Pipeline(const std::filesystem::path &root) : post(root/"shaders"),environment(root / "shaders") {
-    glGenQueries(1,&shadowQuery);glCreateSamplers(1,&compareSampler);
-    glSamplerParameteri(compareSampler,GL_TEXTURE_COMPARE_MODE,GL_COMPARE_REF_TO_TEXTURE);
-    glSamplerParameteri(compareSampler,GL_TEXTURE_COMPARE_FUNC,GL_LEQUAL);
-    for(auto key:{GL_TEXTURE_MIN_FILTER,GL_TEXTURE_MAG_FILTER})glSamplerParameteri(compareSampler,key,GL_LINEAR);
-    for(auto key:{GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T})glSamplerParameteri(compareSampler,key,GL_CLAMP_TO_EDGE);
+Pipeline::Pipeline(const std::filesystem::path &root)
+    : post(root / "shaders"), environment(root / "shaders") {
+    glGenQueries(1, &shadowQuery);
+    glCreateSamplers(1, &compareSampler);
+    glSamplerParameteri(compareSampler, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+    glSamplerParameteri(compareSampler, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+    for (auto key : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER})
+        glSamplerParameteri(compareSampler, key, GL_LINEAR);
+    for (auto key : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T})
+        glSamplerParameteri(compareSampler, key, GL_CLAMP_TO_EDGE);
     // Bake the display-linear chamber grade into a trilinear 3D LUT once.
-    std::array<glm::vec3,32*32*32> colors;
-    for(int b=0;b<32;b++)for(int g=0;g<32;g++)for(int r=0;r<32;r++){glm::vec3 c=glm::vec3(r,g,b)/31.f;
-        float y=glm::dot(c,glm::vec3(.2126,.7152,.0722));c=glm::mix(glm::vec3(y),c,.94f);
-        colors[(b*32+g)*32+r]=glm::clamp(c+glm::vec3(-.016f,.005f,.025f)*(4*y*(1-y)),0.f,1.f);}
-    glCreateTextures(GL_TEXTURE_3D,1,&lut);glTextureStorage3D(lut,1,GL_RGB16F,32,32,32);glTextureSubImage3D(lut,0,0,0,0,32,32,32,GL_RGB,GL_FLOAT,colors.data());
-    glTextureParameteri(lut,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTextureParameteri(lut,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    std::array<glm::vec3, 32 * 32 * 32> colors;
+    for (int b = 0; b < 32; b++)
+        for (int g = 0; g < 32; g++)
+            for (int r = 0; r < 32; r++) {
+                glm::vec3 c = glm::vec3(r, g, b) / 31.f;
+                float y = glm::dot(c, glm::vec3(.2126, .7152, .0722));
+                c = glm::mix(glm::vec3(y), c, .94f);
+                colors[(b * 32 + g) * 32 + r] =
+                    glm::clamp(c + glm::vec3(-.016f, .005f, .025f) * (4 * y * (1 - y)), 0.f, 1.f);
+            }
+    glCreateTextures(GL_TEXTURE_3D, 1, &lut);
+    glTextureStorage3D(lut, 1, GL_RGB16F, 32, 32, 32);
+    glTextureSubImage3D(lut, 0, 0, 0, 0, 32, 32, 32, GL_RGB, GL_FLOAT, colors.data());
+    glTextureParameteri(lut, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTextureParameteri(lut, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     auto s = root / "shaders";
     cull = loadCompute(s / "cull.comp");
     depthProgram = loadProgram(s / "shadow.vert", s / "shadow.frag");
@@ -42,8 +55,9 @@ Pipeline::Pipeline(const std::filesystem::path &root) : post(root/"shaders"),env
     glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 }
 Pipeline::~Pipeline() {
-    glDeleteTextures(1,&lut);
-    glDeleteQueries(1,&shadowQuery);glDeleteSamplers(1,&compareSampler);
+    glDeleteTextures(1, &lut);
+    glDeleteQueries(1, &shadowQuery);
+    glDeleteSamplers(1, &compareSampler);
     for (auto p : {cull, depthProgram, tone, sky})
         glDeleteProgram(p);
     glDeleteVertexArrays(1, &vao);
@@ -85,7 +99,7 @@ void Pipeline::resizeShadows(int size) {
     }
 }
 void Pipeline::shadows(Preview &preview, int count) {
-    glBeginQuery(GL_TIME_ELAPSED,shadowQuery);
+    glBeginQuery(GL_TIME_ELAPSED, shadowQuery);
     glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo);
     glViewport(0, 0, shadowSize, shadowSize);
     glDepthMask(GL_TRUE);
@@ -113,7 +127,8 @@ void Pipeline::shadows(Preview &preview, int count) {
             preview.shadow(depthProgram, proj * face(glm::vec3(l), i), l);
         }
     }
-    glEndQuery(GL_TIME_ELAPSED);shadowPending=true;
+    glEndQuery(GL_TIME_ELAPSED);
+    shadowPending = true;
 }
 void Pipeline::cullLights(const glm::mat4 &v, const glm::mat4 &p, int w, int h, int count) {
     int x = (w + 15) / 16, y = (h + 15) / 16;
@@ -135,7 +150,8 @@ void Pipeline::cullLights(const glm::mat4 &v, const glm::mat4 &p, int w, int h, 
 }
 void Pipeline::materials(Preview &preview, const RenderSettings &s, glm::vec3 eye, int w, int count,
                          bool room) {
-    auto p = preview.materialProgram(); glBindSampler(6,compareSampler);
+    auto p = preview.materialProgram();
+    glBindSampler(6, compareSampler);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, lightBuffer);
     glBindTextureUnit(6, spotMap);
     glBindTextureUnit(7, pointMap);
@@ -221,18 +237,25 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     timers.mark(3);
     targets.resolve();
     timers.mark(4);
-    GLuint image=targets.hdr();
-    if(loaded && !s.shadowView && !ui.channel)image=post.apply(targets,s,rig,p,v,spotMatrix,w,h);
+    GLuint image = targets.hdr();
+    if (loaded && !s.shadowView && !ui.channel)
+        image = post.apply(targets, s, rig, p, v, spotMatrix, w, h, timers);
+    else
+        for (int i = 5; i <= 12; ++i)
+            timers.mark(i);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_FRAMEBUFFER_SRGB);
-    glBindTextureUnit(0,image);
+    glBindTextureUnit(0, image);
     glBindSampler(0, 0);
-    glUseProgram(tone);glBindSampler(6,0);
-    float strength=(!ui.channel&&!s.shadowView)?(.55f+.15f*s.preset):0.f;
-    glBindTextureUnit(12,lut);glProgramUniform4f(tone,5,strength*s.vignette*s.vignetteAmount,strength*s.grain*s.grainAmount,strength*s.aberration*s.aberrationPixels,strength*s.grading*s.gradeAmount);
-    glProgramUniform1ui(tone,6,noiseFrame++);
-    glProgramUniform1i(tone,4,loaded && !ui.channel && !s.shadowView && s.autoExposure);
+    glUseProgram(tone);
+    glBindSampler(6, 0);
+    float strength = (!ui.channel && !s.shadowView) ? (.55f + .15f * s.preset) : 0.f;
+    glBindTextureUnit(12, lut);
+    glProgramUniform4f(tone, 5, strength * s.vignette * s.vignetteAmount, strength * s.grain * s.grainAmount,
+                       strength * s.aberration * s.aberrationPixels, strength * s.grading * s.gradeAmount);
+    glProgramUniform1ui(tone, 6, noiseFrame++);
+    glProgramUniform1i(tone, 4, loaded && !ui.channel && !s.shadowView && s.autoExposure);
     glProgramUniform1f(tone, 0, s.exposure);
     int debug = s.shadows ? s.shadowView : 0;
     if ((debug == 1 && (rig.spot < 0 || rig.spot >= count)) ||
@@ -246,10 +269,20 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glDisable(GL_FRAMEBUFFER_SRGB);
-    timers.mark(5);
+    timers.mark(13);
     timers.end();
     ui.endScene();
-    if(shadowPending){GLint ready=0; glGetQueryObjectiv(shadowQuery,GL_QUERY_RESULT_AVAILABLE,&ready); if(ready){GLuint64 ns;glGetQueryObjectui64v(shadowQuery,GL_QUERY_RESULT,&ns);refreshMs=ns*1e-6;shadowPending=false;}}
-    s.gpu = timers.latest;s.gpu[0]=s.shadows?refreshMs:0;
+    if (shadowPending) {
+        GLint ready = 0;
+        glGetQueryObjectiv(shadowQuery, GL_QUERY_RESULT_AVAILABLE, &ready);
+        if (ready) {
+            GLuint64 ns;
+            glGetQueryObjectui64v(shadowQuery, GL_QUERY_RESULT, &ns);
+            refreshMs = ns * 1e-6;
+            shadowPending = false;
+        }
+    }
+    s.gpu = timers.latest;
+    s.gpu[0] = s.shadows ? refreshMs : 0;
 }
 } // namespace rs

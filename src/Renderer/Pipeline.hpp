@@ -9,16 +9,18 @@ namespace rs {
 class Preview;
 class Telemetry;
 class Pipeline {
-    Targets targets; Post post;
+    Targets targets;
+    Post post;
     Environment environment;
     PassTimers timers;
     Lighting rig;
     GLuint cull{}, depthProgram{}, tone{}, sky{}, vao{}, lightBuffer{}, tileBuffer{};
-    GLuint lut{}; unsigned noiseFrame=0;
+    GLuint lut{};
+    unsigned noiseFrame = 0;
     GLuint compareSampler{};
     GLuint shadowQuery{};
-    bool shadowPending=false;
-    double refreshMs=0;
+    bool shadowPending = false;
+    double refreshMs = 0;
     GLuint shadowFbo{}, spotMap{}, pointMap{};
     int shadowSize = 0, tiles = 0;
     glm::mat4 spotMatrix{1};
@@ -34,7 +36,7 @@ class Pipeline {
     ~Pipeline();
     void load(const Lighting &, const std::filesystem::path &root);
     void render(Preview &, Telemetry &, int w, int h, const glm::mat4 &view, glm::vec3 eye, bool measure);
-    double shadowRefreshMs() const {return refreshMs;}
+    double shadowRefreshMs() const { return refreshMs; }
     auto mean() { return timers.mean(); }
 };
 } // namespace rs

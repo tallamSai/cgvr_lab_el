@@ -1,31 +1,41 @@
 #pragma once
 #include "Renderer/Targets.hpp"
+#include "Renderer/PassTimers.hpp"
 #include "Renderer/Settings.hpp"
 #include "Scene/Lighting.hpp"
 #include <filesystem>
 #include <glm/glm.hpp>
 namespace rs {
 struct Surface {
- GLuint id{};int w{},h{};
- ~Surface(){glDeleteTextures(1,&id);}
- void size(int,int);
+    GLuint id{};
+    int w{}, h{};
+    ~Surface() { glDeleteTextures(1, &id); }
+    void size(int, int);
 };
 class Post {
- struct Frame {glm::mat4 proj,invProj,view,invView,spotVP;
- glm::vec4 spot,point,spotColor,pointColor,axisCone,params,look,grade,pane,glass,boundsLo,boundsHi,center;
- } frame{};
- GLuint block{},aoProgram{},bilateral{},compose{};
- GLuint glassProgram{},ssr{};
- Surface fogRaw,fogSmooth;GLuint fog{};
- GLuint bloom{},adapt{},meter{}; double lastTime=0;
- Surface down[6],up[6];
- Surface ping[2],occlusion,filtered;
- GLuint current{};int next{},width{},height{};
- void run(GLuint program,Surface& dst,int mode=0);
- void composite(GLuint program,int mode=0);
-public:
- explicit Post(const std::filesystem::path&);
- ~Post();
- GLuint apply(const Targets&,const RenderSettings&,const Lighting&,const glm::mat4&,const glm::mat4&,const glm::mat4&,int,int);
+    struct Frame {
+        glm::mat4 proj, invProj, view, invView, spotVP;
+        glm::vec4 spot, point, spotColor, pointColor, axisCone, params, look, grade, pane, glass, boundsLo,
+            boundsHi, center;
+    } frame{};
+    GLuint block{}, aoProgram{}, bilateral{}, compose{};
+    GLuint glassProgram{}, ssr{};
+    Surface fogRaw, fogSmooth;
+    GLuint fog{};
+    GLuint bloom{}, adapt{}, meter{};
+    double lastTime = 0;
+    Surface down[6], up[6];
+    Surface contactMask;
+    Surface ping[2], occlusion, filtered;
+    GLuint current{};
+    int next{}, width{}, height{};
+    void run(GLuint program, Surface &dst, int mode = 0);
+    void composite(GLuint program, int mode = 0);
+
+  public:
+    explicit Post(const std::filesystem::path &);
+    ~Post();
+    GLuint apply(const Targets &, const RenderSettings &, const Lighting &, const glm::mat4 &,
+                 const glm::mat4 &, const glm::mat4 &, int, int, PassTimers &);
 };
-}
+} // namespace rs

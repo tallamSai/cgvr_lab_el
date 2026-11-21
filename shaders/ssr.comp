@@ -1,24 +1,52 @@
 #version 450 core
 #include "post-common.glsl"
-vec4 effect(vec2 uv){
- vec3 original=textureLod(scene,uv,0).rgb;vec4 mat=textureLod(material,uv,0);
- vec4 fallback=textureLod(probeSpec,uv,0);
- if(mat.y<.75||mat.w>.65||fallback.a<.002)return vec4(original,1);
- vec3 p=position(uv),n=normalize(mat3(view)*mat.xyz),r=reflect(normalize(p),n),origin=p+n*.035;
- int steps=12+int(params.x)*8;float prev=0.;vec2 hit=uv;float confidence=0.;
- for(int i=1;i<=steps;i++){
- float t=float(i)/steps;t=.04+t*(2.+9.*t);vec3 q=origin+r*t;if(q.z>-.055)break;
- vec2 u=project(q);if(!inside(u))break;float dz=position(u).z-q.z;
- if(dz>=0.&&dz<.10+(t-prev)*abs(r.z)){
- float lo=prev,hi=t;for(int k=0;k<5;k++){float mid=(lo+hi)*.5;vec3 m=origin+r*mid;
- if(position(project(m)).z>=m.z)hi=mid;else lo=mid;}
- hit=project(origin+r*hi);vec2 edge=min(hit,1.-hit);
- vec3 hn=normalize(mat3(view)*textureLod(material,hit,0).xyz);
- confidence=smoothstep(0.,.08,min(edge.x,edge.y))*(1.-smoothstep(.25,.65,mat.w))*smoothstep(0.,.25,dot(hn,-r));break;}
- prev=t;}
- vec2 blur=mat.w*mat.w*5./params.zw;
- vec3 incoming=.5*textureLod(scene,hit,0).rgb;
- for(int i=0;i<4;i++)incoming+=.125*textureLod(scene,clamp(hit+blur*vec2(i<2?-1:1,(i&1)==0?-1:1),0.,1.),0).rgb;
- // Replace the cached indirect specular contribution only where the march found geometry.
- return vec4(max(vec3(0),original+confidence*(incoming*fallback.a-fallback.rgb)),1);
+vec4 effect(vec2 uv) {
+    vec3 original = textureLod(scene, uv, 0).rgb;
+    vec4 mat = textureLod(material, uv, 0);
+    vec4 fallback = textureLod(probeSpec, uv, 0);
+    if (mat.y < .75 || mat.w > .65 || fallback.a < .002)
+        return vec4(original, 1);
+    vec3 p = position(uv), n = normalize(mat3(view) * mat.xyz), r = reflect(normalize(p), n),
+         origin = p + n * .035;
+    int steps = 12 + int(params.x) * 8;
+    float prev = 0.;
+    vec2 hit = uv;
+    float confidence = 0.;
+    for (int i = 1; i <= steps; i++) {
+        float t = float(i) / steps;
+        t = .04 + t * (2. + 9. * t);
+        vec3 q = origin + r * t;
+        if (q.z > -.055)
+            break;
+        vec2 u = project(q);
+        if (!inside(u))
+            break;
+        float dz = position(u).z - q.z;
+        if (dz >= 0. && dz < .10 + (t - prev) * abs(r.z)) {
+            float lo = prev, hi = t;
+            for (int k = 0; k < 5; k++) {
+                float mid = (lo + hi) * .5;
+                vec3 m = origin + r * mid;
+                if (position(project(m)).z >= m.z)
+                    hi = mid;
+                else
+                    lo = mid;
+            }
+            hit = project(origin + r * hi);
+            vec2 edge = min(hit, 1. - hit);
+            vec3 hn = normalize(mat3(view) * textureLod(material, hit, 0).xyz);
+            confidence = smoothstep(0., .08, min(edge.x, edge.y)) * (1. - smoothstep(.25, .65, mat.w)) *
+                         smoothstep(0., .25, dot(hn, -r));
+            break;
+        }
+        prev = t;
+    }
+    vec2 blur = mat.w * mat.w * 5. / params.zw;
+    vec3 incoming = .5 * textureLod(scene, hit, 0).rgb;
+    for (int i = 0; i < 4; i++)
+        incoming +=
+            .125 *
+            textureLod(scene, clamp(hit + blur * vec2(i < 2 ? -1 : 1, (i & 1) == 0 ? -1 : 1), 0., 1.), 0).rgb;
+    // Replace the cached indirect specular contribution only where the march found geometry.
+    return vec4(max(vec3(0), original + confidence * (incoming * fallback.a - fallback.rgb)), 1);
 }

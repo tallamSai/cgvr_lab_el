@@ -5,7 +5,10 @@
 #include <vector>
 namespace rs {
 inline constexpr const char *presets[] = {"Low", "Medium", "High", "Ultra"};
-inline constexpr const char *passes[] = {"shadow", "light_culling", "opaque", "resolve", "tonemap"};
+inline constexpr const char *passes[] = {
+    "shadow",      "light_culling",        "opaque", "resolve",     "ssr",           "gtao",
+    "contact",     "ao_denoise_composite", "glass",  "volumetrics", "auto_exposure", "bloom",
+    "tonemap_lens"};
 class Bench {
     std::vector<double> times;
     double start = -1, previous = 0;
@@ -16,7 +19,9 @@ class Bench {
             times.reserve(500000);
     }
     glm::mat4 view(double now, glm::vec3 &eye);
+    double submitSeconds = 0, swapSeconds = 0;
     bool complete(double now);
-    void write(const std::filesystem::path &, int preset, const std::array<double, 5> &gpu,double shadowMs) const;
+    void write(const std::filesystem::path &, int preset, const std::array<double, 13> &gpu,
+               double shadowMs) const;
 };
 } // namespace rs

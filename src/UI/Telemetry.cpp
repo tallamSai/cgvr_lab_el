@@ -149,15 +149,25 @@ void Telemetry::overlay(bool interactive) {
         if (ImGui::CollapsingHeader("Renderer")) {
             ImGui::Combo("Preset", &settings.preset, "Low\0Medium\0High\0Ultra\0");
             ImGui::SliderFloat("Exposure EV", &settings.exposure, -5.f, 5.f);
-            ImGui::Checkbox("Vignette",&settings.vignette);ImGui::SliderFloat("Edge falloff",&settings.vignetteAmount,0,.35f);
-            ImGui::Checkbox("Film grain",&settings.grain);ImGui::SliderFloat("Grain amplitude",&settings.grainAmount,0,.012f,"%.004f");
-            ImGui::Checkbox("Chromatic aberration",&settings.aberration);ImGui::SliderFloat("Fringe pixels",&settings.aberrationPixels,0,1.5f);
-            ImGui::Checkbox("Grading LUT",&settings.grading);ImGui::SliderFloat("Grade strength",&settings.gradeAmount,0,1);
-            ImGui::Checkbox("Refractive glass",&settings.glass);
-            ImGui::BeginDisabled(settings.preset==0);ImGui::Checkbox("Floor SSR",&settings.ssr);ImGui::EndDisabled();
-            ImGui::BeginDisabled(settings.preset<2);ImGui::Checkbox("Volumetric fog",&settings.fog);ImGui::EndDisabled();
-            ImGui::Checkbox("Bloom",&settings.bloom); ImGui::Checkbox("Auto exposure",&settings.autoExposure);
-            ImGui::Checkbox("GTAO",&settings.gtao); ImGui::Checkbox("Contact shadows",&settings.contact);
+            ImGui::Checkbox("Vignette", &settings.vignette);
+            ImGui::SliderFloat("Edge falloff", &settings.vignetteAmount, 0, .35f);
+            ImGui::Checkbox("Film grain", &settings.grain);
+            ImGui::SliderFloat("Grain amplitude", &settings.grainAmount, 0, .012f, "%.004f");
+            ImGui::Checkbox("Chromatic aberration", &settings.aberration);
+            ImGui::SliderFloat("Fringe pixels", &settings.aberrationPixels, 0, 1.5f);
+            ImGui::Checkbox("Grading LUT", &settings.grading);
+            ImGui::SliderFloat("Grade strength", &settings.gradeAmount, 0, 1);
+            ImGui::Checkbox("Refractive glass", &settings.glass);
+            ImGui::BeginDisabled(settings.preset == 0);
+            ImGui::Checkbox("Floor SSR", &settings.ssr);
+            ImGui::EndDisabled();
+            ImGui::BeginDisabled(settings.preset < 2);
+            ImGui::Checkbox("Volumetric fog", &settings.fog);
+            ImGui::EndDisabled();
+            ImGui::Checkbox("Bloom", &settings.bloom);
+            ImGui::Checkbox("Auto exposure", &settings.autoExposure);
+            ImGui::Checkbox("GTAO", &settings.gtao);
+            ImGui::Checkbox("Contact shadows", &settings.contact);
             ImGui::Checkbox("MSAA", &settings.msaa);
             ImGui::Checkbox("ACES", &settings.tonemap);
             ImGui::Checkbox("PBR", &settings.pbr);
@@ -167,8 +177,11 @@ void Telemetry::overlay(bool interactive) {
             ImGui::Checkbox("Environment lighting", &settings.ibl);
             ImGui::Checkbox("Room reflections", &settings.probe);
             ImGui::Combo("Shadow view", &settings.shadowView, "Scene\0Spot depth\0Point radial depth\0");
-            const char *names[] = {"Shadow", "Light culling", "Opaque", "Resolve", "Tonemap"};
-            for (int i = 0; i < 5; ++i)
+            const char *names[] = {"shadow",      "light_culling", "opaque",        "resolve",
+                                   "ssr",         "gtao",          "contact",       "ao_denoise_composite",
+                                   "glass",       "volumetrics",   "auto_exposure", "bloom",
+                                   "tonemap_lens"};
+            for (int i = 0; i < 13; ++i)
                 ImGui::Text("%s %.3f ms", names[i], settings.gpu[i]);
         }
         ImGui::TextUnformatted(interactive ? "Tab to capture mouse" : "Tab for controls | F11 fullscreen");

@@ -3,16 +3,16 @@
 namespace rs {
 struct RenderSettings {
     int preset = 2, shadowView = 0;
-    bool vignette=true,grain=true,aberration=true,grading=true;
-    float vignetteAmount=.15f,grainAmount=.003f,aberrationPixels=.65f,gradeAmount=.6f;
-    bool glass=true;
-    bool ssr=true;
-    bool fog=true;
-    bool bloom=true,autoExposure=true;
-    bool gtao=true,contact=true;
+    bool vignette = true, grain = true, aberration = true, grading = true;
+    float vignetteAmount = .15f, grainAmount = .003f, aberrationPixels = .65f, gradeAmount = .6f;
+    bool glass = true;
+    bool ssr = true;
+    bool fog = true;
+    bool bloom = true, autoExposure = true;
+    bool gtao = true, contact = true;
     float exposure = 0;
     bool msaa = true, tonemap = true, pbr = true, culling = true, lighting = true, shadows = true, ibl = true,
          probe = true;
-    std::array<double, 5> gpu{};
+    std::array<double, 13> gpu{};
 };
 } // namespace rs

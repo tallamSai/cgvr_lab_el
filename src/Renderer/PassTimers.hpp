@@ -5,17 +5,17 @@ namespace rs {
 // Read old queries only once all five passes are available. Never wait in the render loop.
 class PassTimers {
     struct Slot {
-        GLuint q[6]{};
+        GLuint q[14]{};
         bool pending = false, measured = false;
     };
     std::array<Slot, 16> slots{};
     size_t cursor = 0, count = 0;
     bool recording = false;
-    std::array<double, 5> sums{};
+    std::array<double, 13> sums{};
     void collect(Slot &s) {
         GLuint64 a;
         glGetQueryObjectui64v(s.q[0], GL_QUERY_RESULT, &a);
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 13; ++i) {
             GLuint64 b;
             glGetQueryObjectui64v(s.q[i + 1], GL_QUERY_RESULT, &b);
             latest[i] = double(b - a) * 1e-6;
@@ -29,20 +29,20 @@ class PassTimers {
     }
 
   public:
-    std::array<double, 5> latest{};
+    std::array<double, 13> latest{};
     PassTimers() {
         for (auto &s : slots)
-            glGenQueries(6, s.q);
+            glGenQueries(14, s.q);
     }
     ~PassTimers() {
         for (auto &s : slots)
-            glDeleteQueries(6, s.q);
+            glDeleteQueries(14, s.q);
     }
     void begin(bool measured) {
         auto &s = slots[cursor];
         if (s.pending) {
             GLint ready;
-            glGetQueryObjectiv(s.q[5], GL_QUERY_RESULT_AVAILABLE, &ready);
+            glGetQueryObjectiv(s.q[13], GL_QUERY_RESULT_AVAILABLE, &ready);
             if (!ready)
                 return;
             collect(s);
@@ -62,7 +62,7 @@ class PassTimers {
             recording = false;
         }
     }
-    std::array<double, 5> mean() {
+    std::array<double, 13> mean() {
         for (auto &s : slots)
             if (s.pending)
                 collect(s);

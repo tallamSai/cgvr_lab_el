@@ -1,3 +1,6 @@
 #version 450 core
 #include "post-common.glsl"
-vec4 effect(vec2 uv){vec2 occlusion=textureLod(aux,uv,0).rg;return vec4(textureLod(scene,uv,0).rgb*mix(1.,occlusion.x,.72)*occlusion.y,1);}
+vec4 effect(vec2 uv) {
+    vec2 occlusion = textureLod(aux, uv, 0).rg;
+    return vec4(textureLod(scene, uv, 0).rgb * mix(1., occlusion.x, .72) * occlusion.y, 1);
+}

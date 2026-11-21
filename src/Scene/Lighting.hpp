@@ -9,7 +9,7 @@ struct alignas(16) Light {
 };
 struct Lighting {
     std::array<Light, 64> lights{};
-    glm::vec4 pane{},glass{};
+    glm::vec4 pane{}, glass{};
     int count = 0, spot = -1, point = -1;
     glm::vec3 boxMin{-6, 0, -6}, boxMax{6, 3.5, 7}, probe{0, 1.7, 0};
     std::string environment = "environments/workshop/workshop_1k.hdr";

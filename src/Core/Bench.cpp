@@ -50,7 +50,8 @@ static double dedicatedMB() {
     PdhCloseQuery(q);
     return mb;
 }
-void Bench::write(const std::filesystem::path &root, int preset, const std::array<double, 5> &gpu,double shadowMs) const {
+void Bench::write(const std::filesystem::path &root, int preset, const std::array<double, 13> &gpu,
+                  double shadowMs) const {
     auto sorted = times;
     std::sort(sorted.begin(), sorted.end());
     const size_t n = sorted.size(), tail = (n + 99) / 100;
@@ -63,9 +64,10 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
         << " p99_ms=" << sorted[n - 1 - n / 100]
         << " gpu_total_ms=" << std::accumulate(gpu.begin(), gpu.end(), 0.);
     for (size_t i = 0; i < gpu.size(); ++i)
-        out << " " << (i==0?"shadow_amortized":passes[i]) << "_gpu_ms=" << gpu[i];
+        out << " " << (i == 0 ? "shadow_amortized" : passes[i]) << "_gpu_ms=" << gpu[i];
     const double mb = dedicatedMB();
-    out << " shadow_gpu_ms="<<shadowMs<<" vram_MB=";
+    out << " cpu_submit_ms=" << 1000 * submitSeconds / n << " swap_ms=" << 1000 * swapSeconds / n;
+    out << " shadow_gpu_ms=" << shadowMs << " vram_MB=";
     if (mb >= 0)
         out << mb;
     else
