@@ -50,6 +50,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         loader.append(scene, assets / fs::u8path(item.at("file").get<std::string>()), placement(item),
                       item.at("name"));
         const auto end = scene.nodes.size();
+        for(auto i=first;i<end;++i)scene.nodes[i].staticBatch=item.value("staticBatch",false);
         for (const auto &instance : item.value("instances", nlohmann::json::array())) {
             // Duplicate placements reference the original mesh/material indices.
             const auto newRoot = scene.nodes.size();

@@ -1,4 +1,5 @@
 #pragma once
+#include "Renderer/FrameStream.hpp"
 #include "Renderer/Targets.hpp"
 #include "Renderer/PassTimers.hpp"
 #include "Renderer/Settings.hpp"
@@ -18,7 +19,8 @@ class Post {
         glm::vec4 spot, point, spotColor, pointColor, axisCone, params, look, grade, pane, glass, boundsLo,
             boundsHi, center;
     } frame{};
-    GLuint block{}, aoProgram{}, bilateral{}, compose{};
+    FrameStream uniformStream;
+    GLuint aoProgram{}, bilateral{}, compose{};
     GLuint glassProgram{}, ssr{};
     Surface fogRaw, fogSmooth;
     GLuint fog{};

@@ -25,3 +25,4 @@
 - Unverified: High and Ultra performance and process VRAM on AC, individual toggle visibility, moving-camera stability, and removal of the reported patch at the owner's camera angle. The desktop reported battery power. Next step: owner runs the High benchmark on AC and shares the summary line.
 - Disk: 887.7 MB workspace, including 75.0 MB assets and 174.1 MB build files. No downloads.
 - Item 5.1 · Removed steady-state post uniform lookups and redundant program/material submissions. Added CPU section clocks. Inspection found a single in-flight post UBO overwritten per frame; ring replacement follows in 5.2. GPU backpressure remains a hypothesis until AC measurements.
+- Item 5.2 · Added zero-to-one frustum culling, material-sorted instanced draws, spatial static batches and coherent fenced UBO/SSBO rings. Ultra keeps original geometry, materials and MSAA.

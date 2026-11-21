@@ -6,6 +6,10 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb_image_write.h>
 #include <map>
+#include <tuple>
+#include <algorithm>
+#include <cstring>
+#include <glm/gtc/matrix_access.hpp>
 #include <stdexcept>
 namespace rs {
 Preview::Preview(const fs::path &shaders)
@@ -21,6 +25,22 @@ Preview::~Preview() {
     glDeleteProgram(program);
 }
 void Preview::upload(Scene scene) {
+    // Bake only explicitly immutable architecture. Spatial bins retain useful culling granularity.
+    std::map<std::tuple<size_t,int,int,int>,Mesh> batches;
+    for(auto& node:scene.nodes)if(node.staticBatch){
+        glm::mat3 linear(node.world),normal=glm::transpose(glm::inverse(linear));
+        bool flip=glm::determinant(linear)<0;
+        glm::ivec3 cell(glm::floor(glm::vec3(node.world[3])/8.f));
+        for(auto idx:node.meshes){const auto& m=scene.meshes[idx];auto& dst=batches[{m.material,cell.x,cell.y,cell.z}];
+            dst.material=m.material;uint32_t first=static_cast<uint32_t>(dst.vertices.size());
+            for(auto vertex:m.vertices){vertex.position=glm::vec3(node.world*glm::vec4(vertex.position,1));
+                vertex.normal=normal*vertex.normal;vertex.tangent={linear*glm::vec3(vertex.tangent),vertex.tangent.w*(flip?-1.f:1.f)};
+                dst.vertices.push_back(vertex);}
+            for(size_t k=0;k<m.indices.size();k+=3){for(int j:{0,flip?2:1,flip?1:2})dst.indices.push_back(first+m.indices[k+j]);}
+        }
+        node.meshes.clear();
+    }
+    for(auto& pair:batches){Node n;n.staticBatch=true;n.meshes.push_back(scene.meshes.size());scene.nodes.push_back(std::move(n));scene.meshes.push_back(std::move(pair.second));}
     nodes = std::move(scene.nodes);
     textures.resize(scene.images.size());
     glCreateTextures(GL_TEXTURE_2D, static_cast<int>(textures.size()), textures.data());
@@ -83,6 +103,8 @@ void Preview::upload(Scene scene) {
         auto &g = geometry[i];
         g.count = static_cast<int>(src.indices.size());
         g.material = src.material;
+        g.lo=g.hi=src.vertices.front().position;
+        for(const auto& vertex:src.vertices){g.lo=glm::min(g.lo,vertex.position);g.hi=glm::max(g.hi,vertex.position);}
         glCreateVertexArrays(1, &g.vao);
         glCreateBuffers(1, &g.vbo);
         glCreateBuffers(1, &g.ebo);
@@ -101,6 +123,18 @@ void Preview::upload(Scene scene) {
         attribute(3, 2, offsetof(Vertex, uv));
         attribute(4, 2, offsetof(Vertex, uv) + sizeof(glm::vec2));
     }
+    for(size_t n=0;n<nodes.size();++n)for(auto mesh:nodes[n].meshes){
+        Instance instance{mesh,n};updateBounds(instance);instances.push_back(instance);}
+    std::sort(instances.begin(),instances.end(),[&](const Instance& a,const Instance& b){
+        return std::tie(geometry[a.mesh].material,a.mesh)<std::tie(geometry[b.mesh].material,b.mesh);});
+    visible.reserve(instances.size());
+    matrices.allocate(std::max<size_t>(1,instances.size())*sizeof(glm::mat4),GL_SHADER_STORAGE_BUFFER_OFFSET_ALIGNMENT);
+}
+void Preview::updateBounds(Instance& i){
+    auto& g=geometry[i.mesh];auto& m=nodes[i.node].world;auto half=(g.hi-g.lo)*.5f;
+    i.center=glm::vec3(m*glm::vec4((g.lo+g.hi)*.5f,1));
+    i.extent=glm::abs(glm::vec3(m[0]))*half.x+glm::abs(glm::vec3(m[1]))*half.y+glm::abs(glm::vec3(m[2]))*half.z;
+    i.flipped=glm::determinant(glm::mat3(m))<0;
 }
 void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
     glEnable(GL_DEPTH_TEST);
@@ -109,15 +143,23 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
     glProgramUniformMatrix4fv(program, 0, 1, GL_FALSE, glm::value_ptr(vp));
     glProgramUniform1i(program, 23, channel);
     size_t lastMaterial=SIZE_MAX;
-    for (const auto &node : nodes) {
-        if (node.meshes.empty())
-            continue;
-        glProgramUniformMatrix4fv(program, 4, 1, GL_FALSE, glm::value_ptr(node.world));
-        for (auto index : node.meshes) {
-            const auto &g = geometry[index];
+    // Clip-control uses 0 <= z <= w, including in the reverse-Z camera.
+    const auto x=glm::row(vp,0),y=glm::row(vp,1),z=glm::row(vp,2),w=glm::row(vp,3);
+    const glm::vec4 planes[]={w+x,w-x,w+y,w-y,z,w-z};
+    visible.clear();auto* stream=static_cast<std::byte*>(matrices.acquire(GL_SHADER_STORAGE_BUFFER,4));
+    for(size_t k=0;k<instances.size();++k){const auto& i=instances[k];bool outside=false;
+        for(auto plane:planes){auto n=glm::vec3(plane);if(glm::dot(n,i.center)+plane.w+glm::dot(glm::abs(n),i.extent)<0){outside=true;break;}}
+        if(outside)continue;
+        std::memcpy(stream+visible.size()*sizeof(glm::mat4),&nodes[i.node].world,sizeof(glm::mat4));visible.push_back(k);
+    }
+    for(size_t start=0;start<visible.size();){
+        const auto& first=instances[visible[start]];size_t end=start+1;
+        while(end<visible.size()&&instances[visible[end]].mesh==first.mesh&&instances[visible[end]].flipped==first.flipped)++end;
+        const auto& g=geometry[first.mesh];
+        glProgramUniform1i(program,4,static_cast<int>(start));
             const auto &s = surfaces[g.material];
             const auto &m = s.material;
-            glFrontFace(glm::determinant(glm::mat3(node.world)) < 0 ? GL_CW : GL_CCW);
+            glFrontFace(first.flipped ? GL_CW : GL_CCW);
             if(lastMaterial!=g.material){lastMaterial=g.material;
             if (m.doubleSided)
                 glDisable(GL_CULL_FACE);
@@ -138,11 +180,10 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
             glProgramUniform1i(program, 20, s.xyNormal[Normal]);
             }
             glBindVertexArray(g.vao);
-            glDrawElements(GL_TRIANGLES, g.count, GL_UNSIGNED_INT, nullptr);
-            ++stats.draws;
-            stats.triangles += g.count / 3;
-        }
+            glDrawElementsInstanced(GL_TRIANGLES,g.count,GL_UNSIGNED_INT,nullptr,static_cast<int>(end-start));
+            ++stats.draws;stats.triangles+=g.count/3*static_cast<int>(end-start);start=end;
     }
+    matrices.submitted();
     glFrontFace(GL_CCW);
     glDisable(GL_CULL_FACE);
     glDisable(GL_FRAMEBUFFER_SRGB);

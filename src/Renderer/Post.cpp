@@ -2,6 +2,7 @@
 #include "Renderer/Program.hpp"
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <cstring>
 namespace rs {
 void Surface::size(int x, int y) {
     if (w == x && h == y)
@@ -28,13 +29,12 @@ Post::Post(const std::filesystem::path &s) {
     aoProgram = loadCompute(s / "gtao.comp");
     bilateral = loadCompute(s / "bilateral.comp");
     compose = loadCompute(s / "post-compose.comp");
-    glCreateBuffers(1, &block);
-    glNamedBufferStorage(block, sizeof(frame), nullptr, GL_DYNAMIC_STORAGE_BIT);
+    uniformStream.allocate(sizeof(frame),GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT);
 }
 Post::~Post() {
     for (auto p : {aoProgram, bilateral, compose, bloom, adapt, fog, ssr, glassProgram})
         glDeleteProgram(p);
-    glDeleteBuffers(1, &block);
+
     glDeleteBuffers(1, &meter);
 }
 void Post::run(GLuint program, Surface &dst, int mode) {
@@ -81,8 +81,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     frame.boundsHi = {rig.boxMax, 0};
     frame.center = {rig.probe, 0};
     frame.params = {float(s.preset), float(glfwGetTime()), float(w), float(h)};
-    glNamedBufferSubData(block, 0, sizeof(frame), &frame);
-    glBindBufferBase(GL_UNIFORM_BUFFER, 3, block);
+    std::memcpy(uniformStream.acquire(GL_UNIFORM_BUFFER,3),&frame,sizeof(frame));
     glBindTextureUnit(1, t.depth());
     glBindTextureUnit(2, t.normal());
     glBindTextureUnit(3, t.specular());
@@ -157,6 +156,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
         composite(bloom, 3);
     }
     timers.mark(12);
+    uniformStream.submitted();
     return current;
 }
 } // namespace rs

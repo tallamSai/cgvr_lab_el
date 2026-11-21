@@ -29,7 +29,7 @@
       "scale": [0.7, 0.7, 0.7]
     },
     {
-      "name": "WallAstra_Straight",
+      "name": "WallAstra_Straight", "staticBatch": true,
       "file": "kit/glTF/Walls/WallAstra_Straight.gltf",
       "position": [-6, 0, -3.96],
       "rotation": [0, -90, 0],
@@ -73,7 +73,7 @@
       ]
     },
     {
-      "name": "Platform_Metal",
+      "name": "Platform_Metal", "staticBatch": true,
       "file": "kit/glTF/Platforms/Platform_Metal.gltf",
       "position": [-6, -0.02, -4],
       "instances": [
@@ -101,7 +101,7 @@
       ]
     },
     {
-      "name": "Ceiling module inspection",
+      "name": "Ceiling module inspection", "staticBatch": true,
       "file": "kit/glTF/Platforms/Platform_Metal.gltf",
       "position": [-6, 3.02, -4],
       "rotation": [180, 0, 0],

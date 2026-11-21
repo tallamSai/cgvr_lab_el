@@ -1,4 +1,5 @@
 #pragma once
+#include "Renderer/FrameStream.hpp"
 #include "Scene/Scene.hpp"
 #include <array>
 namespace rs {
@@ -17,6 +18,7 @@ class Preview {
   private:
     struct Geometry {
         unsigned vao{}, vbo{}, ebo{};
+        glm::vec3 lo{},hi{};
         int count{};
         size_t material{};
     };
@@ -29,6 +31,11 @@ class Preview {
     std::vector<Geometry> geometry;
     std::vector<Surface> surfaces;
     std::vector<Node> nodes;
+    struct Instance{size_t mesh,node;glm::vec3 center,extent;bool flipped;};
+    std::vector<Instance> instances;
+    mutable std::vector<size_t> visible;
+    mutable FrameStream matrices;
+    void updateBounds(Instance&);
     unsigned program{};
 };
 void captureFrame(const fs::path &filename, int width, int height);
