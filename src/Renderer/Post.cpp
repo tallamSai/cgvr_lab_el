@@ -10,11 +10,12 @@ void Surface::size(int x,int y){
  for(auto p:{GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T})glTextureParameteri(id,p,GL_CLAMP_TO_EDGE);
 }
 Post::Post(const std::filesystem::path& s){
+ fog=loadCompute(s/"fog.comp");
  bloom=loadCompute(s/"bloom.comp");adapt=loadCompute(s/"adapt.comp");float unit=1;glCreateBuffers(1,&meter);glNamedBufferStorage(meter,sizeof(float),&unit,0);
  aoProgram=loadCompute(s/"gtao.comp");bilateral=loadCompute(s/"bilateral.comp");compose=loadCompute(s/"post-compose.comp");
  glCreateBuffers(1,&block);glNamedBufferStorage(block,sizeof(frame),nullptr,GL_DYNAMIC_STORAGE_BIT);
 }
-Post::~Post(){for(auto p:{aoProgram,bilateral,compose,bloom,adapt})glDeleteProgram(p);glDeleteBuffers(1,&block);glDeleteBuffers(1,&meter);}
+Post::~Post(){for(auto p:{aoProgram,bilateral,compose,bloom,adapt,fog})glDeleteProgram(p);glDeleteBuffers(1,&block);glDeleteBuffers(1,&meter);}
 void Post::run(GLuint program,Surface& dst,int mode){
  glUseProgram(program);GLint loc=glGetUniformLocation(program,"mode");glProgramUniform1i(program,loc,mode);
  glBindImageTexture(0,dst.id,0,GL_FALSE,0,GL_WRITE_ONLY,GL_RGBA16F);
@@ -27,6 +28,10 @@ GLuint Post::apply(const Targets& t,const RenderSettings& s,const Lighting& rig,
  width=w;height=h;next=0;current=t.hdr();
  frame.proj=p;frame.invProj=glm::inverse(p);frame.view=v;frame.invView=glm::inverse(v);frame.spotVP=spotVP;
  frame.spot=rig.spot>=0?rig.lights[rig.spot].positionRange:glm::vec4(0);
+ frame.point=rig.point>=0?rig.lights[rig.point].positionRange:glm::vec4(0);
+ if(rig.point>=0)frame.pointColor=rig.lights[rig.point].colorIntensity;
+ if(rig.spot>=0){frame.spotColor=rig.lights[rig.spot].colorIntensity;frame.axisCone=glm::vec4(glm::vec3(rig.lights[rig.spot].directionType),rig.lights[rig.spot].cone.y);}
+ frame.grade.w=float(s.shadows);
  frame.params={float(s.preset),float(glfwGetTime()),float(w),float(h)};
  glNamedBufferSubData(block,0,sizeof(frame),&frame);glBindBufferBase(GL_UNIFORM_BUFFER,3,block);
  glBindTextureUnit(1,t.depth());glBindTextureUnit(2,t.normal());glBindTextureUnit(3,t.specular());
@@ -35,6 +40,8 @@ GLuint Post::apply(const Targets& t,const RenderSettings& s,const Lighting& rig,
  run(aoProgram,occlusion,(s.gtao?1:0)|(s.contact&&s.lighting&&rig.spot>=0?2:0));glBindTextureUnit(4,occlusion.id);
  run(bilateral,filtered);glBindTextureUnit(4,filtered.id);composite(compose);
  }
+ if(s.fog && s.preset>=2){fogRaw.size((w+1)/2,(h+1)/2);fogSmooth.size(fogRaw.w,fogRaw.h);
+ run(fog,fogRaw,s.lighting?0:2);glBindTextureUnit(4,fogRaw.id);run(bilateral,fogSmooth);glBindTextureUnit(4,fogSmooth.id);composite(fog,1);}
  // Meter scene radiance before adding the lens bloom.
  glBindBufferBase(GL_SHADER_STORAGE_BUFFER,5,meter);double now=glfwGetTime();
  if(s.autoExposure){glUseProgram(adapt);glBindTextureUnit(0,current);glProgramUniform1f(adapt,0,float(std::min(.1,now-lastTime)));glDispatchCompute(1,1,1);glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);}

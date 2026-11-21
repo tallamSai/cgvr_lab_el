@@ -1,0 +1,25 @@
+#version 450 core
+#include "post-common.glsl"
+layout(binding=6) uniform sampler2DShadow spotMap;
+layout(binding=7) uniform samplerCube pointMap;
+vec4 effect(vec2 uv){
+ if(mode==1){vec4 f=textureLod(aux,uv,0);return vec4(textureLod(scene,uv,0).rgb*f.a+f.rgb,1);}
+ vec3 start=invView[3].xyz,end=(invView*vec4(position(uv),1)).xyz,ray=normalize(end-start);
+ int steps=params.x>2.?32:20;float ds=min(length(end-start),25.)/float(steps);
+ float extinction=.035,trans=1.,stepT=exp(-ds*extinction);
+ float jitter=fract(52.9829189*fract(dot(floor(uv*params.zw*.5),vec2(.06711056,.00583715))));
+ vec3 accumulated=vec3(0);
+ for(int i=0;i<steps;i++){
+ vec3 world=start+ray*(float(i)+jitter)*ds,scatter=vec3(.035,.05,.06);
+ for(int k=0;k<(mode==2?0:2);k++){vec4 source=k==0?spot:point;vec3 d=world-source.xyz;float dist=length(d);
+ if(dist>=source.w)continue;
+ float gate=pow(max(1.-pow(dist/source.w,4.),0.),2.),shadow=1.;
+ if(k==0){gate*=smoothstep(axisCone.w,min(1.,axisCone.w+.075),dot(normalize(d),axisCone.xyz));
+ vec4 s=spotVP*vec4(world,1);if(s.w<=0.)continue;vec3 q=s.xyz/s.w;
+ if(grade.w>0.)shadow=textureLod(spotMap,vec3(q.xy*.5+.5,q.z-.00002),0);}
+ else if(grade.w>0.)shadow=float(dist/source.w<=textureLod(pointMap,d,0).r+.001);
+ float cosine=dot(ray,-normalize(d));float phase=.91/(12.56637*pow(1.09-.6*cosine,1.5));
+ vec4 power=k==0?spotColor:pointColor;scatter+=power.rgb*power.w*(gate*shadow*phase/max(dist*dist,.12));}
+ accumulated+=trans*(1.-stepT)*scatter;trans*=stepT;}
+ return vec4(accumulated,trans);
+}

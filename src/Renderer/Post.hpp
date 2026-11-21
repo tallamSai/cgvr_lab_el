@@ -15,6 +15,7 @@ class Post {
  glm::vec4 spot,point,spotColor,pointColor,axisCone,params,look,grade;
  } frame{};
  GLuint block{},aoProgram{},bilateral{},compose{};
+ Surface fogRaw,fogSmooth;GLuint fog{};
  GLuint bloom{},adapt{},meter{}; double lastTime=0;
  Surface down[6],up[6];
  Surface ping[2],occlusion,filtered;
