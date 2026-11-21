@@ -39,7 +39,7 @@ Post::~Post() {
 }
 void Post::run(GLuint program, Surface &dst, int mode) {
     if(boundProgram!=program){glUseProgram(program);boundProgram=program;}
-    if(program==bloom || program==fog || program==bilateral || program==aoProgram || program==compose)
+    if(program==bloom || program==fog || program==bilateral || program==aoProgram || program==compose || program==ssr)
         glProgramUniform1i(program,0,mode);
     glBindImageTexture(0, dst.id, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
     glDispatchCompute((dst.w + 7) / 8, (dst.h + 7) / 8, 1);
@@ -85,8 +85,10 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     glBindTextureUnit(1, t.depth());
     glBindTextureUnit(2, t.normal());
     glBindTextureUnit(3, t.specular());
-    if (s.ssr && s.ibl && s.preset > 0)
-        composite(ssr);
+    if(s.ssr && s.ibl && s.preset>0){
+        int div=s.preset==3?1:2;reflectionHits.size((w+div-1)/div,(h+div-1)/div);
+        glBindTextureUnit(0,current);run(ssr,reflectionHits,0);glBindTextureUnit(4,reflectionHits.id);composite(ssr,1);
+    }
     timers.mark(5);
     const bool contactActive = s.contact && s.lighting && rig.spot >= 0;
     if (s.gtao || contactActive) {
