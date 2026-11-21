@@ -123,11 +123,8 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     if (s.fog && s.preset >= 2) {
         int divisor = s.preset == 3 ? 2 : 3;
         fogRaw.size((w + divisor - 1) / divisor, (h + divisor - 1) / divisor);
-        fogSmooth.size(fogRaw.w, fogRaw.h);
         run(fog, fogRaw, s.lighting ? 0 : 2);
         glBindTextureUnit(4, fogRaw.id);
-        run(bilateral, fogSmooth);
-        glBindTextureUnit(4, fogSmooth.id);
         composite(fog, 1);
     }
     timers.mark(10);

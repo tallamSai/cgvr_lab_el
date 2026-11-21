@@ -36,3 +36,5 @@
 - Checkpoint commits for submission, batching, shadows, trims and visuals: ec36237, b133773, 3a67fb7, b6cb0ad, 3f1a966 and b986a67. No full benchmark was run.
 
 - Final pass 1: GPU timestamp slots retain eye and frame number. Summary adds P99, percentage above 12 ms and worst-frame pass breakdown. Spike attribution awaits AC results.
+
+- Final pass 2: retained half-resolution Ultra fog and depth-aware reconstruction. Integrated ambient fog analytically, bounded local shadow sampling to light volumes and removed the separate 25-tap blur.

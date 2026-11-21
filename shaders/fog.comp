@@ -19,41 +19,44 @@ vec4 effect(vec2 uv) {
         return vec4(textureLod(scene, uv, 0).rgb * f.a + f.rgb, 1);
     }
     vec3 start = invView[3].xyz, end = (invView * vec4(position(uv), 1)).xyz, ray = normalize(end - start);
-    int steps = params.x > 2. ? 32 : 14;
-    float ds = min(length(end - start), 25.) / float(steps);
-    float extinction = .022, trans = 1., stepT = exp(-ds * extinction);
-    float jitter = blueNoise(ivec2(gl_GlobalInvocationID.xy));
-    vec3 accumulated = vec3(0);
-    for (int i = 0; i < steps; i++) {
-        vec3 world = start + ray * (float(i) + jitter) * ds, scatter = vec3(.035, .05, .06);
-        for (int k = 0; k < (mode == 2 ? 0 : 2); k++) {
-            vec4 source = k == 0 ? spot : point;
-            vec3 d = world - source.xyz;
-            float dist = length(d);
-            if (dist >= source.w)
-                continue;
-            float gate = pow(max(1. - pow(dist / source.w, 4.), 0.), 2.), shadow = 1.;
-            if (k == 0) {
-                // A wider penumbra and near-source falloff keep the source from forming a white wedge.
-                float angular =
-                    smoothstep(axisCone.w, min(.999, axisCone.w + .20), dot(normalize(d), axisCone.xyz));
-                gate *= angular * angular * .65 * smoothstep(.12, 1.2, dist) *
-                        (1. - smoothstep(.52, 1., dist / source.w));
-                vec4 s = spotVP * vec4(world, 1);
-                if (s.w <= 0.)
-                    continue;
-                vec3 q = s.xyz / s.w;
-                if (grade.w > 0.)
-                    shadow = textureLod(spotMap, vec3(q.xy * .5 + .5, q.z - .00002), 0);
-            } else if (grade.w > 0.)
-                shadow = float(dist / source.w <= textureLod(pointMap, d, 0).r + .001);
-            float cosine = dot(ray, -normalize(d));
-            float phase = .91 / (12.56637 * pow(1.09 - .6 * cosine, 1.5));
-            vec4 power = k == 0 ? spotColor : pointColor;
-            scatter += power.rgb * power.w * (gate * shadow * phase / max(dist * dist, .12));
+    // The homogeneous ambient term has a closed-form integral. Only march the portion
+    // of the camera ray inside each local light's finite influence sphere.
+    float range=min(length(end-start),25.), extinction=.022;
+    float trans=exp(-extinction*range);
+    vec3 accumulated=vec3(.035,.05,.06)*(1.-trans);
+    if(mode==2 || range*extinction<.001)return vec4(accumulated,trans);
+    float jitter=blueNoise(ivec2(gl_GlobalInvocationID.xy));
+    for(int k=0;k<2;++k){
+        vec4 source=k==0?spot:point;vec4 power=k==0?spotColor:pointColor;
+        if(source.w<=0. || power.w<=0.)continue;
+        vec3 offset=start-source.xyz;
+        float along=-dot(offset,ray),disc=along*along-dot(offset,offset)+source.w*source.w;
+        if(disc<=0.)continue;
+        float radius=sqrt(disc),lo=max(0.,along-radius),hi=min(range,along+radius);
+        if(hi<=lo+.015)continue;
+        int limit=params.x>2.?12:7;
+        int steps=clamp(int(ceil((hi-lo)*(params.x>2.?2.:1.35))),2,limit);
+        float ds=(hi-lo)/steps;
+        float weight=exp(-extinction*(lo+jitter*ds))*(1.-exp(-ds*extinction));
+        float stepTrans=exp(-ds*extinction);
+        for(int i=0;i<steps;++i,weight*=stepTrans){
+            vec3 world=start+ray*(lo+(i+jitter)*ds),d=world-source.xyz;
+            float d2=max(dot(d,d),.0001),dist=sqrt(d2);vec3 unitD=d/dist;
+            float u2=d2/(source.w*source.w);
+            float gate=max(1.-u2*u2,0.);gate*=gate;
+            if(k==0){float angle=smoothstep(axisCone.w,min(.999,axisCone.w+.20),dot(unitD,axisCone.xyz));
+                gate*=angle*angle*.65*smoothstep(.12,1.2,dist)*(1.-smoothstep(.52,1.,dist/source.w));}
+            float incoming=gate*power.w/max(d2,.12);
+            if(weight*incoming<.00015)continue;
+            float shadow=1.;
+            if(grade.w>0. && k==0){vec4 clip=spotVP*vec4(world,1);
+                if(clip.w<=0.)continue;
+                vec3 q=clip.xyz/clip.w;shadow=textureLod(spotMap,vec3(q.xy*.5+.5,q.z-.00002),0);}
+            else if(grade.w>0.)shadow=float(dist/source.w<=textureLod(pointMap,d,0).r+.001);
+            float phaseBase=1.09-.6*dot(ray,-unitD);
+            float phase=.91/(12.56637*phaseBase*sqrt(phaseBase));
+            accumulated+=power.rgb*(weight*shadow*phase*incoming);
         }
-        accumulated += trans * (1. - stepT) * scatter;
-        trans *= stepT;
     }
-    return vec4(accumulated, trans);
+    return vec4(accumulated,trans);
 }
