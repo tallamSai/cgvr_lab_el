@@ -10,3 +10,17 @@
 - From the project root use `& ".\build\Release\RealityShift.exe" --bench --preset High` or replace High with Ultra. Read `"bench_result.txt"` after exit; the next completed run replaces it. Open the Debug Renderer panel to inspect the two shadow maps.
 - Outstanding art: cabinet, locker, generator and portal frame. Four labelled blocks remain. [Model specifications](../MISSING_ASSETS.md)
 - Workspace 887.1 MB, including 75.0 MB of assets and 173.6 MB in build. No downloads. Part B awaits assignment.
+
+## Item 4B
+
+- 0 · `0388ec4` · Timed actual shadow refreshes, added a 0.32 minimum roughness on upward-facing surfaces, switched spot PCF to interpolated comparison samples and increased strip radiance.
+- 1 · `448c4d7` · Added horizon-integrated AO, bilateral filtering and short contact rays towards the key spot. AO uses half resolution through High and full resolution on Ultra.
+- 2 · `b52fe25` · Added an HDR-threshold dual-filter bloom chain and temporally adapted log-luminance exposure.
+- 3 · `14562cb` · Added vignette, grain, chromatic aberration and a 32³ grade LUT. Each has an overlay toggle and strength control.
+- 4 · `502c7d0` · Added half-resolution shadowed volumetric scattering and bilateral reconstruction on High and Ultra.
+- 5 · `86b7783` · Added roughness-weighted screen-space floor reflections and room-probe fallback. Disabled on Low.
+- 6 · `e7c8d34` · Added a depth-tested glass slab to the chamber JSON with Fresnel reflection, refractive offset, absorption and roughness blur. All four temporary models remain.
+- 7 · `1c65892` · Extended the AC benchmark. CPU submission covers renderer and HUD submission up to swap. Swap time measures the blocking swap call. GPU fields include AO, contact, shared denoise/composite, SSR, glass, fog, exposure, bloom and the fused tone/lens pass. Shadow refresh cost is separate from amortized per-frame shadow cost; only the latter contributes to the GPU total.
+- Verified: MSVC Release and Debug linked; the modified shaders compiled and linked on the GPU; the synthetic G-buffer test dispatched the post chain and read back finite HDR pixels with zero GL errors. Synthetic inputs exercised the one-line summary writer. No AC benchmark was run.
+- Unverified: High and Ultra performance and process VRAM on AC, individual toggle visibility, moving-camera stability, and removal of the reported patch at the owner's camera angle. The desktop reported battery power. Next step: owner runs the High benchmark on AC and shares the summary line.
+- Disk: 887.7 MB workspace, including 75.0 MB assets and 174.1 MB build files. No downloads.
