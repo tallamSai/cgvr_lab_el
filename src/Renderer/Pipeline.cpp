@@ -221,6 +221,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindTextureUnit(0,image);
     glBindSampler(0, 0);
     glUseProgram(tone);glBindSampler(6,0);
+    glProgramUniform1i(tone,4,loaded && !ui.channel && !s.shadowView && s.autoExposure);
     glProgramUniform1f(tone, 0, s.exposure);
     int debug = s.shadows ? s.shadowView : 0;
     if ((debug == 1 && (rig.spot < 0 || rig.spot >= count)) ||

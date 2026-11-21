@@ -10,10 +10,11 @@ void Surface::size(int x,int y){
  for(auto p:{GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T})glTextureParameteri(id,p,GL_CLAMP_TO_EDGE);
 }
 Post::Post(const std::filesystem::path& s){
+ bloom=loadCompute(s/"bloom.comp");adapt=loadCompute(s/"adapt.comp");float unit=1;glCreateBuffers(1,&meter);glNamedBufferStorage(meter,sizeof(float),&unit,0);
  aoProgram=loadCompute(s/"gtao.comp");bilateral=loadCompute(s/"bilateral.comp");compose=loadCompute(s/"post-compose.comp");
  glCreateBuffers(1,&block);glNamedBufferStorage(block,sizeof(frame),nullptr,GL_DYNAMIC_STORAGE_BIT);
 }
-Post::~Post(){for(auto p:{aoProgram,bilateral,compose})glDeleteProgram(p);glDeleteBuffers(1,&block);}
+Post::~Post(){for(auto p:{aoProgram,bilateral,compose,bloom,adapt})glDeleteProgram(p);glDeleteBuffers(1,&block);glDeleteBuffers(1,&meter);}
 void Post::run(GLuint program,Surface& dst,int mode){
  glUseProgram(program);GLint loc=glGetUniformLocation(program,"mode");glProgramUniform1i(program,loc,mode);
  glBindImageTexture(0,dst.id,0,GL_FALSE,0,GL_WRITE_ONLY,GL_RGBA16F);
@@ -34,6 +35,14 @@ GLuint Post::apply(const Targets& t,const RenderSettings& s,const Lighting& rig,
  run(aoProgram,occlusion,(s.gtao?1:0)|(s.contact&&s.lighting&&rig.spot>=0?2:0));glBindTextureUnit(4,occlusion.id);
  run(bilateral,filtered);glBindTextureUnit(4,filtered.id);composite(compose);
  }
+ // Meter scene radiance before adding the lens bloom.
+ glBindBufferBase(GL_SHADER_STORAGE_BUFFER,5,meter);double now=glfwGetTime();
+ if(s.autoExposure){glUseProgram(adapt);glBindTextureUnit(0,current);glProgramUniform1f(adapt,0,float(std::min(.1,now-lastTime)));glDispatchCompute(1,1,1);glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);}
+ lastTime=now;
+ if(s.bloom){int levels=3+s.preset;GLuint source=current;
+ for(int i=0;i<levels;i++){down[i].size(std::max(1,w>>(i+1)),std::max(1,h>>(i+1)));glBindTextureUnit(0,source);run(bloom,down[i],i==0?0:1);source=down[i].id;}
+ for(int i=levels-2;i>=0;i--){up[i].size(down[i].w,down[i].h);glBindTextureUnit(4,down[i].id);glBindTextureUnit(0,source);run(bloom,up[i],2);source=up[i].id;}
+ glBindTextureUnit(4,source);composite(bloom,3);}
  return current;
 }
 }

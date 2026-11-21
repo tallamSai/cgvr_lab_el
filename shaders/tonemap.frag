@@ -7,8 +7,9 @@ layout(location=0) uniform float ev;
 layout(location=1) uniform int debugMap;
 layout(location=2) uniform int applyCurve;
 layout(location=3) uniform float spotFar;
+layout(std430,binding=5) readonly buffer Meter{float exposure;};layout(location=4) uniform int autoEV;
 void main(){
-    vec3 x=texture(hdr,uv).rgb*exp2(ev);
+    vec3 x=texture(hdr,uv).rgb*exp2(ev)*(autoEV!=0?exposure:1.);
     if(debugMap==1){float d=texture(spotDepth,uv).r;
         // Invert the finite perspective projection to display linear light-space distance.
         color=vec4(vec3(.05/(spotFar-d*(spotFar-.05))),1);return;}

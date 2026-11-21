@@ -15,6 +15,8 @@ class Post {
  glm::vec4 spot,point,spotColor,pointColor,axisCone,params,look,grade;
  } frame{};
  GLuint block{},aoProgram{},bilateral{},compose{};
+ GLuint bloom{},adapt{},meter{}; double lastTime=0;
+ Surface down[6],up[6];
  Surface ping[2],occlusion,filtered;
  GLuint current{};int next{},width{},height{};
  void run(GLuint program,Surface& dst,int mode=0);

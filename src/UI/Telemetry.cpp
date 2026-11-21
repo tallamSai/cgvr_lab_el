@@ -149,6 +149,7 @@ void Telemetry::overlay(bool interactive) {
         if (ImGui::CollapsingHeader("Renderer")) {
             ImGui::Combo("Preset", &settings.preset, "Low\0Medium\0High\0Ultra\0");
             ImGui::SliderFloat("Exposure EV", &settings.exposure, -5.f, 5.f);
+            ImGui::Checkbox("Bloom",&settings.bloom); ImGui::Checkbox("Auto exposure",&settings.autoExposure);
             ImGui::Checkbox("GTAO",&settings.gtao); ImGui::Checkbox("Contact shadows",&settings.contact);
             ImGui::Checkbox("MSAA", &settings.msaa);
             ImGui::Checkbox("ACES", &settings.tonemap);
