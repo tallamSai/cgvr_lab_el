@@ -8,7 +8,7 @@ vec4 effect(vec2 uv) {
         return vec4(original, 1);
     vec3 p = position(uv), n = normalize(mat3(view) * mat.xyz), r = reflect(normalize(p), n),
          origin = p + n * .035;
-    int steps = 12 + int(params.x) * 8;
+    int steps = params.x==2.?18:12+int(params.x)*8;
     float prev = 0.;
     vec2 hit = uv;
     float confidence = 0.;

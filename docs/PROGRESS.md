@@ -27,3 +27,4 @@
 - Item 5.1 · Removed steady-state post uniform lookups and redundant program/material submissions. Added CPU section clocks. Inspection found a single in-flight post UBO overwritten per frame; ring replacement follows in 5.2. GPU backpressure remains a hypothesis until AC measurements.
 - Item 5.2 · Added zero-to-one frustum culling, material-sorted instanced draws, spatial static batches and coherent fenced UBO/SSBO rings. Ultra keeps original geometry, materials and MSAA.
 - Item 5.3 · Separated point and spot cache invalidation. Transform edits update descendant bounds and test both previous and current caster locations. Moving the camera leaves both maps cached.
+- Item 5.4 · High uses 2× MSAA, 18 SSR steps, third-resolution 14-step volumetrics, and a four-tap depth/normal-aware AO composite. Ultra retains 4× MSAA, 36 SSR steps, half-resolution 32-step fog and 25 AO taps. Fog uses blue-noise ranks and a depth-aware upsample.

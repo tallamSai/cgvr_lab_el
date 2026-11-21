@@ -39,7 +39,7 @@ Post::~Post() {
 }
 void Post::run(GLuint program, Surface &dst, int mode) {
     if(boundProgram!=program){glUseProgram(program);boundProgram=program;}
-    if(program==bloom || program==fog || program==bilateral || program==aoProgram)
+    if(program==bloom || program==fog || program==bilateral || program==aoProgram || program==compose)
         glProgramUniform1i(program,0,mode);
     glBindImageTexture(0, dst.id, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
     glDispatchCompute((dst.w + 7) / 8, (dst.h + 7) / 8, 1);
@@ -92,7 +92,6 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     if (s.gtao || contactActive) {
         int div = s.preset == 3 ? 1 : 2;
         occlusion.size((w + div - 1) / div, (h + div - 1) / div);
-        filtered.size(occlusion.w, occlusion.h);
         if (s.gtao)
             run(aoProgram, occlusion, 1);
         timers.mark(6);
@@ -102,9 +101,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
         timers.mark(7);
         glBindTextureUnit(4, occlusion.id);
         glBindTextureUnit(13, contactMask.id);
-        run(bilateral, filtered, (s.gtao ? 1 : 0) | (contactActive ? 2 : 0));
-        glBindTextureUnit(4, filtered.id);
-        composite(compose);
+        composite(compose,(s.gtao?1:0)|(contactActive?2:0));
     } else {
         timers.mark(6);
         timers.mark(7);
@@ -114,7 +111,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
         composite(glassProgram);
     timers.mark(9);
     if (s.fog && s.preset >= 2) {
-        fogRaw.size((w + 1) / 2, (h + 1) / 2);
+        int divisor=s.preset==3?2:3;fogRaw.size((w+divisor-1)/divisor,(h+divisor-1)/divisor);
         fogSmooth.size(fogRaw.w, fogRaw.h);
         run(fog, fogRaw, s.lighting ? 0 : 2);
         glBindTextureUnit(4, fogRaw.id);

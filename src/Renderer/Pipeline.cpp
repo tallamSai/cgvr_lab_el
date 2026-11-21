@@ -216,7 +216,7 @@ void Pipeline::captureProbe(Preview &preview, Telemetry &ui, int count) {
 void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::mat4 &v, glm::vec3 eye,
                       bool measure) {
     auto &s = ui.settings;
-    constexpr int samples[] = {1, 2, 4, 4}, res[] = {256, 512, 1024, 2048}, budget[] = {4, 12, 32, 64};
+    constexpr int samples[] = {1, 2, 2, 4}, res[] = {256, 512, 1024, 2048}, budget[] = {4, 12, 32, 64};
     int count = s.lighting ? std::min(budget[s.preset], rig.count) : 0;
     auto p = glm::perspectiveRH_ZO(glm::radians(62.f), float(w) / h, 150.f, .05f);
     targets.resize(w, h, s.msaa ? samples[s.preset] : 1);

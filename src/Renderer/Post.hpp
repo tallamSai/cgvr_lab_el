@@ -28,7 +28,7 @@ class Post {
     double lastTime = 0;
     Surface down[6], up[6];
     Surface contactMask;
-    Surface ping[2], occlusion, filtered;
+    Surface ping[2], occlusion;
     GLuint current{},boundProgram{};
     int next{}, width{}, height{};
     void run(GLuint program, Surface &dst, int mode = 0);
