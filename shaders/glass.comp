@@ -13,7 +13,11 @@ vec4 effect(vec2 uv) {
         return vec4(background, 1);
     vec3 hit = eye + t * ray;
     vec2 local = vec2(dot(hit - pane.xyz, vec3(normal.z, 0, -normal.x)), hit.y - pane.y);
-    if (any(greaterThan(abs(local), glass.xy)))
+    // Convert a vertical pixel to a conservative footprint on the tilted pane.
+    float footprint = clamp(2. * t / (params.w * proj[1][1] * max(abs(denom), .08)), .0002, .025);
+    vec2 inset = glass.xy - abs(local);
+    float edge = min(inset.x, inset.y);
+    if (edge < -.5 * footprint)
         return vec4(background, 1);
     if (denom > 0.)
         normal = -normal;
@@ -41,5 +45,13 @@ vec4 effect(vec2 uv) {
                    glass.w * 7.)
             .rgb;
     float F = .0426 + .9574 * pow(1. - abs(denom), 5.);
-    return vec4(mix(through * exp(-vec3(.8, .16, .1) * glass.z / max(.15, abs(denom))), reflection, F), 1);
+    // A narrow polished bevel catches the probe around the tinted sheet.
+    float bevel = 1. - smoothstep(.022, .038 + footprint, edge);
+    F += (1. - F) * .24 * bevel;
+    vec3 tint = exp(-vec3(1.2, .25, .18) * glass.z / max(.15, abs(denom)));
+    vec3 sheet = mix(through * tint, reflection, F);
+    vec3 graphite = vec3(.025, .030, .033) + .11 * reflection;
+    float sheetCoverage = smoothstep(.022 - .5 * footprint, .022 + .5 * footprint, edge);
+    float coverage = smoothstep(-.5 * footprint, .5 * footprint, edge);
+    return vec4(mix(background, mix(graphite, sheet, sheetCoverage), coverage), 1);
 }

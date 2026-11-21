@@ -44,3 +44,5 @@
 - Final pass 4: removing the entire old SSR and fog costs would still leave Ultra at 18.8 ms against 14 ms. Ultra now computes AO at half resolution with a nine-tap bilateral reconstruction, retains 4x MSAA, and resolves HDR and coherent surface data together. Static shadow caching is retained.
 
 - Final pass 5: reduced extinction and bloom intensity, applied a continuous highlight knee and capped automatic exposure gain at unity. Warm-light contrast awaits visual review.
+
+- Final pass 6: added a 22 mm dark frame, tinted transmission, a reflective bevel and filtered silhouette coverage in the transparent pass. The four placeholder models remain in the chamber.

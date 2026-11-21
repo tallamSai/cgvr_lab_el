@@ -43,6 +43,10 @@ void Targets::resize(int w, int h, int n) {
         glTextureParameteri(dst, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glNamedFramebufferTexture(fb, GL_COLOR_ATTACHMENT1 + i, ms, 0);
     }
+    for (GLuint texture : {textures[2], textures[3], textures[5], textures[7]}) {
+        glTextureParameteri(texture, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTextureParameteri(texture, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    }
     GLenum buffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2};
     glNamedFramebufferDrawBuffers(fb, 3, buffers);
     checkFramebuffer(fb);
