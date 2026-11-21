@@ -295,7 +295,7 @@ int main(int argc, char **argv) {
             if (onPath && bench.complete(glfwGetTime())) {
                 if (errors.load())
                     throw std::runtime_error("OpenGL error invalidated benchmark");
-                bench.write(root, preset, pipeline.mean());
+                bench.write(root, preset, pipeline.mean(),pipeline.shadowRefreshMs());
                 break;
             }
             if (profile)

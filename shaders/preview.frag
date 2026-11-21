@@ -18,7 +18,7 @@ layout(std430,binding=0) readonly buffer Lights{
     Light lights[];
 };
 layout(std430,binding=1) readonly buffer Tiles{uvec2 masks[];};
-layout(binding=6) uniform sampler2D spotDepth;
+layout(binding=6) uniform sampler2DShadow spotDepth;
 layout(binding=7) uniform samplerCube pointDepth;
 layout(binding=8) uniform samplerCube irradiance;
 layout(binding=9) uniform samplerCube globalSpecular;
@@ -46,7 +46,7 @@ float visibility(int i,vec3 geom,vec3 l,float distanceToLight){
         vec3 q=clip.xyz/clip.w;q.xy=q.xy*.5+.5;
         if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return 1.;
         float sum=0.;for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x)
-            sum+=float(q.z<=texture(spotDepth,q.xy+vec2(x,y)*texel).r+.000002);
+            sum+=texture(spotDepth,vec3(q.xy+vec2(x,y)*texel,q.z-.000002));
         return sum/9.;
     }
     if(i==shadowIndices.y){
@@ -133,7 +133,7 @@ void main(){
     float ao=mix(1.0,sampleMap(3,vec4(1)).r,factors.w);
     vec3 e=emission*sampleMap(4,vec4(1)).rgb;
     // The unlit fallback preserves material inspection independently of the light rig.
-    vec3 shown=features.w==0?albedo.rgb+e:shade(albedo.rgb,n,normalize(gl_FrontFacing?N:-N),clamp(mr.b*factors.x,0.,1.),clamp(mr.g*factors.y,.045,1.),ao)+e;
+    vec3 shown=features.w==0?albedo.rgb+e:shade(albedo.rgb,n,normalize(gl_FrontFacing?N:-N),clamp(mr.b*factors.x,0.,1.),clamp(mr.g*factors.y,mix(.045,.32,smoothstep(.85,.98,normalize(N).y)),1.),ao)+e;
     if(channel==1)shown=albedo.rgb;
     if(channel==2)shown=n*0.5+0.5;
     if(channel==3)shown=vec3(ao,mr.g*factors.y,mr.b*factors.x);

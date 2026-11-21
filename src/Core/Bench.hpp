@@ -17,6 +17,6 @@ class Bench {
     }
     glm::mat4 view(double now, glm::vec3 &eye);
     bool complete(double now);
-    void write(const std::filesystem::path &, int preset, const std::array<double, 5> &gpu) const;
+    void write(const std::filesystem::path &, int preset, const std::array<double, 5> &gpu,double shadowMs) const;
 };
 } // namespace rs
