@@ -166,6 +166,7 @@ int main(int argc, char **argv) {
         const auto assets = root / "assets";
         auto loading = std::async(std::launch::async, rs::loadLevel, assets, assets / "levels" / levelName);
         rs::Pipeline pipeline(root);
+        if(pathBench)pipeline.prepareBenchmark();
         rs::Preview preview(root / "shaders");
         glfwSetWindowTitle(w, "REALITY SHIFT | Loading inspection assets");
         rs::Controls input(w);
@@ -318,7 +319,8 @@ int main(int argc, char **argv) {
                     throw std::runtime_error("Benchmark ended without AC power");
                 if (errors.load())
                     throw std::runtime_error("OpenGL error invalidated benchmark");
-                bench.write(root, preset, pipeline.mean(), pipeline.shadowRefreshMs());
+                const auto means=pipeline.mean(); // Drain the last timestamp slots before reading the tail.
+                bench.write(root,preset,means,pipeline.shadowRefreshMs(),pipeline.tailReport());
                 break;
             }
             if (profile)

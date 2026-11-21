@@ -234,7 +234,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         captureProbe(preview, ui, rig.count);
     }
     ui.beginScene();
-    timers.begin(measure);
+    timers.begin(measure,eye);
     const double cpuStart = measure ? glfwGetTime() : 0;
     // Geometry and lights in these levels are immutable after upload. Regenerate on
     // level replacement or resolution changes; all camera positions share the same maps.

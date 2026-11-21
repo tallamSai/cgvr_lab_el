@@ -9,6 +9,12 @@ inline constexpr const char *passes[] = {
     "shadow",      "light_culling",        "opaque", "resolve",     "ssr",           "gtao",
     "contact",     "ao_denoise_composite", "glass",  "volumetrics", "auto_exposure", "bloom",
     "tonemap_lens"};
+struct GpuTail {
+    std::array<double,13> worstPasses{};
+    glm::vec3 eye{};
+    double worstMs{},p99Ms{};
+    size_t frames{},above12{},worstFrame{};
+};
 class Bench {
     std::vector<double> times;
     double start = -1, previous = 0;
@@ -23,6 +29,6 @@ class Bench {
     double submitSeconds = 0, swapSeconds = 0;
     bool complete(double now);
     void write(const std::filesystem::path &, int preset, const std::array<double, 13> &gpu,
-               double shadowMs) const;
+               double shadowMs,const GpuTail& tail={}) const;
 };
 } // namespace rs

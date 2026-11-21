@@ -34,3 +34,5 @@
 - Item 5/6 closeout · Release and Debug linked. The chamber rendered with 55 opaque draws from the starting view and zero GL errors. Fly input moved forward and raised the camera from 1.45 to 2.13 m; Walk moved forward at 2.13 m while E was held. An offscreen fixture checked old/new caster volumes, outside-only moves, post shader links and finite HDR output. [Controls and toggle checklist](MANUAL_TEST.md)
 - Owner verification pending: run High and Ultra on AC. Relative to the supplied High baseline, configured worst-case fog march work falls about 69% and SSR march work about 84% before reconstruction overhead. High halves MSAA samples and removes the intermediate AO denoise surface. These are work counts; GPU milliseconds, CPU submit time, frame-rate lows, Ultra visual parity and moving-camera quality remain unmeasured.
 - Checkpoint commits for submission, batching, shadows, trims and visuals: ec36237, b133773, 3a67fb7, b6cb0ad, 3f1a966 and b986a67. No full benchmark was run.
+
+- Final pass 1: GPU timestamp slots retain eye and frame number. Summary adds P99, percentage above 12 ms and worst-frame pass breakdown. Spike attribution awaits AC results.

@@ -1,4 +1,8 @@
 #pragma once
+#include "Core/Bench.hpp"
+#include <algorithm>
+#include <numeric>
+#include <stdexcept>
 #include <glad/gl.h>
 #include <array>
 namespace rs {
@@ -6,12 +10,14 @@ namespace rs {
 class PassTimers {
     struct Slot {
         GLuint q[14]{};
+        glm::vec3 eye{}; size_t frame{};
         bool pending = false, measured = false;
     };
     std::array<Slot, 16> slots{};
     size_t cursor = 0, count = 0;
     bool recording = false;
     std::array<double, 13> sums{};
+    GpuTail tail{};std::vector<double> totals;size_t submitted=0;
     void collect(Slot &s) {
         GLuint64 a;
         glGetQueryObjectui64v(s.q[0], GL_QUERY_RESULT, &a);
@@ -23,8 +29,14 @@ class PassTimers {
             if (s.measured)
                 sums[i] += latest[i];
         }
-        if (s.measured)
+        if (s.measured){
             ++count;
+            double ms=std::accumulate(latest.begin(),latest.end(),0.);
+            if(totals.size()==totals.capacity())throw std::runtime_error("GPU benchmark storage exhausted");
+            totals.push_back(ms);tail.frames=count;
+            if(ms>12.)++tail.above12;
+            if(count==1||ms>tail.worstMs){tail.worstMs=ms;tail.worstPasses=latest;tail.eye=s.eye;tail.worstFrame=s.frame;}
+        }
         s.pending = false;
     }
 
@@ -38,17 +50,19 @@ class PassTimers {
         for (auto &s : slots)
             glDeleteQueries(14, s.q);
     }
-    void begin(bool measured) {
+    void prepareBenchmark(){totals.reserve(500000);}
+    const GpuTail& tailReport() const{return tail;}
+    void begin(bool measured,glm::vec3 eye) {
         auto &s = slots[cursor];
         if (s.pending) {
             GLint ready;
             glGetQueryObjectiv(s.q[13], GL_QUERY_RESULT_AVAILABLE, &ready);
-            if (!ready)
+            if (!ready && !measured)
                 return;
             collect(s);
         }
         recording = true;
-        s.measured = measured;
+        s.measured = measured; s.eye=eye;if(measured)s.frame=++submitted;
         glQueryCounter(s.q[0], GL_TIMESTAMP);
     }
     void mark(int i) {
@@ -66,6 +80,8 @@ class PassTimers {
         for (auto &s : slots)
             if (s.pending)
                 collect(s);
+        if(count){auto rank=totals.begin()+(count-1-count/100);
+            std::nth_element(totals.begin(),rank,totals.end());tail.p99Ms=*rank;}
         auto m = sums;
         for (double &v : m)
             v = count ? v / count : 0;
