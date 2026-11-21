@@ -16,7 +16,7 @@ vec4 effect(vec2 uv) {
     vec3 start = invView[3].xyz, end = (invView * vec4(position(uv), 1)).xyz, ray = normalize(end - start);
     int steps = params.x > 2. ? 32 : 14;
     float ds = min(length(end - start), 25.) / float(steps);
-    float extinction = .035, trans = 1., stepT = exp(-ds * extinction);
+    float extinction = .022, trans = 1., stepT = exp(-ds * extinction);
     float jitter = blueNoise(ivec2(gl_GlobalInvocationID.xy));
     vec3 accumulated = vec3(0);
     for (int i = 0; i < steps; i++) {
@@ -29,7 +29,9 @@ vec4 effect(vec2 uv) {
                 continue;
             float gate = pow(max(1. - pow(dist / source.w, 4.), 0.), 2.), shadow = 1.;
             if (k == 0) {
-                gate *= smoothstep(axisCone.w, min(1., axisCone.w + .075), dot(normalize(d), axisCone.xyz));
+                // A wider penumbra and near-source falloff keep the source from forming a white wedge.
+                float angular=smoothstep(axisCone.w,min(.999,axisCone.w+.20),dot(normalize(d),axisCone.xyz));
+                gate*=angular*angular*.65*smoothstep(.12,1.2,dist)*(1.-smoothstep(.52,1.,dist/source.w));
                 vec4 s = spotVP * vec4(world, 1);
                 if (s.w <= 0.)
                     continue;

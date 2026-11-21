@@ -159,7 +159,7 @@
     {"type": "spot", "position": [2.35, 2.8, -1], "color": [0.65, 0.85, 1], "intensity": 4.8, "range": 3.4, "direction": [0, -1, 0], "inner": 46, "outer": 74},
     {"type": "directional", "position": [0, 0, 0], "color": [0.6, 0.68, 0.8], "intensity": 0.08, "range": 1, "direction": [0.3, -1, -0.4]}
   ],
-  "glass": {"center":[1.55,1.12,1.4],"yaw":-26,"width":1.55,"height":2.2,"thickness":0.06,"roughness":0.16},
+  "glass": {"center":[1.25,1.10,1.05],"yaw":-8,"width":1.65,"height":2.2,"thickness":0.06,"roughness":0.16},
   "strips": [
     {"name": "Ceiling emitter", "center": [-1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]},
     {"name": "Ceiling emitter", "center": [1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]}

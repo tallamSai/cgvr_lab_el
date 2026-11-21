@@ -28,3 +28,4 @@
 - Item 5.2 · Added zero-to-one frustum culling, material-sorted instanced draws, spatial static batches and coherent fenced UBO/SSBO rings. Ultra keeps original geometry, materials and MSAA.
 - Item 5.3 · Separated point and spot cache invalidation. Transform edits update descendant bounds and test both previous and current caster locations. Moving the camera leaves both maps cached.
 - Item 5.4 · High uses 2× MSAA, 18 SSR steps, third-resolution 14-step volumetrics, and a four-tap depth/normal-aware AO composite. Ultra retains 4× MSAA, 36 SSR steps, half-resolution 32-step fog and 25 AO taps. Fog uses blue-noise ranks and a depth-aware upsample.
+- Item 5.5 · Jittered and validated SSR hits, added depth-gated roughness blur, softened the spot volume and reduced bloom, fog density and highlight exposure. Repositioned the 1.65 × 2.20 m pane across the view of the crate.

@@ -21,6 +21,6 @@ vec4 effect(vec2 uv) {
         }
         c = textureLod(aux, uv, 0).rgb + c / 12.;
     } else
-        c = textureLod(scene, uv, 0).rgb + textureLod(aux, uv, 0).rgb * .075;
+        c = textureLod(scene, uv, 0).rgb + textureLod(aux, uv, 0).rgb * .045;
     return vec4(c, 1);
 }
