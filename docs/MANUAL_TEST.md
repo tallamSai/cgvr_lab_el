@@ -4,6 +4,8 @@ Run from PowerShell in the opened project folder. Both executables discover `"as
 
 ## Controls
 
+Launch the interactive build with `& ".\build\Release\RealityShift.exe"` and no arguments. The separate `--benchmark-1080` mode locks the inspection view for repeatable measurements.
+
 Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the game window to give it keyboard focus, then press and release **Tab** once. Wait for **MOUSE CAPTURED | FLY** before moving. The same indicator is visible in borderless fullscreen.
 
 - **Tab** toggles capture. Captured mouse motion turns the camera. Releasing the mouse makes the debug controls interactive and stops movement.
@@ -15,6 +17,10 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 - **Esc** exits. Switching applications releases capture immediately. Click the game and press **Tab** to recapture.
 
 **Input ownership.** Tab and F11 are reserved game controls. In free mode, ImGui can take mouse and keyboard input, including text editing. In captured mode, the game reads GLFW's focused key state and relative cursor events, and the debug overlay is read-only. On Windows the game checks that the raw mouse registration targets its own window. If registration fails, GLFW's disabled-cursor relative motion remains available.
+
+## Verified on the target laptop
+
+Release registered the raw mouse to the game window. The control test moved the camera with each WASD key, changed height with Q/E in Fly, sprinted, switched to Walk and confirmed that W produced zero displacement while the cursor was free. F11 changed the client from 1000 × 720 to 1920 × 1080 and restored the original size. In Debug, Tab transferred input from the active ImGui cap editor to the camera. Relative mouse input turned the view by 48° horizontally and 32° vertically, and W moved it 0.96 m. The editor accepted input again after release. [Captured HUD states](measurements/camera-states.png) · [Release input readings](measurements/camera-Release.log) · [Debug input readings](measurements/camera-Debug.log)
 
 ## Manual checks
 
@@ -31,6 +37,6 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 - [ ] Press **Esc** to quit. Check the final framebuffer dimensions, scene statistics and `gl_errors=0` in the terminal. Launch again with `--profile` to write per-frame CPU timing phases under `"build/"`. Use a separate run from screenshots for performance diagnosis.
 - [ ] Rebuild each configuration using `& ".\build.cmd" Debug` and `& ".\build.cmd" Release`. Run `python -B "tools/audit_kit.py"` to reproduce the mesh audit.
 
-The optional Windows regression check launches its own game window and needs foreground input. Run `python -B "tools/check_camera_input.py" Release` and repeat with `Debug`. The check saves F12 frames in the normal screenshot directory and compares positions, orientation and input state.
+The optional Windows regression check launches its own game window and needs foreground input. Run `python -B "tools/check_camera_input.py" Release` and repeat with `Debug --overlay-only` to exercise a focused ImGui editor. The check saves F12 frames in the normal screenshot directory and compares positions, orientation and input state.
 
 Hardware responsiveness, subjective image quality and external 1440p display presentation require a person at the target display. The stage report identifies the automated checks and measured settings.

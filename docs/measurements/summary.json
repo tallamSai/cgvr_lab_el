@@ -1,0 +1,561 @@
+[
+  {
+    "case": "AC",
+    "configuration": "Original limiter, earlier AC baseline, 144 Hz",
+    "trace": "AC.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 requested_1ms=1 granted_1ms=0 fence=0",
+      "wgl_interval=0 process_read_ops=0 process_write_ops=15",
+      "framebuffer=1920x1080 warmup=480 vsync=0 cap=144",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "frames=2048 mean_ms=7.024 p99_ms=7.278 low_1pct_fps=127.17 scene_gpu_ms=0.1772 gpu_p99_ms=0.3656 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 26500,
+    "frame": {
+      "avg_fps": 141.05075676086284,
+      "low": 96.04385920753087,
+      "worst": [
+        90.9872,
+        69.6075,
+        41.3368,
+        38.937,
+        30.9724,
+        25.1491,
+        24.7003,
+        21.8579,
+        19.5028,
+        19.486
+      ],
+      "seconds": 187.8756315
+    },
+    "swap_return": {
+      "avg_fps": 141.0509117943446,
+      "low": 80.3534045828488,
+      "worst": [
+        96.7293,
+        76.6309,
+        43.5254,
+        41.3614,
+        32.5573,
+        29.419,
+        28.5682,
+        27.6581,
+        24.7973,
+        24.6337
+      ],
+      "seconds": 187.87542499999998
+    },
+    "phase_median_ms": {
+      "poll_ms": 0.0293,
+      "scene_cpu_ms": 0.034100000015,
+      "overlay_and_capture_ms": 0.0004000000002,
+      "swap_ms": 0.0692,
+      "limiter_ms": 6.8546,
+      "delayed_gpu_ms": 0.1791999936
+    },
+    "max_swap_ms": 90.95,
+    "percent_focused": 88.4679245283019
+  },
+  {
+    "case": "A",
+    "configuration": "Original limiter, interval 0, battery baseline",
+    "trace": "A.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 requested_1ms=1 granted_1ms=0 fence=0",
+      "wgl_interval=0 process_read_ops=0 process_write_ops=3",
+      "framebuffer=1920x1080 warmup=480 vsync=0 cap=144",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "frames=2048 mean_ms=33.337 p99_ms=35.557 low_1pct_fps=24.39 scene_gpu_ms=0.8970 gpu_p99_ms=0.9093 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 5466,
+    "frame": {
+      "avg_fps": 29.997113806786007,
+      "low": 26.329642140908202,
+      "p99_ms": 34.6799,
+      "worst": [
+        78.2978,
+        77.4675,
+        59.7337,
+        50.4871,
+        47.1311,
+        42.7879,
+        40.9324,
+        40.2778,
+        35.981,
+        35.8471
+      ],
+      "seconds": 182.21753049999998
+    },
+    "swap_return": {
+      "avg_fps": 29.997049373659884,
+      "low": 26.734161188229443,
+      "p99_ms": 34.6799,
+      "worst": [
+        71.8869,
+        70.8751,
+        52.9974,
+        50.4868,
+        42.7934,
+        40.9325,
+        40.497,
+        35.9807,
+        35.8476,
+        35.7546
+      ],
+      "seconds": 182.2179219
+    },
+    "phase_median_ms": {
+      "poll_ms": 0.0331,
+      "scene_cpu_ms": 0.0373,
+      "overlay_and_capture_ms": 0.0005999999928,
+      "swap_ms": 33.2063,
+      "limiter_ms": 0.0004999999987,
+      "delayed_gpu_ms": 0.8929280043
+    },
+    "max_swap_ms": 41.4512,
+    "percent_focused": 100.0,
+    "sha256": "0e741418985760de89bd94ac3e44e9ad0ffc5a5ff54ba6ae6504092afcbdf945"
+  },
+  {
+    "case": "B",
+    "configuration": "Adaptive hybrid, interval 0",
+    "trace": "B.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 requested_1ms=0 granted_1ms=0 fence=0",
+      "wgl_interval=0 process_read_ops=0 process_write_ops=15",
+      "framebuffer=1920x1080 warmup=480 vsync=0 cap=144",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "frames=2048 mean_ms=33.342 p99_ms=37.387 low_1pct_fps=22.82 scene_gpu_ms=0.8940 gpu_p99_ms=0.9093 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 5461,
+    "frame": {
+      "avg_fps": 29.99737751181717,
+      "low": 26.44607244329349,
+      "p99_ms": 34.8089,
+      "worst": [
+        78.1406,
+        63.0698,
+        58.5215,
+        53.7765,
+        44.437,
+        42.4389,
+        41.5329,
+        40.4391,
+        37.1431,
+        36.9359
+      ],
+      "seconds": 182.04924739999998
+    },
+    "swap_return": {
+      "avg_fps": 29.99741241145031,
+      "low": 26.60570509520537,
+      "p99_ms": 34.7879,
+      "worst": [
+        78.1404,
+        63.0698,
+        53.7758,
+        51.7052,
+        44.4373,
+        42.4391,
+        41.5327,
+        37.1427,
+        36.9357,
+        36.5292
+      ],
+      "seconds": 182.0490356
+    },
+    "phase_median_ms": {
+      "poll_ms": 0.5101,
+      "scene_cpu_ms": 0.04090000002,
+      "overlay_and_capture_ms": 0.0005999999928,
+      "swap_ms": 32.8367,
+      "limiter_ms": 0.0005999999999,
+      "delayed_gpu_ms": 0.8929280043
+    },
+    "max_swap_ms": 67.605,
+    "percent_focused": 9.741805530122688,
+    "sha256": "688bdba2b76733fdef49635e11305d5537a182a7f851449d8e45a1663cdd1b92"
+  },
+  {
+    "case": "C",
+    "configuration": "B with multimedia timer resolution set to 1 ms",
+    "trace": "C.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 requested_1ms=1 granted_1ms=1 fence=0",
+      "wgl_interval=0 process_read_ops=0 process_write_ops=20",
+      "framebuffer=1920x1080 warmup=480 vsync=0 cap=144",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "frames=2048 mean_ms=33.343 p99_ms=35.944 low_1pct_fps=24.31 scene_gpu_ms=0.8878 gpu_p99_ms=0.9083 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 5465,
+    "frame": {
+      "avg_fps": 29.995433136302086,
+      "low": 20.574404453288693,
+      "p99_ms": 46.5584,
+      "worst": [
+        84.8438,
+        67.2392,
+        65.5458,
+        56.0311,
+        48.0961,
+        48.0872,
+        47.8495,
+        47.8416,
+        47.6721,
+        47.5863
+      ],
+      "seconds": 182.1944019
+    },
+    "swap_return": {
+      "avg_fps": 29.997605510439264,
+      "low": 20.658497495457663,
+      "p99_ms": 46.5482,
+      "worst": [
+        78.2179,
+        67.2394,
+        65.5446,
+        50.0987,
+        49.3934,
+        48.0955,
+        48.0875,
+        47.8488,
+        47.8372,
+        47.5872
+      ],
+      "seconds": 182.1812077
+    },
+    "phase_median_ms": {
+      "poll_ms": 0.0311,
+      "scene_cpu_ms": 0.0392,
+      "overlay_and_capture_ms": 0.0004999999987,
+      "swap_ms": 33.1229,
+      "limiter_ms": 0.0005999999999,
+      "delayed_gpu_ms": 0.8929280043
+    },
+    "max_swap_ms": 67.1708,
+    "percent_focused": 79.50594693504117,
+    "sha256": "688bdba2b76733fdef49635e11305d5537a182a7f851449d8e45a1663cdd1b92"
+  },
+  {
+    "case": "D",
+    "configuration": "C with interval 1, background compilation during part of sample",
+    "trace": "D.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 requested_1ms=1 granted_1ms=1 fence=0",
+      "wgl_interval=1 process_read_ops=0 process_write_ops=10",
+      "framebuffer=1920x1080 warmup=480 vsync=1 cap=144",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "frames=2048 mean_ms=33.341 p99_ms=47.236 low_1pct_fps=19.66 scene_gpu_ms=0.8909 gpu_p99_ms=0.9103 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 5463,
+    "frame": {
+      "avg_fps": 29.99732341839594,
+      "low": 20.910802311366027,
+      "p99_ms": 46.6929,
+      "worst": [
+        76.7293,
+        50.8699,
+        48.5078,
+        48.0668,
+        48.0212,
+        48.0196,
+        47.9811,
+        47.9339,
+        47.7999,
+        47.7998
+      ],
+      "seconds": 182.1162483
+    },
+    "swap_return": {
+      "avg_fps": 29.997870398301146,
+      "low": 20.910853987870944,
+      "p99_ms": 46.6931,
+      "worst": [
+        76.7324,
+        50.87,
+        48.5074,
+        48.0664,
+        48.0214,
+        48.0204,
+        47.9802,
+        47.9335,
+        47.7999,
+        47.7998
+      ],
+      "seconds": 182.1129276
+    },
+    "phase_median_ms": {
+      "poll_ms": 0.0244,
+      "scene_cpu_ms": 0.0392,
+      "overlay_and_capture_ms": 0.0005999999999,
+      "swap_ms": 32.5346,
+      "limiter_ms": 0.0005999999928,
+      "delayed_gpu_ms": 0.8929280043
+    },
+    "max_swap_ms": 76.6594,
+    "percent_focused": 50.26542192934286,
+    "sha256": "688bdba2b76733fdef49635e11305d5537a182a7f851449d8e45a1663cdd1b92"
+  },
+  {
+    "case": "E",
+    "configuration": "C with interval 0 and one prior-frame GPU fence",
+    "trace": "E.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 requested_1ms=1 granted_1ms=1 fence=1",
+      "wgl_interval=0 process_read_ops=0 process_write_ops=16",
+      "framebuffer=1920x1080 warmup=480 vsync=0 cap=144",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "frames=2048 mean_ms=33.330 p99_ms=71.726 low_1pct_fps=13.43 scene_gpu_ms=0.8919 gpu_p99_ms=0.9042 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 5460,
+    "frame": {
+      "avg_fps": 29.979191525522552,
+      "low": 17.489865338530812,
+      "p99_ms": 53.8179,
+      "worst": [
+        93.4384,
+        85.9256,
+        83.9278,
+        78.6787,
+        70.8213,
+        70.1188,
+        61.023,
+        55.6359,
+        55.1124,
+        55.0751
+      ],
+      "seconds": 182.1263257
+    },
+    "swap_return": {
+      "avg_fps": 29.97924475938492,
+      "low": 19.311539406723526,
+      "p99_ms": 47.264,
+      "worst": [
+        87.6097,
+        87.0653,
+        79.4484,
+        77.2475,
+        76.1637,
+        67.8276,
+        64.3615,
+        61.86,
+        53.5686,
+        49.8608
+      ],
+      "seconds": 182.12600229999998
+    },
+    "phase_median_ms": {
+      "poll_ms": 1.77745,
+      "scene_cpu_ms": 0.03799999999,
+      "overlay_and_capture_ms": 0.0005999999928,
+      "swap_ms": 22.238300000000002,
+      "limiter_ms": 0.0024,
+      "delayed_gpu_ms": 0.8929280043
+    },
+    "max_swap_ms": 78.624,
+    "percent_focused": 3.6813186813186816,
+    "sha256": "688bdba2b76733fdef49635e11305d5537a182a7f851449d8e45a1663cdd1b92"
+  },
+  {
+    "case": "F",
+    "configuration": "Shipping controls, HUD and poll-inclusive deadline, interval 0",
+    "trace": "F.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "NvOptimusEnablement=1",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 granted_1ms=0",
+      "wgl_interval=0 process_read_ops=0 process_write_ops=24",
+      "framebuffer=1920x1080 warmup=480 vsync=0 cap=144",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "profile_frames=5463 profile_seconds=182.185 average_fps=29.986 low_1pct_fps=20.058",
+      "rolling_frames=2048 mean_ms=33.349 p99_ms=47.373 low_1pct_fps=16.85 scene_gpu_ms=0.8929 gpu_p99_ms=0.9042 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 5463,
+    "frame": {
+      "avg_fps": 29.98607682726322,
+      "low": 20.058355957335365,
+      "p99_ms": 47.1406,
+      "worst": [
+        91.5684,
+        75.8459,
+        72.6138,
+        67.3711,
+        58.3506,
+        48.9863,
+        48.4657,
+        48.3824,
+        48.1792,
+        48.1749
+      ],
+      "seconds": 182.1845529
+    },
+    "swap_return": {
+      "avg_fps": 29.98655747583494,
+      "low": 20.058471538633565,
+      "p99_ms": 47.1408,
+      "worst": [
+        91.569,
+        75.8462,
+        72.6144,
+        67.3719,
+        58.3496,
+        48.9866,
+        48.4659,
+        48.3818,
+        48.1785,
+        48.175
+      ],
+      "seconds": 182.1816327
+    },
+    "phase_median_ms": {
+      "poll_ms": 0.00510000001,
+      "scene_cpu_ms": 0.04039999999,
+      "overlay_and_capture_ms": 0.002499999994,
+      "swap_ms": 31.3702,
+      "limiter_ms": 0.001900000001,
+      "delayed_gpu_ms": 0.8929280043
+    },
+    "max_swap_ms": 58.299,
+    "percent_focused": 17.792421746293247,
+    "sha256": "a402322792412da93d29295c73b3db7ffe3742690ee52cba3be526fda2ffb7e1"
+  },
+  {
+    "case": "G",
+    "configuration": "Original limiter, interval 0, 24 FPS cap",
+    "trace": "G.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 requested_1ms=1 granted_1ms=0 fence=0",
+      "wgl_interval=0 process_read_ops=0 process_write_ops=16",
+      "framebuffer=1920x1080 warmup=480 vsync=0 cap=24",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "frames=2048 mean_ms=42.021 p99_ms=42.977 low_1pct_fps=14.30 scene_gpu_ms=0.8960 gpu_p99_ms=0.9103 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 4341,
+    "frame": {
+      "avg_fps": 23.841408911909642,
+      "low": 16.27236507139796,
+      "p99_ms": 43.0856,
+      "worst": [
+        123.7492,
+        112.8278,
+        106.9325,
+        104.4036,
+        99.6815,
+        90.617,
+        84.813,
+        84.2946,
+        83.54,
+        81.9071
+      ],
+      "seconds": 182.0781656
+    },
+    "swap_return": {
+      "avg_fps": 23.841425750871863,
+      "low": 16.189317883327632,
+      "p99_ms": 43.6589,
+      "worst": [
+        124.0294,
+        113.1943,
+        107.1032,
+        104.6409,
+        99.8422,
+        95.6119,
+        85.0848,
+        84.2672,
+        83.5557,
+        81.8741
+      ],
+      "seconds": 182.07803700000002
+    },
+    "phase_median_ms": {
+      "poll_ms": 0.006399999997,
+      "scene_cpu_ms": 0.04440000001,
+      "overlay_and_capture_ms": 0.000600000007,
+      "swap_ms": 0.09729999999,
+      "limiter_ms": 41.5333,
+      "delayed_gpu_ms": 0.8929280043
+    },
+    "max_swap_ms": 4.6622,
+    "percent_focused": 4.561161022805805,
+    "sha256": "0e741418985760de89bd94ac3e44e9ad0ffc5a5ff54ba6ae6504092afcbdf945"
+  },
+  {
+    "case": "H",
+    "configuration": "Shipping build, interval 0, 24 FPS cap",
+    "trace": "H.csv.gz",
+    "application_log": [
+      "GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07",
+      "NvOptimusEnablement=1",
+      "level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14",
+      "high_resolution_waitable=1 granted_1ms=0",
+      "wgl_interval=0 process_read_ops=0 process_write_ops=9",
+      "framebuffer=1920x1080 warmup=480 vsync=0 cap=24",
+      "camera_m=(0.000,1.450,4.800) raw_mouse_available=1",
+      "profile_frames=4371 profile_seconds=182.194 average_fps=23.991 low_1pct_fps=22.481",
+      "rolling_frames=2048 mean_ms=41.667 p99_ms=42.521 low_1pct_fps=22.75 scene_gpu_ms=0.8899 gpu_p99_ms=0.9062 draws=32 triangles=8516 gl_errors=0"
+    ],
+    "frames": 4371,
+    "frame": {
+      "avg_fps": 23.990860921111395,
+      "low": 22.48146186318896,
+      "p99_ms": 42.0695,
+      "worst": [
+        85.0215,
+        56.3682,
+        52.8416,
+        49.6873,
+        49.3029,
+        48.4174,
+        46.0815,
+        45.2498,
+        43.6391,
+        43.1329
+      ],
+      "seconds": 182.1943787
+    },
+    "swap_return": {
+      "avg_fps": 23.99088138377876,
+      "low": 21.79859191004712,
+      "p99_ms": 42.8413,
+      "worst": [
+        85.0448,
+        57.1553,
+        55.5232,
+        52.8433,
+        49.7047,
+        49.2868,
+        48.9076,
+        47.8771,
+        47.5177,
+        46.2244
+      ],
+      "seconds": 182.1942233
+    },
+    "phase_median_ms": {
+      "poll_ms": 0.0067,
+      "scene_cpu_ms": 0.0436,
+      "overlay_and_capture_ms": 0.002500000001,
+      "swap_ms": 0.0919,
+      "limiter_ms": 41.5137,
+      "delayed_gpu_ms": 0.8939520121
+    },
+    "max_swap_ms": 4.7181,
+    "percent_focused": 2.3793182338137724,
+    "sha256": "a402322792412da93d29295c73b3db7ffe3742690ee52cba3be526fda2ffb7e1"
+  }
+]

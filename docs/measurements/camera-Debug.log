@@ -1,0 +1,15 @@
+GPU NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2 | GL 4.5.0 NVIDIA 566.07
+NvOptimusEnablement=1
+level=foundation.json nodes=35 meshes=32 materials=45 textures=18 BC=14
+camera=(0.0000,1.4500,4.8000) yaw=-90.000 pitch=0.000 captured=0 raw=0 fly=1 ui_mouse=0 ui_keys=0
+camera=(0.0000,1.4500,4.8000) yaw=-90.000 pitch=0.000 captured=0 raw=0 fly=1 ui_mouse=1 ui_keys=1
+camera=(0.0000,1.4500,4.8000) yaw=-90.000 pitch=0.000 captured=1 raw=1 fly=1 ui_mouse=0 ui_keys=0
+camera=(0.0000,1.4500,4.8000) yaw=-42.000 pitch=32.000 captured=1 raw=1 fly=1 ui_mouse=0 ui_keys=0
+camera=(0.6050,1.9587,4.2552) yaw=-42.000 pitch=32.000 captured=1 raw=1 fly=1 ui_mouse=0 ui_keys=0
+camera=(0.6050,1.9587,4.2552) yaw=-60.880 pitch=20.320 captured=0 raw=0 fly=1 ui_mouse=0 ui_keys=1
+camera=(0.6050,1.9587,4.2552) yaw=-60.880 pitch=20.320 captured=0 raw=0 fly=1 ui_mouse=0 ui_keys=0
+camera=(0.6050,1.9587,4.2552) yaw=-60.880 pitch=20.320 captured=0 raw=0 fly=1 ui_mouse=1 ui_keys=1
+high_resolution_waitable=1 granted_1ms=0
+framebuffer=1000x720 warmup=4 vsync=0 cap=120
+camera_m=(0.605,1.959,4.255) raw_mouse_available=1
+rolling_frames=134 mean_ms=59.044 p99_ms=480.594 low_1pct_fps=2.07 scene_gpu_ms=0.0236 gpu_p99_ms=0.0655 draws=32 triangles=8516 gl_errors=0

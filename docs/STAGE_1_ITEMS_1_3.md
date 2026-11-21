@@ -2,7 +2,7 @@
 
 **Verified 21 November 2026 on the target Windows laptop.** Both Debug and Release built and ran with MSVC x64, Build Tools CMake 3.31.6, Ninja 1.12.1 and the explicitly selected Python 3.12.10 / Jinja2 3.1.6 interpreter. No new system software was installed. The opened workspace was `"G:\CGVR LAB"`. The desktop OpenGL context reported NVIDIA GeForce RTX 3060 Laptop GPU, OpenGL 4.5.0, driver 566.07. The release executable exports NvOptimusEnablement.
 
-Launch `& ".\build\Release\RealityShift.exe"` for the asset inspection layout, or `& ".\build\Debug\RealityShift.exe"` for the instrumentation overlay. Press **Tab** to interact with the overlay. [Build guide](BUILD.md) · [Manual tests and screenshot instructions](MANUAL_TEST.md) · [Captured Debug frame](inspection-debug.png)
+Launch `& ".\build\Release\RealityShift.exe"` for the asset inspection layout, or `& ".\build\Debug\RealityShift.exe"` for the instrumentation overlay. The game opens with the cursor free. Press **Tab** to capture it. [Latest input and pacing measurements](FRAME_PACING.md) · [Build guide](BUILD.md) · [Manual tests and screenshot instructions](MANUAL_TEST.md) · [Captured Debug frame](inspection-debug.png)
 
 ## What works
 
@@ -24,7 +24,7 @@ Native borderless **1920 × 1080**, VSync off, 144 FPS cap, stationary camera, 2
 
 The 1% low is 1000 divided by the mean milliseconds of the slowest ceil(N/100) frame intervals. Rare stalls therefore affect it more than P99. The 1080p High 100+ FPS smoothness target remains open. The final chamber, quality presets and native 1440p presentation require later acceptance runs. Windows constrained the oversized 2560 × 1440 window request to a measured 1920 × 991 framebuffer on this display.
 
-To repeat the profiled run, use `& ".\build\Release\RealityShift.exe" --borderless --no-vsync --cap 144 --warmup 240 --frames 1800 --profile`. Replace Release with Debug for the overlay. The trace retains the last 2,048 frames and writes CPU phase times only after the loop ends.
+To repeat the profiled run, use `& ".\build\Release\RealityShift.exe" --borderless --no-vsync --cap 144 --warmup 240 --frames 1800 --profile`. Replace Release with Debug for the overlay. The current profiler retains the entire finite run and writes its CPU phase timings after the loop ends. Interactive profiling retains the latest 2,048 frames.
 
 ## Verification
 
