@@ -2,6 +2,7 @@
 #include "UI/CameraStatus.hpp"
 #include "Core/Controls.hpp"
 #include "Core/FrameTrace.hpp"
+#include "Core/Bench.hpp"
 #include "Levels/Level.hpp"
 #include "Renderer/Preview.hpp"
 #include <glm/gtc/matrix_transform.hpp>
@@ -39,11 +40,18 @@ int main(int argc, char **argv) {
     glfwWindowHint(GLFW_SRGB_CAPABLE, GLFW_TRUE);
     int limit = 0, cap = 0, widthHint = 1280, heightHint = 720, inspect = 0, warmup = 90;
     bool sync = true, screenshot = false, borderless = false, profile = false;
-    bool benchmark = false;
+    bool benchmark = false, pathBench = false;
+    int preset = 2;
     std::string levelName = "foundation.json";
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
+            if(a=="--bench"){pathBench=true; benchmark=true;continue;}
+            if(a=="--preset" && i+1<argc){
+                std::string name=argv[++i]; auto it=std::find(std::begin(rs::presets),std::end(rs::presets),name);
+                if(it==std::end(rs::presets)) throw std::runtime_error("Use Low, Medium, High or Ultra");
+                preset=int(it-std::begin(rs::presets));continue;
+            }
             if (a == "--benchmark-1080") {
                 benchmark = true;
                 continue;
@@ -94,7 +102,8 @@ int main(int argc, char **argv) {
         return 2;
     }
     if (benchmark) {
-        if (!limit || !profile || !warmup || screenshot) {
+        if(pathBench){sync=false;cap=0;limit=0;profile=false;screenshot=false;}
+        if (!pathBench && (!limit || !profile || !warmup || screenshot)) {
             std::fprintf(stderr, "--benchmark-1080 requires --profile, positive --frames and --warmup, and "
                                  "no screenshot capture\n");
             glfwTerminate();
@@ -142,6 +151,7 @@ int main(int argc, char **argv) {
         if (borderless)
             input.fullscreen();
         rs::Camera camera;
+        rs::Bench bench(pathBench);
         rs::FramePacer pacer;
         rs::Telemetry telemetry(w);
         telemetry.cap = cap;
@@ -232,7 +242,9 @@ int main(int argc, char **argv) {
                 camera.step(input, static_cast<float>(tick));
                 accumulator -= tick;
             }
-            const auto view = camera.view(static_cast<float>(accumulator / tick));
+            const bool onPath=pathBench && ready && rendered>=warmup;
+            glm::vec3 eye=glm::mix(camera.previous,camera.current,float(accumulator/tick));
+            const auto view = onPath ? bench.view(now,eye) : camera.view(static_cast<float>(accumulator / tick));
             auto projection = glm::perspective(glm::radians(62.f), float(width) / height, 0.05f, 150.f);
             glViewport(0, 0, width, height);
             telemetry.beginScene();
@@ -243,7 +255,7 @@ int main(int argc, char **argv) {
             telemetry.endScene();
             const double overlayStart = profile ? glfwGetTime() : 0;
             statusIndicator.draw(width, height, input.captured(), camera.flying);
-            telemetry.overlay(!input.captured());
+            if(!pathBench) telemetry.overlay(!input.captured());
             if (ready)
                 ++rendered;
             bool snap = !benchmark && glfwGetKey(w, GLFW_KEY_F12) == GLFW_PRESS;
@@ -267,6 +279,7 @@ int main(int argc, char **argv) {
             glfwSwapBuffers(w);
             const double capStart = profile ? glfwGetTime() : 0;
             pacer.wait(frameStart, telemetry.cap);
+            if(onPath && bench.complete(glfwGetTime())){bench.write(root,preset,{0,0,telemetry.lastSceneGpuMs(),0,0});break;}
             if (profile)
                 trace.record({frameStart, now, overlayStart, swapStart, capStart, glfwGetTime()},
                              ready && rendered > warmup, glfwGetWindowAttrib(w, GLFW_FOCUSED) != 0,
