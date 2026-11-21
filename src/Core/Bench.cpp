@@ -51,7 +51,7 @@ static double dedicatedMB() {
     return mb;
 }
 void Bench::write(const std::filesystem::path &root, int preset, const std::array<double, 13> &gpu,
-                  double shadowMs,const GpuTail& tail) const {
+                  double shadowMs,const GpuTail& gpuTail) const {
     auto sorted = times;
     std::sort(sorted.begin(), sorted.end());
     const size_t n = sorted.size(), tail = (n + 99) / 100;
@@ -69,12 +69,12 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
     out << " cpu_shadow_ms=" << 1000 * sections[0] / n << " cpu_opaque_ms=" << 1000 * sections[1] / n
         << " cpu_post_ms=" << 1000 * sections[2] / n;
     out << " cpu_submit_ms=" << 1000 * submitSeconds / n << " swap_ms=" << 1000 * swapSeconds / n;
-    if(tail.frames){
-        if(tail.frames!=n) throw std::runtime_error("Incomplete GPU timestamp coverage");
-        out<<" gpu_frames="<<tail.frames<<" gpu_p99_ms="<<tail.p99Ms
-           <<" gpu_over12_pct="<<100.*tail.above12/tail.frames<<" worst_gpu_frame="<<tail.worstFrame
-           <<" worst_gpu_ms="<<tail.worstMs<<" worst_eye_m=("<<tail.eye.x<<","<<tail.eye.y<<","<<tail.eye.z<<")";
-        for(size_t i=0;i<gpu.size();++i) out<<" worst_"<<passes[i]<<"_gpu_ms="<<tail.worstPasses[i];
+    if(gpuTail.frames){
+        if(gpuTail.frames!=n) throw std::runtime_error("Incomplete GPU timestamp coverage");
+        out<<" gpu_frames="<<gpuTail.frames<<" gpu_p99_ms="<<gpuTail.p99Ms
+           <<" gpu_over12_pct="<<100.*gpuTail.above12/gpuTail.frames<<" worst_gpu_frame="<<gpuTail.worstFrame
+           <<" worst_gpu_ms="<<gpuTail.worstMs<<" worst_eye_m=("<<gpuTail.eye.x<<","<<gpuTail.eye.y<<","<<gpuTail.eye.z<<")";
+        for(size_t i=0;i<gpu.size();++i) out<<" worst_"<<passes[i]<<"_gpu_ms="<<gpuTail.worstPasses[i];
     }
     out << " shadow_gpu_ms=" << shadowMs << " vram_MB=";
     if (mb >= 0)

@@ -26,7 +26,7 @@ void main() {
     if (i == 0u) {
         float highlights = sqrt(bright[0] / float(grid * grid));
         float target =
-            clamp(min(.18 / exp2(logL[0] / float(grid * grid)), 1.25 / max(highlights, .001)), .27, 1.65);
+            clamp(min(.16 / exp2(logL[0] / float(grid * grid)), 1.10 / max(highlights, .001)), .27, 1.0);
         exposure = mix(exposure, target, 1. - exp(-dt * (target < exposure ? 2. : 1.)));
     }
 }

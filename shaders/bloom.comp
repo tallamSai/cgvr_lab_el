@@ -11,7 +11,10 @@ vec4 effect(vec2 uv) {
         c *= .125;
         if (mode == 0) {
             float l = max(max(c.r, c.g), c.b);
-            c *= max(l - 1.8, 0.) / max(l, .001);
+            // Match value and slope where the quadratic shoulder joins the linear response.
+            const float threshold = 2.2, knee = .45;
+            float shoulder = clamp(l - threshold + knee, 0., 2. * knee);
+            c *= max(l - threshold, shoulder * shoulder / (4. * knee)) / max(l, .001);
         }
     } else if (mode == 2) {
         for (int i = 0; i < 8; i++) {
@@ -21,6 +24,6 @@ vec4 effect(vec2 uv) {
         }
         c = textureLod(aux, uv, 0).rgb + c / 12.;
     } else
-        c = textureLod(scene, uv, 0).rgb + textureLod(aux, uv, 0).rgb * .045;
+        c = textureLod(scene, uv, 0).rgb + textureLod(aux, uv, 0).rgb * .028;
     return vec4(c, 1);
 }
