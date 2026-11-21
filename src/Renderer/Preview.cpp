@@ -127,6 +127,7 @@ void Preview::upload(Scene scene) {
         Instance instance{mesh,n};updateBounds(instance);instances.push_back(instance);}
     std::sort(instances.begin(),instances.end(),[&](const Instance& a,const Instance& b){
         return std::tie(geometry[a.mesh].material,a.mesh)<std::tie(geometry[b.mesh].material,b.mesh);});
+    touched.resize(nodes.size());
     visible.reserve(instances.size());
     matrices.allocate(std::max<size_t>(1,instances.size())*sizeof(glm::mat4),GL_SHADER_STORAGE_BUFFER_OFFSET_ALIGNMENT);
 }
@@ -135,6 +136,43 @@ void Preview::updateBounds(Instance& i){
     i.center=glm::vec3(m*glm::vec4((g.lo+g.hi)*.5f,1));
     i.extent=glm::abs(glm::vec3(m[0]))*half.x+glm::abs(glm::vec3(m[1]))*half.y+glm::abs(glm::vec3(m[2]))*half.z;
     i.flipped=glm::determinant(glm::mat3(m))<0;
+}
+void Preview::setNodeLocal(size_t index,const glm::mat4& local){
+    auto& root=nodes.at(index);
+    if(root.staticBatch)throw std::invalid_argument("Baked architecture is immutable");
+    if(root.local==local)return;
+    std::fill(touched.begin(),touched.end(),0);
+    root.local=local;touched[index]=1;
+    for(size_t k=index;k<nodes.size();++k){
+        auto& n=nodes[k];if(n.parent>=0 && touched[n.parent])touched[k]=1;
+        if(touched[k])n.world=n.parent<0?n.local:nodes[n.parent].world*n.local;
+    }
+    for(auto& i:instances)if(touched[i.node]){
+        if(!i.moved){i.oldCenter=i.center;i.oldExtent=i.extent;}
+        i.moved=true;updateBounds(i);castersChanged=true;
+    }
+}
+unsigned Preview::consumeCasterChanges(const Lighting& rig){
+    if(!castersChanged)return 0;
+    unsigned mask=0;
+    for(auto& i:instances)if(i.moved){
+        for(int bit=0;bit<2;++bit){
+            int id=bit==0?rig.spot:rig.point;if(id<0)continue;
+            auto& light=rig.lights[id];
+            auto overlaps=[&](glm::vec3 center,glm::vec3 extent){
+                auto d=center-glm::vec3(light.positionRange);
+                auto nearest=glm::max(glm::abs(d)-extent,glm::vec3(0));
+                if(glm::dot(nearest,nearest)>light.positionRange.w*light.positionRange.w)return false;
+                if(bit==1)return true;
+                float axial=glm::dot(d,glm::vec3(light.directionType)),r=glm::length(extent);
+                float radial=sqrtf(std::max(0.f,glm::dot(d,d)-axial*axial)),c=light.cone.y;
+                return axial+r>=0 && radial*c-axial*sqrtf(std::max(0.f,1-c*c))<=r;
+            };
+            if(overlaps(i.oldCenter,i.oldExtent)||overlaps(i.center,i.extent))mask|=1u<<bit;
+        }
+        i.moved=false;
+    }
+    castersChanged=false;return mask;
 }
 void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
     glEnable(GL_DEPTH_TEST);

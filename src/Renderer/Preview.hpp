@@ -12,6 +12,8 @@ class Preview {
     Preview &operator=(const Preview &) = delete;
     unsigned materialProgram() const { return program; }
     void shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange) const;
+    void setNodeLocal(size_t node,const glm::mat4& local);
+    unsigned consumeCasterChanges(const Lighting& rig);
     void upload(Scene scene);
     void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats) const;
 
@@ -31,7 +33,8 @@ class Preview {
     std::vector<Geometry> geometry;
     std::vector<Surface> surfaces;
     std::vector<Node> nodes;
-    struct Instance{size_t mesh,node;glm::vec3 center,extent;bool flipped;};
+    struct Instance{size_t mesh,node;glm::vec3 center,extent;bool flipped;bool moved=false;glm::vec3 oldCenter{},oldExtent{};};
+    bool castersChanged=false;std::vector<unsigned char> touched;
     std::vector<Instance> instances;
     mutable std::vector<size_t> visible;
     mutable FrameStream matrices;

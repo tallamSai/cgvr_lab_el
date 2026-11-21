@@ -79,14 +79,22 @@ void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
     }
     environment.load(selected, cache);
     pendingProbe = true;
-    shadowDirty = true;
+    shadowDirty = 3;
     loaded = true;
+}
+void Pipeline::updateLight(int index,const Light& light){
+    if(index<0||index>=rig.count)throw std::out_of_range("Invalid light index");
+    auto& old=rig.lights[index];
+    if(old.directionType.w!=light.directionType.w)throw std::invalid_argument("Reload level to change light type");
+    if(index==rig.point && old.positionRange!=light.positionRange)shadowDirty|=2;
+    if(index==rig.spot && (old.positionRange!=light.positionRange||old.directionType!=light.directionType||old.cone.y!=light.cone.y))shadowDirty|=1;
+    old=light;glNamedBufferSubData(lightBuffer,index*sizeof(Light),sizeof(Light),&old);
 }
 void Pipeline::resizeShadows(int size) {
     if (size == shadowSize)
         return;
     shadowSize = size;
-    shadowDirty = true;
+    shadowDirty = 3;
     glDeleteTextures(1, &spotMap);
     glDeleteTextures(1, &pointMap);
     glCreateTextures(GL_TEXTURE_2D, 1, &spotMap);
@@ -107,7 +115,7 @@ void Pipeline::shadows(Preview &preview, int count) {
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     glClearDepth(1.);
-    if (rig.spot >= 0 && rig.spot < count) {
+    if ((shadowDirty&1) && rig.spot >= 0 && rig.spot < count) {
         auto &l = rig.lights[rig.spot];
         glm::vec3 pos(l.positionRange), d(l.directionType);
         auto up = std::abs(d.y) > .98f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
@@ -118,7 +126,7 @@ void Pipeline::shadows(Preview &preview, int count) {
         glClear(GL_DEPTH_BUFFER_BIT);
         preview.shadow(depthProgram, spotMatrix, glm::vec4(0));
     }
-    if (rig.point >= 0 && rig.point < count) {
+    if ((shadowDirty&2) && rig.point >= 0 && rig.point < count) {
         auto l = rig.lights[rig.point].positionRange;
         auto proj = glm::perspectiveRH_ZO(glm::radians(90.f), 1.f, .025f, l.w);
         for (int i = 0; i < 6; ++i) {
@@ -213,9 +221,10 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     auto p = glm::perspectiveRH_ZO(glm::radians(62.f), float(w) / h, 150.f, .05f);
     targets.resize(w, h, s.msaa ? samples[s.preset] : 1);
     resizeShadows(res[s.preset]);
+    shadowDirty|=preview.consumeCasterChanges(rig);
     if (pendingProbe) {
         shadows(preview, rig.count);
-        shadowDirty = false;
+        shadowDirty = 0;
         captureProbe(preview, ui, rig.count);
     }
     ui.beginScene();
@@ -225,7 +234,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     // level replacement or resolution changes; all camera positions share the same maps.
     if (loaded && s.shadows && shadowDirty) {
         shadows(preview, rig.count);
-        shadowDirty = false;
+        shadowDirty = 0;
     }
     timers.mark(1);
     const double afterShadow=measure?glfwGetTime():0;
