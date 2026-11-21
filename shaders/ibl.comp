@@ -1,0 +1,50 @@
+#version 450 core
+layout(local_size_x=8,local_size_y=8) in;
+layout(binding=0) uniform sampler2D panorama;
+layout(binding=1) uniform samplerCube room;
+layout(rgba16f,binding=0) writeonly uniform imageCube cubeOut;
+layout(rg16f,binding=1) writeonly uniform image2D lutOut;
+layout(location=0) uniform int mode; // 0 irradiance/pi, 1 GGX radiance, 2 split-sum LUT, 3 room GGX
+layout(location=1) uniform int size;
+layout(location=2) uniform float roughness;
+const float pi=3.14159265359;
+vec3 faceDir(int f,vec2 p){
+    if(f==0)return vec3(1,-p.y,-p.x);if(f==1)return vec3(-1,-p.y,p.x);
+    if(f==2)return vec3(p.x,1,p.y);if(f==3)return vec3(p.x,-1,-p.y);
+    if(f==4)return vec3(p.x,-p.y,1);return vec3(-p.x,-p.y,-1);
+}
+vec3 sampleEnv(vec3 l,float lod){
+    if(mode==3)return textureLod(room,l,lod).rgb;
+    return textureLod(panorama,vec2(atan(l.z,l.x)/(2.*pi)+.5,acos(clamp(l.y,-1.,1.))/pi),lod).rgb;
+}
+void main(){
+    ivec3 id=ivec3(gl_GlobalInvocationID);if(any(greaterThanEqual(id.xy,ivec2(size))))return;
+    vec2 uv=(vec2(id.xy)+.5)/float(size);
+    vec3 n=normalize(faceDir(id.z,2.*uv-1.));
+    if(mode==2)n=vec3(0,0,1);
+    vec3 t=normalize(cross(abs(n.z)<.999?vec3(0,0,1):vec3(1,0,0),n)),b=cross(n,t);
+    float r=mode==2?uv.y:roughness,a=max(.001,r*r),a2=a*a;
+    float nv=mode==2?uv.x:1.;vec3 v=mode==2?vec3(sqrt(1.-nv*nv),0,nv):n;
+    vec3 sum=vec3(0);float weight=0.;vec2 split=vec2(0);
+    const uint samples=256u;
+    for(uint i=0u;i<samples;++i){
+        // Hammersley points sample a cosine hemisphere or the GGX half-vector distribution.
+        float u=(float(i)+.5)/float(samples),phi=2.*pi*float(bitfieldReverse(i))*2.3283064365e-10;
+        float c=mode==0?sqrt(1.-u):sqrt((1.-u)/(1.+(a2-1.)*u)),s=sqrt(max(0.,1.-c*c));
+        vec3 h=t*(cos(phi)*s)+b*(sin(phi)*s)+n*c;
+        vec3 l=mode==0?h:reflect(-v,h);float nl=max(dot(n,l),0.);if(nl<=0.)continue;
+        if(mode==2){
+            float vh=max(dot(v,h),0.);
+            float vis=.5/max(1e-6,nl*sqrt(a2+(1.-a2)*nv*nv)+nv*sqrt(a2+(1.-a2)*nl*nl));
+            float g=4.*vis*nl*vh/max(c,1e-6),fc=pow(1.-vh,5.);
+            split+=vec2(1.-fc,fc)*g;
+        }else{
+            float denom=c*c*(a2-1.)+1.;float pdf=mode==0?nl/pi:a2/(4.*pi*denom*denom);
+            float texels=mode==3?float(textureSize(room,0).x*textureSize(room,0).x*6):float(textureSize(panorama,0).x*textureSize(panorama,0).y);
+            float lod=roughness==0.&&mode!=0?0.:max(0.,.5*log2(texels/(4.*pi*float(samples)*max(pdf,1e-7))));
+            float w=mode==0?1.:nl;sum+=sampleEnv(l,lod)*w;weight+=w;
+        }
+    }
+    if(mode==2)imageStore(lutOut,id.xy,vec4(split/float(samples),0,1));
+    else imageStore(cubeOut,id,vec4(sum/max(weight,.0001),1));
+}

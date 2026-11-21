@@ -26,6 +26,21 @@ unsigned compile(const fs::path &path, GLenum type) {
     return id;
 }
 } // namespace
+unsigned loadCompute(const fs::path &file) {
+    GLuint shader = compile(file, GL_COMPUTE_SHADER), p = glCreateProgram();
+    glAttachShader(p, shader);
+    glLinkProgram(p);
+    glDeleteShader(shader);
+    GLint ok;
+    glGetProgramiv(p, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        char log[4096]{};
+        glGetProgramInfoLog(p, sizeof log, nullptr, log);
+        glDeleteProgram(p);
+        throw std::runtime_error(file.string() + log);
+    }
+    return p;
+}
 unsigned loadProgram(const fs::path &vertex, const fs::path &fragment) {
     unsigned vert = compile(vertex, GL_VERTEX_SHADER);
     unsigned frag = 0;

@@ -1,4 +1,5 @@
 #pragma once
+#include "Renderer/Settings.hpp"
 #include <array>
 #include <cstdint>
 struct GLFWwindow;
@@ -19,6 +20,7 @@ class Telemetry {
     bool wantsMouse() const;
     Stats summarize() const;
     float lastSceneGpuMs() const { return gpuMs; }
+    RenderSettings settings;
     bool preview = true, vsync = true;
     int cap = 0, draws = 0, triangles = 0, channel = 0;
 

@@ -1,0 +1,28 @@
+#version 450 core
+layout(local_size_x=64) in;
+struct Light{vec4 posRange,rgbIntensity,dirType,cone;};
+layout(std430,binding=0) readonly buffer Lights{Light lights[];};
+layout(std430,binding=1) writeonly buffer Tiles{uvec2 masks[];};
+layout(location=0) uniform mat4 view;
+layout(location=4) uniform vec2 focal;
+layout(location=5) uniform ivec2 viewport;
+layout(location=6) uniform int count;
+shared uint bits[2];
+void main(){
+    uint i=gl_LocalInvocationIndex;
+    if(i<2u)bits[i]=0u;barrier();
+    if(i<uint(count)){
+        vec3 p=(view*vec4(lights[i].posRange.xyz,1)).xyz;
+        float r=lights[i].posRange.w,z=-p.z;
+        vec2 lo=2.*vec2(gl_WorkGroupID.xy*16u)/vec2(viewport)-1.;
+        vec2 hi=2.*vec2(min((gl_WorkGroupID.xy+1u)*16u,uvec2(viewport)))/vec2(viewport)-1.;
+        // Each tile defines four planes through the eye. A sphere may touch the tile
+        // when its signed distance to every inward plane is at least minus its radius.
+        bool hit=z+r>.05 && p.x*focal.x-lo.x*z>=-r*length(vec2(focal.x,lo.x))
+            && hi.x*z-p.x*focal.x>=-r*length(vec2(focal.x,hi.x))
+            && p.y*focal.y-lo.y*z>=-r*length(vec2(focal.y,lo.y))
+            && hi.y*z-p.y*focal.y>=-r*length(vec2(focal.y,hi.y));
+        if(hit || lights[i].dirType.w==2.)atomicOr(bits[i/32u],1u<<(i%32u));
+    }
+    barrier();if(i==0u)masks[gl_WorkGroupID.y*gl_NumWorkGroups.x+gl_WorkGroupID.x]=uvec2(bits[0],bits[1]);
+}

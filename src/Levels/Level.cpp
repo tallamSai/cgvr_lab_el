@@ -33,7 +33,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         return glm::vec3(f[0], f[1], f[2]);
     };
     scene.camera = v(j.at("camera"));
-    for (const auto &item : j.at("models")) {
+    auto placement = [&](const nlohmann::json &item) {
         glm::mat4 m = glm::translate(glm::mat4(1), v(item.at("position")));
         if (item.contains("rotation")) {
             auto r = glm::radians(v(item["rotation"]));
@@ -43,7 +43,80 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         }
         if (item.contains("scale"))
             m = glm::scale(m, v(item.at("scale")));
-        loader.append(scene, assets / fs::u8path(item.at("file").get<std::string>()), m, item.at("name"));
+        return m;
+    };
+    for (const auto &item : j.at("models")) {
+        const auto first = scene.nodes.size();
+        loader.append(scene, assets / fs::u8path(item.at("file").get<std::string>()), placement(item),
+                      item.at("name"));
+        const auto end = scene.nodes.size();
+        for (const auto &instance : item.value("instances", nlohmann::json::array())) {
+            // Duplicate placements reference the original mesh/material indices.
+            const auto newRoot = scene.nodes.size();
+            for (auto i = first; i < end; ++i) {
+                Node n = scene.nodes[i];
+                if (i == first)
+                    n.world = n.local = placement(instance);
+                else {
+                    n.parent = int(newRoot + (size_t(n.parent) - first));
+                    n.world = scene.nodes[n.parent].world * n.local;
+                }
+                scene.nodes.push_back(std::move(n));
+            }
+        }
+    }
+    auto &rig = scene.lighting;
+    if (j.contains("probe")) {
+        const auto &p = j.at("probe");
+        rig.boxMin = v(p.at("min"));
+        rig.boxMax = v(p.at("max"));
+        rig.probe = v(p.at("position"));
+        rig.environment = p.at("environment");
+    }
+    for (const auto &light : j.value("lights", nlohmann::json::array())) {
+        if (rig.count == 64)
+            throw std::runtime_error("Room exceeds 64 lights");
+        const int i = rig.count++;
+        auto &l = rig.lights[i];
+        std::string type = light.at("type");
+        int kind = type == "point" ? 0 : type == "spot" ? 1 : type == "directional" ? 2 : -1;
+        if (kind < 0)
+            throw std::runtime_error("Unknown light type " + type);
+        l.positionRange = {v(light.at("position")), light.at("range").get<float>()};
+        l.colorIntensity = {v(light.at("color")), light.at("intensity").get<float>()};
+        auto dir = light.contains("direction") ? v(light.at("direction")) : glm::vec3(0, -1, 0);
+        l.directionType = {glm::normalize(dir), float(kind)};
+        l.cone = {cos(glm::radians(light.value("inner", 27.f))),
+                  cos(glm::radians(light.value("outer", 38.f))), 0, 0};
+        if (light.value("shadow", false)) {
+            if (kind == 0)
+                rig.point = i;
+            if (kind == 1)
+                rig.spot = i;
+        }
+    }
+    for (const auto &strip : j.value("strips", nlohmann::json::array())) {
+        Mesh m;
+        m.material = scene.materials.size();
+        Material mat;
+        mat.emission = v(strip.at("radiance"));
+        mat.doubleSided = true;
+        scene.materials.push_back(mat);
+        auto center = v(strip.at("center"));
+        auto size = strip.at("size");
+        for (int i = 0; i < 4; ++i) {
+            Vertex vert;
+            vert.position = center + glm::vec3(i & 1 ? 0.5f : -0.5f, 0, i & 2 ? 0.5f : -0.5f) *
+                                         glm::vec3(size[0].get<float>(), 0, size[1].get<float>());
+            vert.normal = {0, -1, 0};
+            m.vertices.push_back(vert);
+        }
+        m.indices = {0, 1, 2, 2, 1, 3};
+        Node node;
+        node.name = strip.at("name");
+        node.meshes.push_back(scene.meshes.size());
+        scene.meshes.push_back(std::move(m));
+        scene.nodes.push_back(std::move(node));
     }
     return scene;
 }

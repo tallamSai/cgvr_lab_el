@@ -11,44 +11,66 @@
 #include <numeric>
 #include <stdexcept>
 namespace rs {
-glm::mat4 Bench::view(double now,glm::vec3 &eye){
-    if(start<0) start=previous=now;
-    const double t=std::min(1.0,(now-start)/45.0)*6.28318530718;
-    eye={float(2.25*std::sin(t)),float(1.55+0.23*std::sin(2*t)),float(3.65+0.85*std::cos(t))};
-    return glm::lookAt(eye,glm::vec3(0,1,-1),glm::vec3(0,1,0));
+glm::mat4 Bench::view(double now, glm::vec3 &eye) {
+    if (start < 0)
+        start = previous = now;
+    const double t = std::min(1.0, (now - start) / 45.0) * 6.28318530718;
+    eye = {float(2.25 * std::sin(t)), float(1.55 + 0.23 * std::sin(2 * t)), float(3.65 + 0.85 * std::cos(t))};
+    return glm::lookAt(eye, glm::vec3(0, 1, -1), glm::vec3(0, 1, 0));
 }
-bool Bench::complete(double now){
-    if(times.size()==times.capacity()) throw std::runtime_error("Benchmark frame storage exhausted");
-    times.push_back((now-previous)*1000); previous=now;
-    return now-start>=45;
+bool Bench::complete(double now) {
+    if (times.size() == times.capacity())
+        throw std::runtime_error("Benchmark frame storage exhausted");
+    times.push_back((now - previous) * 1000);
+    previous = now;
+    return now - start >= 45;
 }
 // WDDM accounts dedicated allocations by process and adapter. Query outside the timed loop.
-static double dedicatedMB(){
-    PDH_HQUERY q{}; PDH_HCOUNTER c{};
-    if(PdhOpenQueryW(nullptr,0,&q)!=ERROR_SUCCESS)return -1;
-    const std::wstring path=L"\\\\GPU Process Memory(pid_"+std::to_wstring(GetCurrentProcessId())+L"_*)\\Dedicated Usage";
-    double mb=-1;
-    if(PdhAddEnglishCounterW(q,path.c_str(),0,&c)==ERROR_SUCCESS && PdhCollectQueryData(q)==ERROR_SUCCESS){
-        DWORD bytes=0,count=0;
-        if(PdhGetFormattedCounterArrayW(c,PDH_FMT_LARGE,&bytes,&count,nullptr)==PDH_MORE_DATA){
+static double dedicatedMB() {
+    PDH_HQUERY q{};
+    PDH_HCOUNTER c{};
+    if (PdhOpenQueryW(nullptr, 0, &q) != ERROR_SUCCESS)
+        return -1;
+    const std::wstring path =
+        L"\\GPU Process Memory(pid_" + std::to_wstring(GetCurrentProcessId()) + L"_*)\\Dedicated Usage";
+    double mb = -1;
+    if (PdhAddEnglishCounterW(q, path.c_str(), 0, &c) == ERROR_SUCCESS &&
+        PdhCollectQueryData(q) == ERROR_SUCCESS) {
+        DWORD bytes = 0, count = 0;
+        if (PdhGetFormattedCounterArrayW(c, PDH_FMT_LARGE, &bytes, &count, nullptr) == PDH_MORE_DATA) {
             std::vector<unsigned char> memory(bytes);
-            auto items=reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(memory.data());
-            if(PdhGetFormattedCounterArrayW(c,PDH_FMT_LARGE,&bytes,&count,items)==ERROR_SUCCESS){
-                for(DWORD i=0;i<count;++i)if(items[i].FmtValue.CStatus<=1)
-                    mb=std::max(0.,mb)+items[i].FmtValue.largeValue/1000000.;
+            auto items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W *>(memory.data());
+            if (PdhGetFormattedCounterArrayW(c, PDH_FMT_LARGE, &bytes, &count, items) == ERROR_SUCCESS) {
+                for (DWORD i = 0; i < count; ++i)
+                    if (items[i].FmtValue.CStatus <= 1)
+                        mb = std::max(0., mb) + items[i].FmtValue.largeValue / 1000000.;
             }
         }
     }
-    PdhCloseQuery(q);return mb;
+    PdhCloseQuery(q);
+    return mb;
 }
-void Bench::write(const std::filesystem::path &root,int preset,const std::array<double,5>& gpu) const{
-    auto sorted=times; std::sort(sorted.begin(),sorted.end());
-    const size_t n=sorted.size(), tail=(n+99)/100;
-    std::ofstream out(root/"bench_result.txt");out.exceptions(std::ios::badbit|std::ios::failbit);
-    out<<std::fixed<<std::setprecision(3)<<"preset="<<presets[preset]<<" avg_fps="<<1000*n/std::accumulate(sorted.begin(),sorted.end(),0.)
-       <<" low_1pct_fps="<<1000*tail/std::accumulate(sorted.end()-tail,sorted.end(),0.)
-       <<" p99_ms="<<sorted[n-tail];
-    for(size_t i=0;i<gpu.size();++i)out<<" "<<passes[i]<<"_gpu_ms="<<gpu[i];
-    const double mb=dedicatedMB();out<<" vram_MB=";if(mb>=0)out<<mb;else out<<"unavailable";out<<'\n';out.close();
+void Bench::write(const std::filesystem::path &root, int preset, const std::array<double, 5> &gpu) const {
+    auto sorted = times;
+    std::sort(sorted.begin(), sorted.end());
+    const size_t n = sorted.size(), tail = (n + 99) / 100;
+    const auto temp=root/("bench_result."+std::to_string(GetCurrentProcessId())+".tmp");
+    std::ofstream out(temp);
+    out.exceptions(std::ios::badbit | std::ios::failbit);
+    out << std::fixed << std::setprecision(3) << "preset=" << presets[preset]
+        << " avg_fps=" << 1000 * n / std::accumulate(sorted.begin(), sorted.end(), 0.)
+        << " low_1pct_fps=" << 1000 * tail / std::accumulate(sorted.end() - tail, sorted.end(), 0.)
+        << " p99_ms=" << sorted[n-1-n/100]<<" gpu_total_ms="<<std::accumulate(gpu.begin(),gpu.end(),0.);
+    for (size_t i = 0; i < gpu.size(); ++i)
+        out << " " << passes[i] << "_gpu_ms=" << gpu[i];
+    const double mb = dedicatedMB();
+    out << " vram_MB=";
+    if (mb >= 0)
+        out << mb;
+    else
+        out << "unavailable";
+    out << '\n';
+    out.close();
+    if(!MoveFileExW(temp.c_str(),(root/"bench_result.txt").c_str(),MOVEFILE_REPLACE_EXISTING))throw std::runtime_error("Cannot publish benchmark result");
 }
-}
+} // namespace rs

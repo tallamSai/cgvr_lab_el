@@ -1,4 +1,5 @@
 #include "Assets/Images.hpp"
+#define STBI_ONLY_HDR
 #define STBI_ONLY_JPEG
 #define STBI_ONLY_PNG
 #define STB_IMAGE_IMPLEMENTATION

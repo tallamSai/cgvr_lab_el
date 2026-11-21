@@ -6,10 +6,12 @@ layout(location=3) in vec2 tex0;
 layout(location=4) in vec2 tex1;
 layout(location=0) uniform mat4 viewProjection;
 layout(location=4) uniform mat4 model;
+out vec3 world;
 out vec3 N;
 out vec4 T;
 out vec2 uv0,uv1;
 void main(){
+    world=(model*vec4(position,1)).xyz;
     mat3 linear=mat3(model);
     N=transpose(inverse(linear))*normal;
     T=vec4(linear*tangent.xyz,tangent.w*sign(determinant(linear)));

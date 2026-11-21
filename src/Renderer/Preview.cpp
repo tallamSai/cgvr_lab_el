@@ -8,7 +8,8 @@
 #include <map>
 #include <stdexcept>
 namespace rs {
-Preview::Preview(const fs::path &shaders) : program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")) {}
+Preview::Preview(const fs::path &shaders)
+    : program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")) {}
 Preview::~Preview() {
     for (const auto &m : geometry) {
         glDeleteVertexArrays(1, &m.vao);
@@ -146,6 +147,28 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
     glUseProgram(0);
     for (int i = 0; i < Channels; ++i)
         glBindSampler(i, 0);
+}
+void Preview::shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange) const {
+    glUseProgram(shader);
+    glDisable(GL_CULL_FACE);
+    glProgramUniformMatrix4fv(shader, 0, 1, GL_FALSE, glm::value_ptr(vp));
+    glProgramUniform4fv(shader, 8, 1, glm::value_ptr(originRange));
+    for (const auto &node : nodes) {
+        glProgramUniformMatrix4fv(shader, 4, 1, GL_FALSE, glm::value_ptr(node.world));
+        for (auto i : node.meshes) {
+            const auto &g = geometry[i];
+            const auto &s = surfaces[g.material];
+            const auto &m = s.material;
+            const auto &b = m.maps[Base];
+            glBindTextureUnit(0, b.image < 0 ? 0 : textures[b.image]);
+            glBindSampler(0, s.samplers[Base]);
+            glProgramUniform1i(shader, 9, b.image < 0 ? -1 : b.uv);
+            glProgramUniform2f(shader, 10, m.base.a, m.alpha == "MASK" ? m.cutoff : -1.f);
+            glBindVertexArray(g.vao);
+            glDrawElements(GL_TRIANGLES, g.count, GL_UNSIGNED_INT, nullptr);
+        }
+    }
+    glBindSampler(0, 0);
 }
 void captureFrame(const fs::path &filename, int w, int h) {
     fs::create_directories(filename.parent_path());

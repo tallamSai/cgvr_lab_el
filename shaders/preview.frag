@@ -11,6 +11,106 @@ layout(location=18) uniform vec4 factors; // Metallic, roughness, normal scale, 
 layout(location=19) uniform float cutoff;
 layout(location=20) uniform bool normalXY;
 layout(location=23) uniform int channel;
+in vec3 world;
+struct Light{vec4 posRange,rgbIntensity,dirType,cone;};
+layout(std430,binding=0) readonly buffer Lights{
+    // layout matches Light in Lighting.hpp
+    Light lights[];
+};
+layout(std430,binding=1) readonly buffer Tiles{uvec2 masks[];};
+layout(binding=6) uniform sampler2D spotDepth;
+layout(binding=7) uniform samplerCube pointDepth;
+layout(binding=8) uniform samplerCube irradiance;
+layout(binding=9) uniform samplerCube globalSpecular;
+layout(binding=10) uniform sampler2D brdfLut;
+layout(binding=11) uniform samplerCube roomSpecular;
+layout(location=24) uniform vec3 eye;
+layout(location=25) uniform ivec2 tileWidthCount;
+layout(location=26) uniform ivec4 features; // tiled, IBL, local probe, PBR
+layout(location=27) uniform ivec2 shadowIndices;
+layout(location=28) uniform mat4 spotVP;
+layout(location=32) uniform vec3 boxMin;
+layout(location=33) uniform vec3 boxMax;
+layout(location=34) uniform vec3 probeCenter;
+const float pi=3.14159265;
+float visibility(int i,vec3 geom,vec3 l,float distanceToLight){
+    // Receiver offset follows the geometric normal. Its scale tracks a shadow texel in world
+    // space, avoiding normal-map-dependent acne. Grazing surfaces require a larger bias.
+    float nl=clamp(dot(geom,l),0.,1.);
+    if(i==shadowIndices.x){
+        vec2 texel=1./vec2(textureSize(spotDepth,0));
+        float cone=lights[i].cone.y;
+        float footprint=2.*distanceToLight*sqrt(max(0.,1.-cone*cone))/max(cone,.001)*texel.x;
+        vec3 receiver=world+geom*(.7*footprint*(1.-nl))+l*(footprint*(.08+.55*(1.-nl)));
+        vec4 clip=spotVP*vec4(receiver,1);if(clip.w<=0.)return 1.;
+        vec3 q=clip.xyz/clip.w;q.xy=q.xy*.5+.5;
+        if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return 1.;
+        float sum=0.;for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x)
+            sum+=float(q.z<=texture(spotDepth,q.xy+vec2(x,y)*texel).r+.000002);
+        return sum/9.;
+    }
+    if(i==shadowIndices.y){
+        float pixel=2./float(textureSize(pointDepth,0).x),r=lights[i].posRange.w;
+        vec3 d=world+geom*(distanceToLight*pixel*.6*(1.-nl))-lights[i].posRange.xyz;
+        float depth=(length(d)-pixel*distanceToLight*(.08+.55*(1.-nl)))/r;
+        d=normalize(d);vec3 t=normalize(cross(abs(d.y)<.99?vec3(0,1,0):vec3(1,0,0),d)),b=cross(d,t);
+        float sum=0.;for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x)
+            sum+=float(depth<=texture(pointDepth,d+pixel*(float(x)*t+float(y)*b)).r);
+        return sum/9.;
+    }
+    return 1.;
+}
+vec3 shade(vec3 baseColor,vec3 n,vec3 geom,float metal,float rough,float ao){
+    vec3 v=normalize(eye-world);
+    float nv=max(dot(n,v),.0001),a=rough*rough,a2=a*a;
+    vec3 f0=mix(vec3(.04),baseColor,metal),result=vec3(0);
+    ivec2 tile=ivec2(gl_FragCoord.xy)/16;
+    uvec2 mask=uvec2(~0u);
+    if(features.x!=0)mask=masks[tile.y*tileWidthCount.x+tile.x];
+    for(int group=0;group<2;++group){
+        uint bits=mask[group];
+        while(bits!=0u){
+            int bit=findLSB(bits),i=32*group+bit;bits&=bits-1u;
+            if(i>=tileWidthCount.y)break;
+            Light light=lights[i];vec3 delta=light.posRange.xyz-world;
+            float d=max(length(delta),.001);vec3 l=delta/d;
+            float attenuation=1.;
+            if(light.dirType.w==2.)l=-light.dirType.xyz;
+            else{
+                // Inverse square irradiance with a smooth cutoff at the authored influence radius.
+                float edge=max(1.-pow(d/light.posRange.w,4.),0.);attenuation=edge*edge/max(d*d,.0025);
+                if(light.dirType.w==1.)attenuation*=smoothstep(light.cone.y,light.cone.x,dot(-l,light.dirType.xyz));
+            }
+            float nl=max(dot(n,l),0.);if(nl<=0.||attenuation<=0.)continue;
+            vec3 h=normalize(v+l);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);
+            // Trowbridge-Reitz microfacet distribution and height-correlated Smith G/(4 NoL NoV).
+            float denom=nh*nh*(a2-1.)+1.,D=a2/(pi*denom*denom);
+            float Vis=.5/max(.00001,nl*sqrt(a2+(1.-a2)*nv*nv)+nv*sqrt(a2+(1.-a2)*nl*nl));
+            vec3 F=f0+(1.-f0)*pow(1.-vh,5.);
+            // Fresnel-reflected energy is removed from diffuse; conductors have no diffuse lobe.
+            vec3 brdf=(1.-metal)*(1.-F)*baseColor/pi+D*Vis*F;
+            result+=brdf*light.rgbIntensity.rgb*(nl*attenuation*light.rgbIntensity.w*visibility(i,geom,l,d));
+        }
+    }
+    if(features.y!=0){
+        vec3 r=reflect(-v,n);float lod=rough*7.;
+        vec3 spec=textureLod(globalSpecular,r,lod).rgb;
+        if(features.z!=0){
+            // A fragment on the floor or ceiling may be a few ULPs outside the box.
+            // A hard inside test there alternates global and local reflections in bands.
+            vec3 origin=clamp(world,boxMin+.001,boxMax-.001);
+            float weight=1.-smoothstep(0.,.35,length(world-clamp(world,boxMin,boxMax)));
+            vec3 safeR=mix(vec3(-1),vec3(1),greaterThanEqual(r,vec3(0)))*max(abs(r),vec3(.00001));
+            vec3 t=(mix(boxMin,boxMax,greaterThanEqual(r,vec3(0)))-origin)/safeR;
+            vec3 hit=origin+r*min(min(t.x,t.y),t.z);
+            spec=mix(spec,textureLod(roomSpecular,hit-probeCenter,lod).rgb,weight);
+        }
+        vec2 ab=texture(brdfLut,vec2(nv,rough)).rg;
+        vec3 F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
+        result+=ao*((1.-metal)*(1.-F)*baseColor*texture(irradiance,n).rgb+spec*(f0*ab.x+ab.y));
+    }
+    return result;
+}
 vec4 sampleMap(int i,vec4 fallback){
     if(coords[i]<0)return fallback;
     return texture(maps[i],coords[i]==0?uv0:uv1);
@@ -32,8 +132,8 @@ void main(){
     vec3 mr=sampleMap(2,vec4(1)).rgb;
     float ao=mix(1.0,sampleMap(3,vec4(1)).r,factors.w);
     vec3 e=emission*sampleMap(4,vec4(1)).rgb;
-    // Neutral inspection light for reading silhouettes. Physical lighting belongs to stage item 4.
-    vec3 shown=albedo.rgb*(0.35+0.65*max(0.0,dot(n,normalize(vec3(-0.4,0.8,0.6)))))*ao+e;
+    // The unlit fallback preserves material inspection independently of the light rig.
+    vec3 shown=features.w==0?albedo.rgb+e:shade(albedo.rgb,n,normalize(gl_FrontFacing?N:-N),clamp(mr.b*factors.x,0.,1.),clamp(mr.g*factors.y,.045,1.),ao)+e;
     if(channel==1)shown=albedo.rgb;
     if(channel==2)shown=n*0.5+0.5;
     if(channel==3)shown=vec3(ao,mr.g*factors.y,mr.b*factors.x);

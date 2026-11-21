@@ -1,4 +1,5 @@
 #pragma once
+#include "Scene/Lighting.hpp"
 #include <glm/glm.hpp>
 #include <array>
 #include <cstdint>
@@ -48,6 +49,7 @@ struct Node {
     std::vector<size_t> meshes;
 };
 struct Scene {
+    Lighting lighting;
     std::vector<Mesh> meshes;
     std::vector<Node> nodes;
     std::vector<Material> materials;

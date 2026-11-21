@@ -1,0 +1,232 @@
+#include "Renderer/Pipeline.hpp"
+#include "Renderer/Preview.hpp"
+#include "Renderer/Program.hpp"
+#include "UI/Telemetry.hpp"
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <algorithm>
+namespace rs {
+namespace {
+const glm::vec3 dirs[] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+const glm::vec3 ups[] = {{0, -1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}, {0, -1, 0}};
+glm::mat4 face(glm::vec3 p, int i) { return glm::lookAt(p, p + dirs[i], ups[i]); }
+void matrix(GLuint prog, int loc, const glm::mat4 &m) {
+    glProgramUniformMatrix4fv(prog, loc, 1, GL_FALSE, glm::value_ptr(m));
+}
+} // namespace
+Pipeline::Pipeline(const std::filesystem::path &root) : environment(root / "shaders") {
+    auto s = root / "shaders";
+    cull = loadCompute(s / "cull.comp");
+    depthProgram = loadProgram(s / "shadow.vert", s / "shadow.frag");
+    tone = loadProgram(s / "fullscreen.vert", s / "tonemap.frag");
+    sky = loadProgram(s / "fullscreen.vert", s / "probe-sky.frag");
+    glCreateVertexArrays(1, &vao);
+    glCreateBuffers(1, &lightBuffer);
+    glNamedBufferStorage(lightBuffer, sizeof(rig.lights), nullptr, GL_DYNAMIC_STORAGE_BIT);
+    glCreateFramebuffers(1, &shadowFbo);
+    glNamedFramebufferDrawBuffer(shadowFbo, GL_NONE);
+    glNamedFramebufferReadBuffer(shadowFbo, GL_NONE);
+    glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+    glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
+}
+Pipeline::~Pipeline() {
+    for (auto p : {cull, depthProgram, tone, sky})
+        glDeleteProgram(p);
+    glDeleteVertexArrays(1, &vao);
+    GLuint buffers[] = {lightBuffer, tileBuffer};
+    glDeleteBuffers(2, buffers);
+    GLuint tex[] = {pointMap, spotMap};
+    glDeleteTextures(2, tex);
+    glDeleteFramebuffers(1, &shadowFbo);
+}
+void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
+    rig = lights;
+    glNamedBufferSubData(lightBuffer, 0, sizeof(rig.lights), rig.lights.data());
+    const auto selected=root/"assets"/rig.environment;
+    const auto cache=root/"build/ibl-cache";
+    for(const auto& entry:std::filesystem::recursive_directory_iterator(root/"assets/environments")){
+        if(entry.path().extension()==".hdr" && !std::filesystem::equivalent(entry.path(),selected))
+            environment.load(entry.path(),cache,true);
+    }
+    environment.load(selected,cache);
+    pendingProbe = true;
+    shadowDirty = true;
+    loaded = true;
+}
+void Pipeline::resizeShadows(int size) {
+    if (size == shadowSize)
+        return;
+    shadowSize = size;
+    shadowDirty = true;
+    glDeleteTextures(1, &spotMap);
+    glDeleteTextures(1, &pointMap);
+    glCreateTextures(GL_TEXTURE_2D, 1, &spotMap);
+    glCreateTextures(GL_TEXTURE_CUBE_MAP, 1, &pointMap);
+    for (auto t : {spotMap, pointMap}) {
+        glTextureStorage2D(t, 1, GL_DEPTH_COMPONENT32F, size, size);
+        glTextureParameteri(t, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTextureParameteri(t, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        for (auto p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R})
+            glTextureParameteri(t, p, GL_CLAMP_TO_EDGE);
+    }
+}
+void Pipeline::shadows(Preview &preview, int count) {
+    glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo);
+    glViewport(0, 0, shadowSize, shadowSize);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
+    glClearDepth(1.);
+    if (rig.spot >= 0 && rig.spot < count) {
+        auto &l = rig.lights[rig.spot];
+        glm::vec3 pos(l.positionRange), d(l.directionType);
+        auto up = std::abs(d.y) > .98f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
+        spotMatrix = glm::perspectiveRH_ZO(2 * acosf(l.cone.y), 1.f, .05f, l.positionRange.w) *
+                     glm::lookAt(pos, pos + d, up);
+        glNamedFramebufferTexture(shadowFbo, GL_DEPTH_ATTACHMENT, spotMap, 0);
+        checkFramebuffer(shadowFbo);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        preview.shadow(depthProgram, spotMatrix, glm::vec4(0));
+    }
+    if (rig.point >= 0 && rig.point < count) {
+        auto l = rig.lights[rig.point].positionRange;
+        auto proj = glm::perspectiveRH_ZO(glm::radians(90.f), 1.f, .025f, l.w);
+        for (int i = 0; i < 6; ++i) {
+            glNamedFramebufferTextureLayer(shadowFbo, GL_DEPTH_ATTACHMENT, pointMap, 0, i);
+            checkFramebuffer(shadowFbo);
+            glClear(GL_DEPTH_BUFFER_BIT);
+            preview.shadow(depthProgram, proj * face(glm::vec3(l), i), l);
+        }
+    }
+}
+void Pipeline::cullLights(const glm::mat4 &v, const glm::mat4 &p, int w, int h, int count) {
+    int x = (w + 15) / 16, y = (h + 15) / 16;
+    if (x * y > tiles) {
+        glDeleteBuffers(1, &tileBuffer);
+        glCreateBuffers(1, &tileBuffer);
+        tiles = x * y;
+        glNamedBufferStorage(tileBuffer, GLsizeiptr(tiles) * 8, nullptr, 0);
+    }
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, lightBuffer);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, tileBuffer);
+    matrix(cull, 0, v);
+    glProgramUniform2f(cull, 4, p[0][0], p[1][1]);
+    glProgramUniform2i(cull, 5, w, h);
+    glProgramUniform1i(cull, 6, count);
+    glUseProgram(cull);
+    glDispatchCompute(x, y, 1);
+    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+}
+void Pipeline::materials(Preview &preview, const RenderSettings &s, glm::vec3 eye, int w, int count,
+                         bool room) {
+    auto p = preview.materialProgram();
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, lightBuffer);
+    glBindTextureUnit(6, spotMap);
+    glBindTextureUnit(7, pointMap);
+    environment.bind(room);
+    glProgramUniform3fv(p, 24, 1, glm::value_ptr(eye));
+    glProgramUniform2i(p, 25, (w + 15) / 16, count);
+    glProgramUniform4i(p, 26, s.culling, s.ibl, room, s.pbr);
+    glProgramUniform2i(p, 27, s.shadows ? rig.spot : -1, s.shadows ? rig.point : -1);
+    matrix(p, 28, spotMatrix);
+    glProgramUniform3fv(p, 32, 1, glm::value_ptr(rig.boxMin));
+    glProgramUniform3fv(p, 33, 1, glm::value_ptr(rig.boxMax));
+    glProgramUniform3fv(p, 34, 1, glm::value_ptr(rig.probe));
+}
+void Pipeline::captureProbe(Preview &preview, Telemetry &ui, int count) {
+    // Capture actual room geometry against the HDRI once, using the global IBL to avoid feedback.
+    GLuint cube = colorCube(probeSize, specLevels), fb, depth;
+    glCreateFramebuffers(1, &fb);
+    glCreateRenderbuffers(1, &depth);
+    glNamedRenderbufferStorage(depth, GL_DEPTH_COMPONENT32F, probeSize, probeSize);
+    glNamedFramebufferRenderbuffer(fb, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    auto p = glm::perspectiveRH_ZO(glm::radians(90.f), 1.f, 150.f, .05f);
+    RenderSettings capture;
+    capture.shadows = true;
+    for (int i = 0; i < 6; ++i) {
+        auto v = face(rig.probe, i);
+        cullLights(v, p, probeSize, probeSize, count);
+        glNamedFramebufferTextureLayer(fb, GL_COLOR_ATTACHMENT0, cube, 0, i);
+        checkFramebuffer(fb);
+        glBindFramebuffer(GL_FRAMEBUFFER, fb);
+        glViewport(0, 0, probeSize, probeSize);
+        glDepthMask(GL_TRUE);
+        glClearDepth(0);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glDisable(GL_DEPTH_TEST);
+        environment.bind(false);
+        glUseProgram(sky);
+        matrix(sky, 0, glm::inverse(p * v));
+        glProgramUniform3fv(sky, 4, 1, glm::value_ptr(rig.probe));
+        glBindVertexArray(vao);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glDepthFunc(GL_GREATER);
+        materials(preview, capture, rig.probe, probeSize, count, false);
+        preview.draw(p * v, 0, ui);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glGenerateTextureMipmap(cube);
+    environment.filterRoom(cube);
+    glDeleteFramebuffers(1, &fb);
+    glDeleteRenderbuffers(1, &depth);
+    glDeleteTextures(1, &cube);
+    pendingProbe = false;
+}
+void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::mat4 &v, glm::vec3 eye,
+                      bool measure) {
+    auto &s = ui.settings;
+    constexpr int samples[] = {1, 2, 4, 4}, res[] = {256, 512, 1024, 2048}, budget[] = {4, 12, 32, 64};
+    int count = s.lighting ? std::min(budget[s.preset], rig.count) : 0;
+    auto p = glm::perspectiveRH_ZO(glm::radians(62.f), float(w) / h, 150.f, .05f);
+    targets.resize(w, h, s.msaa ? samples[s.preset] : 1);
+    resizeShadows(res[s.preset]);
+    if (pendingProbe) {
+        shadows(preview, rig.count);
+        shadowDirty = false;
+        captureProbe(preview, ui, rig.count);
+    }
+    ui.beginScene();
+    timers.begin(measure);
+    // Geometry and lights in these levels are immutable after upload. Regenerate on
+    // level replacement or resolution changes; all camera positions share the same maps.
+    if (loaded && s.shadows && shadowDirty) {
+        shadows(preview, rig.count);
+        shadowDirty = false;
+    }
+    timers.mark(1);
+    if (s.culling)
+        cullLights(v, p, w, h, count);
+    timers.mark(2);
+    targets.begin();
+    if (loaded && ui.preview) {
+        materials(preview, s, eye, w, count, s.probe && s.ibl);
+        preview.draw(p * v, ui.channel, ui);
+    }
+    timers.mark(3);
+    targets.resolve();
+    timers.mark(4);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_FRAMEBUFFER_SRGB);
+    glBindTextureUnit(0, targets.hdr());
+    glBindSampler(0, 0);
+    glUseProgram(tone);
+    glProgramUniform1f(tone, 0, s.exposure);
+    int debug = s.shadows ? s.shadowView : 0;
+    if ((debug == 1 && (rig.spot < 0 || rig.spot >= count)) ||
+        (debug == 2 && (rig.point < 0 || rig.point >= count)))
+        debug = 0;
+    glProgramUniform1i(tone, 1, debug);
+    glProgramUniform1i(tone, 2, s.tonemap && ui.channel == 0);
+    glProgramUniform1f(tone, 3, rig.spot >= 0 ? rig.lights[rig.spot].positionRange.w : 1.f);
+    glBindTextureUnit(6, spotMap);
+    glBindTextureUnit(7, pointMap);
+    glBindVertexArray(vao);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glDisable(GL_FRAMEBUFFER_SRGB);
+    timers.mark(5);
+    timers.end();
+    ui.endScene();
+    s.gpu = timers.latest;
+}
+} // namespace rs

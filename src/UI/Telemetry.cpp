@@ -146,6 +146,22 @@ void Telemetry::overlay(bool interactive) {
                      "Shaded\0Base colour\0World normal\0AO / rough / metal\0Emissive\0");
         ImGui::Checkbox("VSync", &vsync);
         ImGui::SliderInt("Frame cap", &cap, 0, 240, "%d FPS");
+        if (ImGui::CollapsingHeader("Renderer")) {
+            ImGui::Combo("Preset", &settings.preset, "Low\0Medium\0High\0Ultra\0");
+            ImGui::SliderFloat("Exposure EV", &settings.exposure, -5.f, 5.f);
+            ImGui::Checkbox("MSAA", &settings.msaa);
+            ImGui::Checkbox("ACES", &settings.tonemap);
+            ImGui::Checkbox("PBR", &settings.pbr);
+            ImGui::Checkbox("Direct lights", &settings.lighting);
+            ImGui::Checkbox("Tile culling", &settings.culling);
+            ImGui::Checkbox("Shadows", &settings.shadows);
+            ImGui::Checkbox("Environment lighting", &settings.ibl);
+            ImGui::Checkbox("Room reflections", &settings.probe);
+            ImGui::Combo("Shadow view", &settings.shadowView, "Scene\0Spot depth\0Point radial depth\0");
+            const char *names[] = {"Shadow", "Light culling", "Opaque", "Resolve", "Tonemap"};
+            for (int i = 0; i < 5; ++i)
+                ImGui::Text("%s %.3f ms", names[i], settings.gpu[i]);
+        }
         ImGui::TextUnformatted(interactive ? "Tab to capture mouse" : "Tab for controls | F11 fullscreen");
     }
     ImGui::End();

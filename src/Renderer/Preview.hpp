@@ -9,6 +9,8 @@ class Preview {
     ~Preview();
     Preview(const Preview &) = delete;
     Preview &operator=(const Preview &) = delete;
+    unsigned materialProgram() const { return program; }
+    void shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange) const;
     void upload(Scene scene);
     void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats) const;
 
