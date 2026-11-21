@@ -19,6 +19,7 @@ class Bench {
             times.reserve(500000);
     }
     glm::mat4 view(double now, glm::vec3 &eye);
+    std::array<double,3> sections{};
     double submitSeconds = 0, swapSeconds = 0;
     bool complete(double now);
     void write(const std::filesystem::path &, int preset, const std::array<double, 13> &gpu,

@@ -38,9 +38,9 @@ Post::~Post() {
     glDeleteBuffers(1, &meter);
 }
 void Post::run(GLuint program, Surface &dst, int mode) {
-    glUseProgram(program);
-    GLint loc = glGetUniformLocation(program, "mode");
-    glProgramUniform1i(program, loc, mode);
+    if(boundProgram!=program){glUseProgram(program);boundProgram=program;}
+    if(program==bloom || program==fog || program==bilateral || program==aoProgram)
+        glProgramUniform1i(program,0,mode);
     glBindImageTexture(0, dst.id, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
     glDispatchCompute((dst.w + 7) / 8, (dst.h + 7) / 8, 1);
     glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
@@ -55,6 +55,7 @@ void Post::composite(GLuint program, int mode) {
 }
 GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &rig, const glm::mat4 &p,
                    const glm::mat4 &v, const glm::mat4 &spotVP, int w, int h, PassTimers &timers) {
+    boundProgram=0;
     width = w;
     height = h;
     next = 0;
@@ -127,7 +128,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 5, meter);
     double now = glfwGetTime();
     if (s.autoExposure) {
-        glUseProgram(adapt);
+        glUseProgram(adapt);boundProgram=adapt;
         glProgramUniform1i(adapt, 1, 4 + 4 * s.preset);
         glBindTextureUnit(0, current);
         glProgramUniform1f(adapt, 0, float(std::min(.1, now - lastTime)));

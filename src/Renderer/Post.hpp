@@ -27,7 +27,7 @@ class Post {
     Surface down[6], up[6];
     Surface contactMask;
     Surface ping[2], occlusion, filtered;
-    GLuint current{};
+    GLuint current{},boundProgram{};
     int next{}, width{}, height{};
     void run(GLuint program, Surface &dst, int mode = 0);
     void composite(GLuint program, int mode = 0);

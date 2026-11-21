@@ -5,6 +5,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <algorithm>
+#include <GLFW/glfw3.h>
 namespace rs {
 namespace {
 const glm::vec3 dirs[] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
@@ -219,6 +220,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     }
     ui.beginScene();
     timers.begin(measure);
+    const double cpuStart=measure?glfwGetTime():0;
     // Geometry and lights in these levels are immutable after upload. Regenerate on
     // level replacement or resolution changes; all camera positions share the same maps.
     if (loaded && s.shadows && shadowDirty) {
@@ -226,6 +228,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         shadowDirty = false;
     }
     timers.mark(1);
+    const double afterShadow=measure?glfwGetTime():0;
     if (s.culling)
         cullLights(v, p, w, h, count);
     timers.mark(2);
@@ -235,6 +238,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         preview.draw(p * v, ui.channel, ui);
     }
     timers.mark(3);
+    const double afterOpaque=measure?glfwGetTime():0;
     targets.resolve();
     timers.mark(4);
     GLuint image = targets.hdr();
@@ -282,6 +286,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
             shadowPending = false;
         }
     }
+    if(measure)cpuSections={afterShadow-cpuStart,afterOpaque-afterShadow,glfwGetTime()-afterOpaque};
     s.gpu = timers.latest;
     s.gpu[0] = s.shadows ? refreshMs : 0;
 }

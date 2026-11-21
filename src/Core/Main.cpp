@@ -306,6 +306,7 @@ int main(int argc, char **argv) {
             glfwSwapBuffers(w);
             const double capStart = (profile || onPath) ? glfwGetTime() : 0;
             if (onPath) {
+                for(size_t i=0;i<3;++i)bench.sections[i]+=pipeline.cpuSections[i];
                 bench.submitSeconds += swapStart - submitStart;
                 bench.swapSeconds += capStart - swapStart;
             }

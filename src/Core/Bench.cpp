@@ -66,6 +66,7 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
     for (size_t i = 0; i < gpu.size(); ++i)
         out << " " << (i == 0 ? "shadow_amortized" : passes[i]) << "_gpu_ms=" << gpu[i];
     const double mb = dedicatedMB();
+    out << " cpu_shadow_ms="<<1000*sections[0]/n<<" cpu_opaque_ms="<<1000*sections[1]/n<<" cpu_post_ms="<<1000*sections[2]/n;
     out << " cpu_submit_ms=" << 1000 * submitSeconds / n << " swap_ms=" << 1000 * swapSeconds / n;
     out << " shadow_gpu_ms=" << shadowMs << " vram_MB=";
     if (mb >= 0)

@@ -108,6 +108,7 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
     glUseProgram(program);
     glProgramUniformMatrix4fv(program, 0, 1, GL_FALSE, glm::value_ptr(vp));
     glProgramUniform1i(program, 23, channel);
+    size_t lastMaterial=SIZE_MAX;
     for (const auto &node : nodes) {
         if (node.meshes.empty())
             continue;
@@ -116,11 +117,12 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
             const auto &g = geometry[index];
             const auto &s = surfaces[g.material];
             const auto &m = s.material;
+            glFrontFace(glm::determinant(glm::mat3(node.world)) < 0 ? GL_CW : GL_CCW);
+            if(lastMaterial!=g.material){lastMaterial=g.material;
             if (m.doubleSided)
                 glDisable(GL_CULL_FACE);
             else
                 glEnable(GL_CULL_FACE);
-            glFrontFace(glm::determinant(glm::mat3(node.world)) < 0 ? GL_CW : GL_CCW);
             int uv[Channels];
             for (int c = 0; c < Channels; ++c) {
                 const auto &b = m.maps[c];
@@ -134,6 +136,7 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
             glProgramUniform4f(program, 18, m.metallic, m.roughness, m.normalScale, m.occlusionStrength);
             glProgramUniform1f(program, 19, m.alpha == "MASK" ? m.cutoff : -1.f);
             glProgramUniform1i(program, 20, s.xyNormal[Normal]);
+            }
             glBindVertexArray(g.vao);
             glDrawElements(GL_TRIANGLES, g.count, GL_UNSIGNED_INT, nullptr);
             ++stats.draws;

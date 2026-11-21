@@ -24,3 +24,4 @@
 - Verified: MSVC Release and Debug linked; the modified shaders compiled and linked on the GPU; the synthetic G-buffer test dispatched the post chain and read back finite HDR pixels with zero GL errors. Synthetic inputs exercised the one-line summary writer. No AC benchmark was run.
 - Unverified: High and Ultra performance and process VRAM on AC, individual toggle visibility, moving-camera stability, and removal of the reported patch at the owner's camera angle. The desktop reported battery power. Next step: owner runs the High benchmark on AC and shares the summary line.
 - Disk: 887.7 MB workspace, including 75.0 MB assets and 174.1 MB build files. No downloads.
+- Item 5.1 · Removed steady-state post uniform lookups and redundant program/material submissions. Added CPU section clocks. Inspection found a single in-flight post UBO overwritten per frame; ring replacement follows in 5.2. GPU backpressure remains a hypothesis until AC measurements.

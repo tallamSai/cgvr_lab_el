@@ -36,6 +36,7 @@ class Pipeline {
     ~Pipeline();
     void load(const Lighting &, const std::filesystem::path &root);
     void render(Preview &, Telemetry &, int w, int h, const glm::mat4 &view, glm::vec3 eye, bool measure);
+    std::array<double,3> cpuSections{};
     double shadowRefreshMs() const { return refreshMs; }
     auto mean() { return timers.mean(); }
 };

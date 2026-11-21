@@ -10,7 +10,7 @@ layout(std140, binding = 3) uniform Frame {
     vec4 spot, point, spotColor, pointColor, axisCone, params, look, grade, pane, glass, boundsLo, boundsHi,
         center;
 };
-uniform int mode;
+layout(location=0) uniform int mode;
 vec3 position(vec2 uv) {
     vec4 p = invProj * vec4(uv * 2. - 1., textureLod(depthMap, uv, 0).r, 1);
     return p.xyz / p.w;
