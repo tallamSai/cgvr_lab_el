@@ -21,19 +21,20 @@ enum class Action {
 };
 class Controls {
   public:
-    explicit Controls(GLFWwindow *window, bool capture);
+    explicit Controls(GLFWwindow *window);
     bool held(Action action) const;
     bool pressed(Action action);
     glm::vec2 mouseDelta();
     void capture(bool enable);
     void fullscreen();
     bool captured() const { return locked; }
+    bool rawActive() const { return raw; }
 
   private:
     GLFWwindow *window;
-    std::array<bool, static_cast<size_t>(Action::Count)> down{}, edge{};
+    std::array<bool, static_cast<size_t>(Action::Count)> edge{};
     glm::dvec2 cursor{}, delta{};
-    bool locked = false, baseline = false, borderless = false, maximized = false;
+    bool locked = false, raw = false, baseline = false, borderless = false, maximized = false;
     int x{}, y{}, width{}, height{};
 };
 struct Camera {
@@ -51,9 +52,18 @@ class FramePacer {
   public:
     FramePacer();
     ~FramePacer();
-    void wait(double deadline) const;
+    FramePacer(const FramePacer &) = delete;
+    FramePacer &operator=(const FramePacer &) = delete;
+    void wait(double frameStart, int cap);
+    void reset();
+    bool highResolutionTimer() const { return highResolution; }
+    bool periodActive() const { return periodGranted; }
 
   private:
     void *timer = nullptr;
+    bool highResolution = false, periodGranted = false;
+    int previousCap = 0;
+    double deadline = 0;
+    double wakeGuard = 0.00035;
 };
 } // namespace rs

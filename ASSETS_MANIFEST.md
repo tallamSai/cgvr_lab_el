@@ -92,3 +92,5 @@ Created in this repository for inspection. The project-authored meshes and block
 - `"assets/inspection/temporary_portal.glb"` — temporary twelve-triangle block with an embedded, labelled PNG.
 
 The data layouts are `"assets/levels/foundation.json"` and `"assets/levels/materials.json"`.
+
+- `"assets/ui/camera-status.png"` — project-authored four-state status atlas, rasterized locally with the installed Windows Segoe UI Semibold font. Used by both builds for the capture and fly/walk indicator. Only the rendered label artwork is distributed.

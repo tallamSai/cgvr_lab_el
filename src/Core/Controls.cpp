@@ -1,7 +1,12 @@
 #include "Core/Controls.hpp"
 #include <GLFW/glfw3.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <windows.h>
+#include <timeapi.h>
+#include <stdexcept>
+#include <vector>
 #include <algorithm>
 #include <cmath>
 namespace rs {
@@ -11,8 +16,25 @@ constexpr std::array keys{GLFW_KEY_W, GLFW_KEY_S,          GLFW_KEY_A,   GLFW_KE
                           GLFW_KEY_G, GLFW_KEY_V,          GLFW_KEY_F};
 static_assert(keys.size() == static_cast<size_t>(Action::Count));
 Controls &controls(GLFWwindow *w) { return *static_cast<Controls *>(glfwGetWindowUserPointer(w)); }
+// glfwRawMouseMotionSupported() reports platform capability. Verify the actual
+// mouse TLC registration against this HWND once per capture, including remote sessions.
+bool ownsRawMouse(GLFWwindow *window) {
+    UINT count = 0;
+    if (GetRegisteredRawInputDevices(nullptr, &count, sizeof(RAWINPUTDEVICE)) == UINT(-1) || count == 0)
+        return false;
+    std::vector<RAWINPUTDEVICE> devices(count);
+    const UINT actual = GetRegisteredRawInputDevices(devices.data(), &count, sizeof(RAWINPUTDEVICE));
+    if (actual == UINT(-1))
+        return false;
+    for (UINT i = 0; i < actual; ++i) {
+        const auto &device = devices[i];
+        if (device.usUsagePage == 1 && device.usUsage == 2 && device.hwndTarget == glfwGetWin32Window(window))
+            return true;
+    }
+    return false;
+}
 } // namespace
-Controls::Controls(GLFWwindow *w, bool captureMouse) : window(w) {
+Controls::Controls(GLFWwindow *w) : window(w) {
     glfwSetWindowUserPointer(w, this);
     glfwSetKeyCallback(w, [](GLFWwindow *w, int key, int, int state, int) {
         const auto it = std::find(keys.begin(), keys.end(), key);
@@ -20,7 +42,6 @@ Controls::Controls(GLFWwindow *w, bool captureMouse) : window(w) {
             return;
         const auto index = it - keys.begin();
         auto &input = controls(w);
-        input.down[index] = state == GLFW_PRESS;
         if (state == GLFW_PRESS)
             input.edge[index] = true;
     });
@@ -36,21 +57,37 @@ Controls::Controls(GLFWwindow *w, bool captureMouse) : window(w) {
         if (focus)
             return;
         auto &input = controls(w);
-        input.down.fill(false);
         input.edge.fill(false);
         input.capture(false);
     });
-    capture(captureMouse);
+    capture(false);
 }
 void Controls::capture(bool enable) {
-    locked = enable && glfwGetWindowAttrib(window, GLFW_FOCUSED);
-    glfwSetInputMode(window, GLFW_CURSOR, locked ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
-    if (glfwRawMouseMotionSupported())
-        glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, locked ? GLFW_TRUE : GLFW_FALSE);
+    locked = false;
+    raw = false;
     delta = {};
     baseline = false;
+    const bool takeMouse = enable && glfwGetWindowAttrib(window, GLFW_FOCUSED);
+    if (!takeMouse && glfwRawMouseMotionSupported())
+        glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_FALSE);
+    glfwSetInputMode(window, GLFW_CURSOR, takeMouse ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+    locked = takeMouse && glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
+    if (!locked)
+        return;
+    if (glfwRawMouseMotionSupported()) {
+        glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
+        raw = glfwGetInputMode(window, GLFW_RAW_MOUSE_MOTION) && ownsRawMouse(window);
+        if (!raw)
+            glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_FALSE);
+    }
+    // GLFW's disabled-cursor coordinates are virtual and unbounded. Seeding here
+    // preserves even the first relative packet without a warp or smoothing filter.
+    glfwGetCursorPos(window, &cursor.x, &cursor.y);
+    baseline = true;
 }
-bool Controls::held(Action a) const { return locked && down[static_cast<size_t>(a)]; }
+bool Controls::held(Action a) const {
+    return locked && glfwGetKey(window, keys[static_cast<size_t>(a)]) == GLFW_PRESS;
+}
 bool Controls::pressed(Action a) {
     auto &value = edge[static_cast<size_t>(a)];
     bool result = value;
@@ -132,23 +169,64 @@ glm::mat4 Camera::view(float alpha) const {
     return glm::lookAt(eye, eye + direction(), glm::vec3(0, 1, 0));
 }
 FramePacer::FramePacer() {
-    timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                                   TIMER_MODIFY_STATE | SYNCHRONIZE);
+    highResolution = timer != nullptr;
     if (!timer)
         timer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
 }
 FramePacer::~FramePacer() {
+    reset();
     if (timer)
         CloseHandle(timer);
 }
-void FramePacer::wait(double deadline) const {
-    double remaining = deadline - glfwGetTime();
-    if (remaining <= 0)
+void FramePacer::reset() {
+    if (periodGranted) {
+        timeEndPeriod(1);
+        periodGranted = false;
+    }
+    previousCap = 0;
+    deadline = 0;
+    wakeGuard = 0.00035;
+}
+void FramePacer::wait(double start, int cap) {
+    if (cap <= 0) {
+        if (previousCap)
+            reset();
         return;
-    if (remaining > 0.00045 && timer) {
-        LARGE_INTEGER delay;
-        delay.QuadPart = -static_cast<LONGLONG>((remaining - 0.00035) * 1e7);
-        if (SetWaitableTimer(timer, &delay, 0, nullptr, nullptr, FALSE))
-            WaitForSingleObject(timer, INFINITE);
+    }
+    if (!timer)
+        throw std::runtime_error("Cannot create a Windows frame pacing timer");
+    const double period = 1.0 / cap;
+    if (previousCap != cap) {
+        reset();
+        previousCap = cap;
+        // The high-resolution timer has its own precision. Scope the multimedia timer
+        // request to active capping on Windows versions that require the legacy fallback.
+        periodGranted = !highResolution && timeBeginPeriod(1) == TIMERR_NOERROR;
+    }
+    // Carry the deadline across ordinary wake jitter. A long stall starts a fresh cadence
+    // so we never submit a burst of replay frames to catch up with an obsolete deadline.
+    if (deadline == 0 || start > deadline + period * 0.25)
+        deadline = start;
+    deadline += period;
+    const double beforeWait = glfwGetTime();
+    const double remaining = deadline - beforeWait;
+    if (remaining <= 0) {
+        deadline = 0;
+        return;
+    }
+    const double guard = std::min(wakeGuard, period * 0.1);
+    if (remaining > guard) {
+        LARGE_INTEGER due;
+        due.QuadPart = -std::max<LONGLONG>(1, static_cast<LONGLONG>((remaining - guard) * 1e7));
+        if (!SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE) ||
+            WaitForSingleObject(timer, INFINITE) != WAIT_OBJECT_0)
+            throw std::runtime_error("Windows frame wait failed");
+        // Measure only kernel wake overshoot. Keep spin time bounded even after preemption.
+        const double over = glfwGetTime() - (deadline - guard);
+        const double target = std::clamp(over + 0.00008, 0.00012, 0.00045);
+        wakeGuard = std::max(target, 0.97 * wakeGuard + 0.03 * target);
     }
     while (glfwGetTime() < deadline)
         YieldProcessor();

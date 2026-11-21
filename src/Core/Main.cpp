@@ -1,10 +1,12 @@
 #include "UI/Telemetry.hpp"
+#include "UI/CameraStatus.hpp"
 #include "Core/Controls.hpp"
+#include "Core/FrameTrace.hpp"
 #include "Levels/Level.hpp"
 #include "Renderer/Preview.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 #include <future>
-#include <fstream>
+#include <windows.h>
 #include <chrono>
 #include <algorithm>
 #include <atomic>
@@ -37,10 +39,15 @@ int main(int argc, char **argv) {
     glfwWindowHint(GLFW_SRGB_CAPABLE, GLFW_TRUE);
     int limit = 0, cap = 0, widthHint = 1280, heightHint = 720, inspect = 0, warmup = 90;
     bool sync = true, screenshot = false, borderless = false, profile = false;
+    bool benchmark = false;
     std::string levelName = "foundation.json";
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
+            if (a == "--benchmark-1080") {
+                benchmark = true;
+                continue;
+            }
             if (a == "--no-vsync") {
                 sync = false;
                 continue;
@@ -86,6 +93,24 @@ int main(int argc, char **argv) {
         glfwTerminate();
         return 2;
     }
+    if (benchmark) {
+        if (!limit || !profile || !warmup || screenshot) {
+            std::fprintf(stderr, "--benchmark-1080 requires --profile, positive --frames and --warmup, and "
+                                 "no screenshot capture\n");
+            glfwTerminate();
+            return 2;
+        }
+        // Keep the measured drawable at native 1080p even when the user's active window changes.
+        widthHint = 1920;
+        heightHint = 1080;
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+        glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
+        glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_FALSE);
+        glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
+        glfwWindowHint(GLFW_POSITION_X, 0);
+        glfwWindowHint(GLFW_POSITION_Y, 0);
+        borderless = false;
+    }
     GLFWwindow *w =
         glfwCreateWindow(widthHint, heightHint, "REALITY SHIFT | Asset inspection", nullptr, nullptr);
     if (!w) {
@@ -103,12 +128,17 @@ int main(int argc, char **argv) {
 #endif
         glDebugMessageCallback(debugMessage, nullptr);
         std::printf("GPU %s | GL %s\n", glGetString(GL_RENDERER), glGetString(GL_VERSION));
+        const auto *optimus =
+            reinterpret_cast<const DWORD *>(GetProcAddress(GetModuleHandleW(nullptr), "NvOptimusEnablement"));
+        if (optimus)
+            std::printf("NvOptimusEnablement=%lu\n", *optimus);
         const auto root = rs::resourceRoot();
         const auto assets = root / "assets";
         auto loading = std::async(std::launch::async, rs::loadLevel, assets, assets / "levels" / levelName);
         rs::Preview preview(root / "shaders");
         glfwSetWindowTitle(w, "REALITY SHIFT | Loading inspection assets");
-        rs::Controls input(w, !limit);
+        rs::Controls input(w);
+        rs::CameraStatus statusIndicator(root);
         if (borderless)
             input.fullscreen();
         rs::Camera camera;
@@ -122,24 +152,38 @@ int main(int argc, char **argv) {
         int64_t rendered = 0;
         int fbw = 0, fbh = 0;
         const int64_t stopFrame = int64_t(limit) + warmup;
-        std::array<std::array<double, 5>, 2048> trace{};
-        size_t traceFrames = 0;
+        rs::FrameTrace trace(profile ? (limit ? limit : 2048) : 0);
+        IO_COUNTERS ioBegin{}, ioEnd{};
+        using GetSwapInterval = int(WINAPI *)();
+        auto getInterval = reinterpret_cast<GetSwapInterval>(glfwGetProcAddress("wglGetSwapIntervalEXT"));
+        bool measuring = false;
+        int reportedInterval = -1;
         bool ready = false, snapHeld = false;
         double previous = glfwGetTime(), accumulator = 0;
         while (!glfwWindowShouldClose(w) && (!limit || rendered < stopFrame)) {
-            const double pollStart = profile ? glfwGetTime() : 0;
+            // Include event dispatch in the budget. A slow WM_* handler can exhaust the
+            // deadline before the simulation even starts.
+            const double frameStart = glfwGetTime();
+            if (profile && ready && rendered >= warmup && !measuring) {
+                measuring = true;
+                GetProcessIoCounters(GetCurrentProcess(), &ioBegin);
+                reportedInterval = getInterval ? getInterval() : -1;
+            }
             glfwPollEvents();
             if (input.pressed(rs::Action::Quit))
                 break;
-            if (input.pressed(rs::Action::Mouse))
+            if (!benchmark && input.pressed(rs::Action::Mouse))
                 input.capture(!input.captured());
-            if (input.pressed(rs::Action::Fullscreen))
+            if (!benchmark && input.pressed(rs::Action::Fullscreen))
                 input.fullscreen();
-            if (input.pressed(rs::Action::Walk))
+            // Tab and F11 are reserved window controls. Widgets own ordinary
+            // shortcuts while editing; captured gameplay always owns look and movement.
+            const bool shortcuts = !benchmark && (input.captured() || !telemetry.wantsKeyboard());
+            if (input.pressed(rs::Action::Walk) && shortcuts)
                 camera.flying = !camera.flying;
-            if (input.pressed(rs::Action::Vsync))
+            if (input.pressed(rs::Action::Vsync) && shortcuts)
                 telemetry.vsync = !telemetry.vsync;
-            if (input.pressed(rs::Action::Cap)) {
+            if (input.pressed(rs::Action::Cap) && shortcuts) {
                 constexpr int caps[] = {60, 90, 120, 144, 0};
                 auto p =
                     std::find_if(std::begin(caps), std::end(caps), [&](int n) { return n > telemetry.cap; });
@@ -151,7 +195,10 @@ int main(int argc, char **argv) {
             }
             int width, height;
             glfwGetFramebufferSize(w, &width, &height);
+            if (benchmark && (width != 1920 || height != 1080 || glfwGetWindowAttrib(w, GLFW_ICONIFIED)))
+                throw std::runtime_error("Benchmark invalidated by framebuffer size or minimization");
             if (!width || !height || glfwGetWindowAttrib(w, GLFW_ICONIFIED)) {
+                pacer.reset();
                 glfwWaitEventsTimeout(0.1);
                 previous = glfwGetTime();
                 continue;
@@ -174,6 +221,8 @@ int main(int argc, char **argv) {
                 ready = true;
                 glfwSetWindowTitle(w, "REALITY SHIFT | Asset inspection");
             }
+            if (ready && rendered + 1 == warmup)
+                std::fflush(stdout);
             if (ready && rendered >= warmup && rendered > 0)
                 telemetry.sample(elapsed);
             // Limit recovery after a breakpoint or window drag to eight physics steps.
@@ -193,10 +242,11 @@ int main(int argc, char **argv) {
                 preview.draw(projection * view, telemetry.channel, telemetry);
             telemetry.endScene();
             const double overlayStart = profile ? glfwGetTime() : 0;
+            statusIndicator.draw(width, height, input.captured(), camera.flying);
             telemetry.overlay(!input.captured());
             if (ready)
                 ++rendered;
-            bool snap = glfwGetKey(w, GLFW_KEY_F12) == GLFW_PRESS;
+            bool snap = !benchmark && glfwGetKey(w, GLFW_KEY_F12) == GLFW_PRESS;
             if ((snap && !snapHeld) ||
                 (ready && screenshot && rendered == (limit ? stopFrame : int64_t(warmup) + 1))) {
                 const auto file = root / "build" / "screenshots" /
@@ -205,45 +255,43 @@ int main(int argc, char **argv) {
                                        std::chrono::system_clock::now().time_since_epoch().count())) +
                                    ".png");
                 rs::captureFrame(file, width, height);
-                std::printf("capture=%s\n", file.string().c_str());
+                std::printf("capture=%s camera=(%.4f,%.4f,%.4f) yaw=%.3f pitch=%.3f captured=%d raw=%d "
+                            "fly=%d ui_mouse=%d ui_keys=%d\n",
+                            file.string().c_str(), camera.current.x, camera.current.y, camera.current.z,
+                            camera.yaw, camera.pitch, input.captured(), input.rawActive(), camera.flying,
+                            telemetry.wantsMouse(), telemetry.wantsKeyboard());
+                std::fflush(stdout);
             }
             snapHeld = snap;
             const double swapStart = profile ? glfwGetTime() : 0;
             glfwSwapBuffers(w);
             const double capStart = profile ? glfwGetTime() : 0;
-            if (telemetry.cap > 0)
-                pacer.wait(now + 1.0 / telemetry.cap);
-            if (profile && ready && rendered > warmup) {
-                trace[traceFrames++ % trace.size()] = {now - pollStart, overlayStart - now,
-                                                       swapStart - overlayStart, capStart - swapStart,
-                                                       glfwGetTime() - capStart};
-            }
+            pacer.wait(frameStart, telemetry.cap);
+            if (profile)
+                trace.record({frameStart, now, overlayStart, swapStart, capStart, glfwGetTime()},
+                             ready && rendered > warmup, glfwGetWindowAttrib(w, GLFW_FOCUSED) != 0,
+                             telemetry.lastSceneGpuMs());
+        }
+        if (measuring)
+            GetProcessIoCounters(GetCurrentProcess(), &ioEnd);
+        std::printf("high_resolution_waitable=%d granted_1ms=%d\n", pacer.highResolutionTimer(),
+                    pacer.periodActive());
+        if (measuring) {
+            std::printf("wgl_interval=%d process_read_ops=%llu process_write_ops=%llu\n", reportedInterval,
+                        ioEnd.ReadOperationCount - ioBegin.ReadOperationCount,
+                        ioEnd.WriteOperationCount - ioBegin.WriteOperationCount);
         }
         std::printf("framebuffer=%dx%d warmup=%d vsync=%d cap=%d\n", fbw, fbh, warmup, int(sync),
                     telemetry.cap);
         std::printf("camera_m=(%.3f,%.3f,%.3f) raw_mouse_available=%d\n", camera.current.x, camera.current.y,
                     camera.current.z, glfwRawMouseMotionSupported());
-        if (profile && traceFrames) {
-            auto path =
-                root / "build" /
-                ("frame-trace-" +
-                 std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) + ".csv");
-            std::ofstream output(path);
-            output.exceptions(std::ios::badbit | std::ios::failbit);
-            output << "poll_ms,scene_cpu_ms,overlay_and_capture_ms,swap_ms,limiter_ms\n";
-            for (size_t i = traceFrames - std::min(traceFrames, trace.size()); i < traceFrames; ++i) {
-                const auto &sample = trace[i % trace.size()];
-                for (size_t c = 0; c < sample.size(); ++c)
-                    output << (c ? "," : "") << 1000.0 * sample[c];
-                output << '\n';
-            }
-            std::printf("trace=%s\n", path.string().c_str());
-        }
+        if (profile)
+            trace.write(root / "build");
         auto s = telemetry.summarize();
-        std::printf("frames=%d mean_ms=%.3f p99_ms=%.3f low_1pct_fps=%.2f scene_gpu_ms=%.4f gpu_p99_ms=%.4f "
-                    "draws=%d triangles=%d gl_errors=%d\n",
-                    s.frames, s.meanMs, s.p99Ms, s.lowFps, s.gpuMs, s.gpuP99Ms, s.draws, s.triangles,
-                    errors.load());
+        std::printf(
+            "rolling_frames=%d mean_ms=%.3f p99_ms=%.3f low_1pct_fps=%.2f scene_gpu_ms=%.4f gpu_p99_ms=%.4f "
+            "draws=%d triangles=%d gl_errors=%d\n",
+            s.frames, s.meanMs, s.p99Ms, s.lowFps, s.gpuMs, s.gpuP99Ms, s.draws, s.triangles, errors.load());
     } catch (const std::exception &e) {
         std::fprintf(stderr, "%s\n", e.what());
         status = 1;

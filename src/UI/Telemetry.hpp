@@ -15,7 +15,10 @@ class Telemetry {
     void beginScene();
     void endScene();
     void overlay(bool interactive);
+    bool wantsKeyboard() const;
+    bool wantsMouse() const;
     Stats summarize() const;
+    float lastSceneGpuMs() const { return gpuMs; }
     bool preview = true, vsync = true;
     int cap = 0, draws = 0, triangles = 0, channel = 0;
 
@@ -24,6 +27,8 @@ class Telemetry {
     std::array<float, capacity> times{}, gpuTimes{};
     int gpuHead = 0, gpuCount = 0;
     bool sampling = false;
+    bool uiInteractive = true;
+    GLFWwindow* window = nullptr;
     int head = 0, count = 0;
     // Separate start/end timestamps let the CPU poll an older pair without blocking on this frame.
     std::array<unsigned, 16> queries{};

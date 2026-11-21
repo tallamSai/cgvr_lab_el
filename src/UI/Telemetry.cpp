@@ -1,5 +1,6 @@
 #include "UI/Telemetry.hpp"
 #include <glad/gl.h>
+#include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -9,7 +10,7 @@
 #include <imgui_impl_opengl3.h>
 #endif
 namespace rs {
-Telemetry::Telemetry(GLFWwindow *window) {
+Telemetry::Telemetry(GLFWwindow *window) : window(window) {
     glGenQueries(static_cast<int>(queries.size()), queries.data());
 #ifdef RS_DEBUG
     IMGUI_CHECKVERSION();
@@ -92,14 +93,42 @@ void Telemetry::endScene() {
     }
     slot = (slot + 1) % pending.size();
 }
+bool Telemetry::wantsKeyboard() const {
+#ifdef RS_DEBUG
+    return uiInteractive && ImGui::GetIO().WantCaptureKeyboard;
+#else
+    return false;
+#endif
+}
+bool Telemetry::wantsMouse() const {
+#ifdef RS_DEBUG
+    return uiInteractive && ImGui::GetIO().WantCaptureMouse;
+#else
+    return false;
+#endif
+}
 void Telemetry::overlay(bool interactive) {
 #ifdef RS_DEBUG
+    if (uiInteractive != interactive) {
+        auto &io = ImGui::GetIO();
+        io.ClearEventsQueue();
+        io.ClearInputKeys();
+        io.SetAppAcceptingEvents(interactive);
+        if (interactive) {
+            io.ConfigFlags &= ~(ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange);
+            io.AddFocusEvent(glfwGetWindowAttrib(window, GLFW_FOCUSED) != 0);
+        } else {
+            io.ConfigFlags |= ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
+        }
+        uiInteractive = interactive;
+    }
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
     ImGui::SetNextWindowBgAlpha(0.9f);
     ImGui::SetNextWindowSize(ImVec2(345, 0), ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Reality Shift | Foundation", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (ImGui::Begin("Reality Shift | Foundation", nullptr,
+                     ImGuiWindowFlags_AlwaysAutoResize | (interactive ? 0 : ImGuiWindowFlags_NoInputs))) {
         static Stats s{};
         static double next = 0;
         if (ImGui::GetTime() >= next) {

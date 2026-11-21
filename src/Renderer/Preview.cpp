@@ -1,59 +1,14 @@
 #include "Renderer/Preview.hpp"
+#include "Renderer/Program.hpp"
 #include "UI/Telemetry.hpp"
 #include <glad/gl.h>
 #include <glm/gtc/type_ptr.hpp>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb_image_write.h>
-#include <fstream>
-#include <iterator>
 #include <map>
 #include <stdexcept>
 namespace rs {
-namespace {
-unsigned compile(const fs::path &path, GLenum type) {
-    std::ifstream in(path);
-    if (!in)
-        throw std::runtime_error("Missing shader: " + path.string());
-    std::string text{std::istreambuf_iterator<char>(in), {}};
-    const char *src = text.c_str();
-    GLuint id = glCreateShader(type);
-    glShaderSource(id, 1, &src, nullptr);
-    glCompileShader(id);
-    int ok;
-    glGetShaderiv(id, GL_COMPILE_STATUS, &ok);
-    if (!ok) {
-        char log[4096]{};
-        glGetShaderInfoLog(id, sizeof log, nullptr, log);
-        glDeleteShader(id);
-        throw std::runtime_error(path.string() + ": " + log);
-    }
-    return id;
-}
-} // namespace
-Preview::Preview(const fs::path &shaders) {
-    unsigned vert = compile(shaders / "preview.vert", GL_VERTEX_SHADER);
-    unsigned frag = 0;
-    try {
-        frag = compile(shaders / "preview.frag", GL_FRAGMENT_SHADER);
-    } catch (...) {
-        glDeleteShader(vert);
-        throw;
-    }
-    program = glCreateProgram();
-    glAttachShader(program, vert);
-    glAttachShader(program, frag);
-    glLinkProgram(program);
-    glDeleteShader(vert);
-    glDeleteShader(frag);
-    int ok;
-    glGetProgramiv(program, GL_LINK_STATUS, &ok);
-    if (!ok) {
-        char log[4096]{};
-        glGetProgramInfoLog(program, sizeof log, nullptr, log);
-        glDeleteProgram(program);
-        throw std::runtime_error(log);
-    }
-}
+Preview::Preview(const fs::path &shaders) : program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")) {}
 Preview::~Preview() {
     for (const auto &m : geometry) {
         glDeleteVertexArrays(1, &m.vao);
