@@ -22,6 +22,18 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 
 Release registered the raw mouse to the game window. The control test moved the camera with each WASD key, changed height with Q/E in Fly, sprinted, switched to Walk and confirmed that W produced zero displacement while the cursor was free. F11 changed the client from 1000 × 720 to 1920 × 1080 and restored the original size. In Debug, Tab transferred input from the active ImGui cap editor to the camera. Relative mouse input turned the view by 48° horizontally and 32° vertically, and W moved it 0.96 m. The editor accepted input again after release. [Captured HUD states](measurements/camera-states.png) · [Release input readings](measurements/camera-Release.log) · [Debug input readings](measurements/camera-Debug.log)
 
+## Chamber and renderer toggles
+
+With the cursor free in Debug, expand **Renderer**. Toggle one control at a time and restore it. Choose Ultra for the visual reference and High for the reduced-cost path.
+
+- [ ] Identify the cool spot, warm point, red emergency point, directional fill and two ceiling strips. Toggle **Direct lights**, **Environment lighting** and **PBR**. The strips remain emissive when direct lighting is disabled.
+- [ ] Toggle **Shadows** and inspect both **Shadow view** options. Walk around the crate and look for acne, leaking and flicker. Camera movement alone should reuse the maps.
+- [ ] Toggle **GTAO** and **Contact shadows** separately at the bases of props. Toggle **Tile culling**; visible lighting should agree across the two paths.
+- [ ] Toggle **Floor SSR** and **Room reflections** on the glossy floor. Strafe sideways and check reflection edges and the transition to the probe. SSR is off on Low.
+- [ ] Toggle **Volumetric fog**, **Bloom** and **Auto exposure** near the warm light. Check shaft softness, bright detail and exposure settling. Fog is off on Low and Medium.
+- [ ] Toggle **Refractive glass** in front of the crate. Compare straight edges behind the pane while moving sideways, then view the pane at a grazing angle.
+- [ ] Toggle **MSAA**, **ACES**, **Vignette**, **Film grain**, **Chromatic aberration** and **Grading LUT**. Check edge stability and clue legibility. Check all four labelled placeholder blocks.
+
 ## Manual checks
 
 - [ ] Launch `& ".\build\Release\RealityShift.exe"`. Confirm the terminal reports the RTX 3060 and the lower-left indicator says **MOUSE FREE | FLY**.
@@ -29,8 +41,8 @@ Release registered the raw mouse to the game window. The control test moved the 
 - [ ] Hold W and switch to another application. Release W there, return to the game and confirm **MOUSE FREE**. Mouse motion and W should have no effect until the next Tab. Recapture and move again.
 - [ ] In Debug, release the cursor and edit the frame-cap widget. Press Tab to capture even while the widget has focus. Move and turn with the pointer over the overlay. Press Tab again and confirm the widget accepts input.
 - [ ] Resize the window, minimize and restore, then toggle F11 twice. Confirm the projection follows the framebuffer and the capture indicator stays visible.
-- [ ] Toggle VSync with V and cycle the cap with F. On battery, compare the measured swap interval and frame times against the battery measurements in the pacing report.
-- [ ] Run `& ".\build\Debug\RealityShift.exe"`. With **MOUSE FREE** visible, use **Asset preview pass** to hide and restore the geometry. The scene draw count should switch between 0 and 32. Inspect the graph, P99, 1% low, GPU P99 and triangle count after warm-up.
+- [ ] Toggle VSync with V and cycle the cap with F. Use AC power for acceptance measurements.
+- [ ] Run `& ".\build\Debug\RealityShift.exe"`. With **MOUSE FREE** visible, use **Asset preview pass** to hide and restore the geometry. Disabling the pass should give zero opaque draws. When enabled, visible draws depend on the camera frustum and instance groups. Inspect the graph, P99, 1% low, GPU P99 and triangle count after warm-up.
 - [ ] Run `& ".\build\Debug\RealityShift.exe" --level "materials.json"`. From left to right the samples are concrete, blue painted plate, tiles and brushed steel. Compare **Base colour**, **World normal** and **AO / rough / metal**. In **Emissive**, only the second panel should emit. Four scene draws and eight triangles are expected.
 - [ ] In the default level, turn around to inspect the four temporary blocks. Their faces identify the cabinet, locker, generator and portal art requests.
 - [ ] Press **F12**. A timestamped PNG, including the overlay in Debug, appears under `"build/screenshots/"`. For a repeatable capture run `& ".\build\Debug\RealityShift.exe" --borderless --no-vsync --cap 144 --warmup 240 --frames 1800 --capture`. A synchronous readback occurs for the capture.

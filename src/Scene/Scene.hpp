@@ -43,7 +43,7 @@ struct Material {
     bool doubleSided = false;
 };
 struct Node {
-    bool staticBatch=false;
+    bool staticBatch = false;
     std::string name;
     int parent = -1;
     glm::mat4 local{1}, world{1};

@@ -12,15 +12,15 @@ class Preview {
     Preview &operator=(const Preview &) = delete;
     unsigned materialProgram() const { return program; }
     void shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange) const;
-    void setNodeLocal(size_t node,const glm::mat4& local);
-    unsigned consumeCasterChanges(const Lighting& rig);
+    void setNodeLocal(size_t node, const glm::mat4 &local);
+    unsigned consumeCasterChanges(const Lighting &rig);
     void upload(Scene scene);
     void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats) const;
 
   private:
     struct Geometry {
         unsigned vao{}, vbo{}, ebo{};
-        glm::vec3 lo{},hi{};
+        glm::vec3 lo{}, hi{};
         int count{};
         size_t material{};
     };
@@ -33,12 +33,19 @@ class Preview {
     std::vector<Geometry> geometry;
     std::vector<Surface> surfaces;
     std::vector<Node> nodes;
-    struct Instance{size_t mesh,node;glm::vec3 center,extent;bool flipped;bool moved=false;glm::vec3 oldCenter{},oldExtent{};};
-    bool castersChanged=false;std::vector<unsigned char> touched;
+    struct Instance {
+        size_t mesh, node;
+        glm::vec3 center, extent;
+        bool flipped;
+        bool moved = false;
+        glm::vec3 oldCenter{}, oldExtent{};
+    };
+    bool castersChanged = false;
+    std::vector<unsigned char> touched;
     std::vector<Instance> instances;
     mutable std::vector<size_t> visible;
     mutable FrameStream matrices;
-    void updateBounds(Instance&);
+    void updateBounds(Instance &);
     unsigned program{};
 };
 void captureFrame(const fs::path &filename, int width, int height);

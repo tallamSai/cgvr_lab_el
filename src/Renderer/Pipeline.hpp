@@ -24,7 +24,8 @@ class Pipeline {
     GLuint shadowFbo{}, spotMap{}, pointMap{};
     int shadowSize = 0, tiles = 0;
     glm::mat4 spotMatrix{1};
-    bool pendingProbe = false, loaded = false; unsigned shadowDirty=3;
+    bool pendingProbe = false, loaded = false;
+    unsigned shadowDirty = 3;
     void resizeShadows(int size);
     void shadows(Preview &, int count);
     void cullLights(const glm::mat4 &, const glm::mat4 &, int, int, int);
@@ -34,10 +35,10 @@ class Pipeline {
   public:
     explicit Pipeline(const std::filesystem::path &root);
     ~Pipeline();
-    void updateLight(int index,const Light& light);
+    void updateLight(int index, const Light &light);
     void load(const Lighting &, const std::filesystem::path &root);
     void render(Preview &, Telemetry &, int w, int h, const glm::mat4 &view, glm::vec3 eye, bool measure);
-    std::array<double,3> cpuSections{};
+    std::array<double, 3> cpuSections{};
     double shadowRefreshMs() const { return refreshMs; }
     auto mean() { return timers.mean(); }
 };

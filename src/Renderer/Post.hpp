@@ -22,14 +22,14 @@ class Post {
     FrameStream uniformStream;
     GLuint aoProgram{}, bilateral{}, compose{};
     GLuint glassProgram{}, ssr{};
-    Surface fogRaw, fogSmooth,reflectionHits;
+    Surface fogRaw, fogSmooth, reflectionHits;
     GLuint fog{};
     GLuint bloom{}, adapt{}, meter{};
     double lastTime = 0;
     Surface down[6], up[6];
     Surface contactMask;
     Surface ping[2], occlusion;
-    GLuint current{},boundProgram{};
+    GLuint current{}, boundProgram{};
     int next{}, width{}, height{};
     void run(GLuint program, Surface &dst, int mode = 0);
     void composite(GLuint program, int mode = 0);

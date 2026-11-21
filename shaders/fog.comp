@@ -4,13 +4,18 @@ layout(binding = 6) uniform sampler2DShadow spotMap;
 layout(binding = 7) uniform samplerCube pointMap;
 vec4 effect(vec2 uv) {
     if (mode == 1) {
-        vec2 size=vec2(textureSize(aux,0)),pixel=uv*size-.5;
-        vec4 f=vec4(0);float total=0.,depth=position(uv).z;
-        for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 delta=abs(vec2(x,y)-fract(pixel));
-            vec2 q=clamp((floor(pixel)+vec2(x,y)+.5)/size,0.,1.);
-            float weight=(1.-delta.x)*(1.-delta.y)*exp(-8.*abs(position(q).z-depth));
-            f+=textureLod(aux,q,0)*weight;total+=weight;}
-        f=total>.0001?f/total:textureLod(aux,uv,0);
+        vec2 size = vec2(textureSize(aux, 0)), pixel = uv * size - .5;
+        vec4 f = vec4(0);
+        float total = 0., depth = position(uv).z;
+        for (int y = 0; y < 2; y++)
+            for (int x = 0; x < 2; x++) {
+                vec2 delta = abs(vec2(x, y) - fract(pixel));
+                vec2 q = clamp((floor(pixel) + vec2(x, y) + .5) / size, 0., 1.);
+                float weight = (1. - delta.x) * (1. - delta.y) * exp(-8. * abs(position(q).z - depth));
+                f += textureLod(aux, q, 0) * weight;
+                total += weight;
+            }
+        f = total > .0001 ? f / total : textureLod(aux, uv, 0);
         return vec4(textureLod(scene, uv, 0).rgb * f.a + f.rgb, 1);
     }
     vec3 start = invView[3].xyz, end = (invView * vec4(position(uv), 1)).xyz, ray = normalize(end - start);
@@ -30,8 +35,10 @@ vec4 effect(vec2 uv) {
             float gate = pow(max(1. - pow(dist / source.w, 4.), 0.), 2.), shadow = 1.;
             if (k == 0) {
                 // A wider penumbra and near-source falloff keep the source from forming a white wedge.
-                float angular=smoothstep(axisCone.w,min(.999,axisCone.w+.20),dot(normalize(d),axisCone.xyz));
-                gate*=angular*angular*.65*smoothstep(.12,1.2,dist)*(1.-smoothstep(.52,1.,dist/source.w));
+                float angular =
+                    smoothstep(axisCone.w, min(.999, axisCone.w + .20), dot(normalize(d), axisCone.xyz));
+                gate *= angular * angular * .65 * smoothstep(.12, 1.2, dist) *
+                        (1. - smoothstep(.52, 1., dist / source.w));
                 vec4 s = spotVP * vec4(world, 1);
                 if (s.w <= 0.)
                     continue;
