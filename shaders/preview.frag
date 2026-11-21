@@ -108,7 +108,7 @@ vec3 shade(vec3 baseColor,vec3 n,vec3 geom,float metal,float rough,float ao){
         }
         vec2 ab=texture(brdfLut,vec2(nv,rough)).rg;
         vec3 F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
-        reflected=vec4(ao*spec*(f0*ab.x+ab.y),1);
+        reflected=vec4(ao*spec*(f0*ab.x+ab.y),ao*dot(f0*ab.x+ab.y,vec3(.2126,.7152,.0722)));
         result+=ao*((1.-metal)*(1.-F)*baseColor*texture(irradiance,n).rgb+spec*(f0*ab.x+ab.y));
     }
     return result;

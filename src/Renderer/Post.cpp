@@ -10,12 +10,13 @@ void Surface::size(int x,int y){
  for(auto p:{GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T})glTextureParameteri(id,p,GL_CLAMP_TO_EDGE);
 }
 Post::Post(const std::filesystem::path& s){
+ ssr=loadCompute(s/"ssr.comp");
  fog=loadCompute(s/"fog.comp");
  bloom=loadCompute(s/"bloom.comp");adapt=loadCompute(s/"adapt.comp");float unit=1;glCreateBuffers(1,&meter);glNamedBufferStorage(meter,sizeof(float),&unit,0);
  aoProgram=loadCompute(s/"gtao.comp");bilateral=loadCompute(s/"bilateral.comp");compose=loadCompute(s/"post-compose.comp");
  glCreateBuffers(1,&block);glNamedBufferStorage(block,sizeof(frame),nullptr,GL_DYNAMIC_STORAGE_BIT);
 }
-Post::~Post(){for(auto p:{aoProgram,bilateral,compose,bloom,adapt,fog})glDeleteProgram(p);glDeleteBuffers(1,&block);glDeleteBuffers(1,&meter);}
+Post::~Post(){for(auto p:{aoProgram,bilateral,compose,bloom,adapt,fog,ssr})glDeleteProgram(p);glDeleteBuffers(1,&block);glDeleteBuffers(1,&meter);}
 void Post::run(GLuint program,Surface& dst,int mode){
  glUseProgram(program);GLint loc=glGetUniformLocation(program,"mode");glProgramUniform1i(program,loc,mode);
  glBindImageTexture(0,dst.id,0,GL_FALSE,0,GL_WRITE_ONLY,GL_RGBA16F);
@@ -35,6 +36,7 @@ GLuint Post::apply(const Targets& t,const RenderSettings& s,const Lighting& rig,
  frame.params={float(s.preset),float(glfwGetTime()),float(w),float(h)};
  glNamedBufferSubData(block,0,sizeof(frame),&frame);glBindBufferBase(GL_UNIFORM_BUFFER,3,block);
  glBindTextureUnit(1,t.depth());glBindTextureUnit(2,t.normal());glBindTextureUnit(3,t.specular());
+ if(s.ssr && s.ibl && s.preset>0)composite(ssr);
  if(s.gtao||s.contact){
  int div=s.preset==3?1:2;occlusion.size((w+div-1)/div,(h+div-1)/div);filtered.size(occlusion.w,occlusion.h);
  run(aoProgram,occlusion,(s.gtao?1:0)|(s.contact&&s.lighting&&rig.spot>=0?2:0));glBindTextureUnit(4,occlusion.id);
