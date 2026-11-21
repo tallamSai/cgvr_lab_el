@@ -10,7 +10,7 @@ class Environment {
   public:
     explicit Environment(const std::filesystem::path &shaders);
     ~Environment();
-    void load(const std::filesystem::path &hdr, const std::filesystem::path &cache, bool cacheOnly=false);
+    void load(const std::filesystem::path &hdr, const std::filesystem::path &cache, bool cacheOnly = false);
     void filterRoom(GLuint source);
     void bind(bool useRoom) const;
 

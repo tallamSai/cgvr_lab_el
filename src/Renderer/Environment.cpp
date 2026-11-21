@@ -60,7 +60,7 @@ static uint64_t hashBytes(const void *data, size_t size, uint64_t hash = 1469598
     }
     return hash;
 }
-void Environment::load(const fs::path &hdr, const fs::path &cache,bool cacheOnly) {
+void Environment::load(const fs::path &hdr, const fs::path &cache, bool cacheOnly) {
     std::ifstream src(hdr, std::ios::binary);
     std::vector<unsigned char> bytes{std::istreambuf_iterator<char>(src), {}};
     if (bytes.empty())
@@ -80,7 +80,8 @@ void Environment::load(const fs::path &hdr, const fs::path &cache,bool cacheOnly
     bool hit = in.read((char *)&checksum, sizeof checksum) && in.read((char *)payload.data(), words * 2) &&
                in.peek() == EOF && hashBytes(payload.data(), words * 2) == checksum;
     in.close();
-    if(hit && cacheOnly)return;
+    if (hit && cacheOnly)
+        return;
     if (!hit) {
         int w, h, n;
         std::unique_ptr<float, decltype(&stbi_image_free)> pixels(

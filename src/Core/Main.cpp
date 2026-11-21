@@ -111,7 +111,7 @@ int main(int argc, char **argv) {
     }
     if (benchmark) {
         if (pathBench) {
-            warmup=90;
+            warmup = 90;
             sync = false;
             cap = 0;
             limit = 0;
@@ -293,7 +293,8 @@ int main(int argc, char **argv) {
             const double capStart = profile ? glfwGetTime() : 0;
             pacer.wait(frameStart, telemetry.cap);
             if (onPath && bench.complete(glfwGetTime())) {
-                if(errors.load())throw std::runtime_error("OpenGL error invalidated benchmark");
+                if (errors.load())
+                    throw std::runtime_error("OpenGL error invalidated benchmark");
                 bench.write(root, preset, pipeline.mean());
                 break;
             }

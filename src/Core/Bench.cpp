@@ -54,13 +54,14 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
     auto sorted = times;
     std::sort(sorted.begin(), sorted.end());
     const size_t n = sorted.size(), tail = (n + 99) / 100;
-    const auto temp=root/("bench_result."+std::to_string(GetCurrentProcessId())+".tmp");
+    const auto temp = root / ("bench_result." + std::to_string(GetCurrentProcessId()) + ".tmp");
     std::ofstream out(temp);
     out.exceptions(std::ios::badbit | std::ios::failbit);
     out << std::fixed << std::setprecision(3) << "preset=" << presets[preset]
         << " avg_fps=" << 1000 * n / std::accumulate(sorted.begin(), sorted.end(), 0.)
         << " low_1pct_fps=" << 1000 * tail / std::accumulate(sorted.end() - tail, sorted.end(), 0.)
-        << " p99_ms=" << sorted[n-1-n/100]<<" gpu_total_ms="<<std::accumulate(gpu.begin(),gpu.end(),0.);
+        << " p99_ms=" << sorted[n - 1 - n / 100]
+        << " gpu_total_ms=" << std::accumulate(gpu.begin(), gpu.end(), 0.);
     for (size_t i = 0; i < gpu.size(); ++i)
         out << " " << passes[i] << "_gpu_ms=" << gpu[i];
     const double mb = dedicatedMB();
@@ -71,6 +72,7 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
         out << "unavailable";
     out << '\n';
     out.close();
-    if(!MoveFileExW(temp.c_str(),(root/"bench_result.txt").c_str(),MOVEFILE_REPLACE_EXISTING))throw std::runtime_error("Cannot publish benchmark result");
+    if (!MoveFileExW(temp.c_str(), (root / "bench_result.txt").c_str(), MOVEFILE_REPLACE_EXISTING))
+        throw std::runtime_error("Cannot publish benchmark result");
 }
 } // namespace rs

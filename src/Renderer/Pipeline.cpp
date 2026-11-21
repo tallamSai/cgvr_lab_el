@@ -42,13 +42,13 @@ Pipeline::~Pipeline() {
 void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
     rig = lights;
     glNamedBufferSubData(lightBuffer, 0, sizeof(rig.lights), rig.lights.data());
-    const auto selected=root/"assets"/rig.environment;
-    const auto cache=root/"build/ibl-cache";
-    for(const auto& entry:std::filesystem::recursive_directory_iterator(root/"assets/environments")){
-        if(entry.path().extension()==".hdr" && !std::filesystem::equivalent(entry.path(),selected))
-            environment.load(entry.path(),cache,true);
+    const auto selected = root / "assets" / rig.environment;
+    const auto cache = root / "build/ibl-cache";
+    for (const auto &entry : std::filesystem::recursive_directory_iterator(root / "assets/environments")) {
+        if (entry.path().extension() == ".hdr" && !std::filesystem::equivalent(entry.path(), selected))
+            environment.load(entry.path(), cache, true);
     }
-    environment.load(selected,cache);
+    environment.load(selected, cache);
     pendingProbe = true;
     shadowDirty = true;
     loaded = true;
