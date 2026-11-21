@@ -20,6 +20,13 @@ Pipeline::Pipeline(const std::filesystem::path &root) : post(root/"shaders"),env
     glSamplerParameteri(compareSampler,GL_TEXTURE_COMPARE_FUNC,GL_LEQUAL);
     for(auto key:{GL_TEXTURE_MIN_FILTER,GL_TEXTURE_MAG_FILTER})glSamplerParameteri(compareSampler,key,GL_LINEAR);
     for(auto key:{GL_TEXTURE_WRAP_S,GL_TEXTURE_WRAP_T})glSamplerParameteri(compareSampler,key,GL_CLAMP_TO_EDGE);
+    // Bake the display-linear chamber grade into a trilinear 3D LUT once.
+    std::array<glm::vec3,32*32*32> colors;
+    for(int b=0;b<32;b++)for(int g=0;g<32;g++)for(int r=0;r<32;r++){glm::vec3 c=glm::vec3(r,g,b)/31.f;
+        float y=glm::dot(c,glm::vec3(.2126,.7152,.0722));c=glm::mix(glm::vec3(y),c,.94f);
+        colors[(b*32+g)*32+r]=glm::clamp(c+glm::vec3(-.016f,.005f,.025f)*(4*y*(1-y)),0.f,1.f);}
+    glCreateTextures(GL_TEXTURE_3D,1,&lut);glTextureStorage3D(lut,1,GL_RGB16F,32,32,32);glTextureSubImage3D(lut,0,0,0,0,32,32,32,GL_RGB,GL_FLOAT,colors.data());
+    glTextureParameteri(lut,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTextureParameteri(lut,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     auto s = root / "shaders";
     cull = loadCompute(s / "cull.comp");
     depthProgram = loadProgram(s / "shadow.vert", s / "shadow.frag");
@@ -35,6 +42,7 @@ Pipeline::Pipeline(const std::filesystem::path &root) : post(root/"shaders"),env
     glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 }
 Pipeline::~Pipeline() {
+    glDeleteTextures(1,&lut);
     glDeleteQueries(1,&shadowQuery);glDeleteSamplers(1,&compareSampler);
     for (auto p : {cull, depthProgram, tone, sky})
         glDeleteProgram(p);
@@ -221,6 +229,9 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindTextureUnit(0,image);
     glBindSampler(0, 0);
     glUseProgram(tone);glBindSampler(6,0);
+    float strength=(!ui.channel&&!s.shadowView)?(.55f+.15f*s.preset):0.f;
+    glBindTextureUnit(12,lut);glProgramUniform4f(tone,5,strength*s.vignette*s.vignetteAmount,strength*s.grain*s.grainAmount,strength*s.aberration*s.aberrationPixels,strength*s.grading*s.gradeAmount);
+    glProgramUniform1ui(tone,6,noiseFrame++);
     glProgramUniform1i(tone,4,loaded && !ui.channel && !s.shadowView && s.autoExposure);
     glProgramUniform1f(tone, 0, s.exposure);
     int debug = s.shadows ? s.shadowView : 0;

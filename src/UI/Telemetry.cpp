@@ -149,6 +149,10 @@ void Telemetry::overlay(bool interactive) {
         if (ImGui::CollapsingHeader("Renderer")) {
             ImGui::Combo("Preset", &settings.preset, "Low\0Medium\0High\0Ultra\0");
             ImGui::SliderFloat("Exposure EV", &settings.exposure, -5.f, 5.f);
+            ImGui::Checkbox("Vignette",&settings.vignette);ImGui::SliderFloat("Edge falloff",&settings.vignetteAmount,0,.35f);
+            ImGui::Checkbox("Film grain",&settings.grain);ImGui::SliderFloat("Grain amplitude",&settings.grainAmount,0,.012f,"%.004f");
+            ImGui::Checkbox("Chromatic aberration",&settings.aberration);ImGui::SliderFloat("Fringe pixels",&settings.aberrationPixels,0,1.5f);
+            ImGui::Checkbox("Grading LUT",&settings.grading);ImGui::SliderFloat("Grade strength",&settings.gradeAmount,0,1);
             ImGui::Checkbox("Bloom",&settings.bloom); ImGui::Checkbox("Auto exposure",&settings.autoExposure);
             ImGui::Checkbox("GTAO",&settings.gtao); ImGui::Checkbox("Contact shadows",&settings.contact);
             ImGui::Checkbox("MSAA", &settings.msaa);

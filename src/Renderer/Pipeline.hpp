@@ -14,6 +14,7 @@ class Pipeline {
     PassTimers timers;
     Lighting rig;
     GLuint cull{}, depthProgram{}, tone{}, sky{}, vao{}, lightBuffer{}, tileBuffer{};
+    GLuint lut{}; unsigned noiseFrame=0;
     GLuint compareSampler{};
     GLuint shadowQuery{};
     bool shadowPending=false;

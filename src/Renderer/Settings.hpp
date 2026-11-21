@@ -3,6 +3,8 @@
 namespace rs {
 struct RenderSettings {
     int preset = 2, shadowView = 0;
+    bool vignette=true,grain=true,aberration=true,grading=true;
+    float vignetteAmount=.15f,grainAmount=.003f,aberrationPixels=.65f,gradeAmount=.6f;
     bool bloom=true,autoExposure=true;
     bool gtao=true,contact=true;
     float exposure = 0;
