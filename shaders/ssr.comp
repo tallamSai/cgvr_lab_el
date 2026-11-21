@@ -1,5 +1,6 @@
 #version 450 core
 #include "post-common.glsl"
+layout(binding=14) uniform sampler2D tileBounds;
 vec4 effect(vec2 uv) {
     vec3 original = textureLod(scene, uv, 0).rgb;
     vec4 mat = textureLod(material, uv, 0);
@@ -16,10 +17,11 @@ vec4 effect(vec2 uv) {
         float total = 0.;
         for (int y = -1; y <= 1; y++)
             for (int x = -1; x <= 1; x++) {
-                vec2 texel = round(pixel) + vec2(x, y), delta = texel - pixel;
+                float radius=mix(.85,1.85,smoothstep(.15,.6,mat.w));
+                vec2 texel=pixel+vec2(x,y)*radius,delta=texel-pixel;
                 vec2 q = clamp((texel + .5) / size, 0., 1.);
                 vec3 other = textureLod(material, q, 0).xyz;
-                float w = exp(-.85 * dot(delta, delta) - 48. * abs(dot(position(q) - p, vn))) *
+                float w = exp(-.85 * dot(delta, delta)/(radius*radius) - 48. * abs(dot(position(q) - p, vn))) *
                           pow(max(dot(other, mat.xyz), 0.), 12.);
                 sum += textureLod(aux, q, 0) * w;
                 total += w;
@@ -31,20 +33,29 @@ vec4 effect(vec2 uv) {
         return vec4(0);
     vec3 p = position(uv), n = normalize(mat3(view) * mat.xyz), r = reflect(normalize(p), n),
          origin = p + n * .035;
-    int steps = params.x == 2. ? 18 : 12 + int(params.x) * 8;
-    float jitter = blueNoise(ivec2(gl_GlobalInvocationID.xy));
-    float prev = 0.;
-    vec2 hit = uv;
-    float confidence = 0.;
-    for (int i = 1; i <= steps; i++) {
-        float t = (float(i) - .45 * jitter) / steps;
-        t = .04 + t * (2. + 9. * t);
-        vec3 q = origin + r * t;
-        if (q.z > -.055)
-            break;
-        vec2 u = project(q);
-        if (!inside(u))
-            break;
+    float jitter=blueNoise(ivec2(gl_GlobalInvocationID.xy));
+    float maxT=params.x>2.?10.:7.;
+    int steps=params.x>2.?24:15;
+    float prev=0.,t=.038+.022*jitter;
+    vec2 hit=uv;float confidence=0.;
+    vec2 focal=vec2(proj[0][0],proj[1][1]);
+    vec2 direction=sign(focal*(origin.xy*r.z-r.xy*origin.z));
+    for(int i=0;i<steps && t<maxT;i++){
+        vec3 q=origin+r*t;if(q.z>-.055)break;
+        vec2 u=project(q);if(!inside(u))break;
+        ivec2 tile=ivec2(u*params.zw)/8;
+        vec2 bounds=texelFetch(tileBounds,tile,0).rg;
+        // Solve the projected ray against the outgoing tile edges in view space.
+        vec2 edge=2.*(8.*(vec2(tile)+step(vec2(0),direction)))/params.zw-1.;
+        vec2 den=focal*r.xy+edge*r.z;
+        vec2 edgeT=(-edge*q.z-focal*q.xy)/mix(vec2(1),den,greaterThan(abs(den),vec2(1e-7)));
+        if(abs(den.x)<1e-7||edgeT.x<0.)edgeT.x=maxT;
+        if(abs(den.y)<1e-7||edgeT.y<0.)edgeT.y=maxT;
+        float exitT=min(maxT-t,min(edgeT.x,edgeT.y));
+        float z0=-q.z,z1=z0-r.z*exitT;
+        if(max(z0,z1)<bounds.x-.04 || min(z0,z1)>bounds.y+.15){
+            prev=t;t+=exitT+.002;continue;
+        }
         float dz = position(u).z - q.z;
         if (dz >= 0. && dz < .10 + (t - prev) * abs(r.z)) {
             float lo = prev, hi = t;
@@ -67,7 +78,9 @@ vec4 effect(vec2 uv) {
                          (1. - smoothstep(.25, .65, mat.w)) * smoothstep(0., .25, dot(hn, -r));
             break;
         }
-        prev = t;
+        prev=t;
+        // More samples near possible crossings, larger strides in open space.
+        t+=clamp(abs(dz)*.55+.055+t*.035,.055,.85);
     }
     if (confidence <= 0.)
         return vec4(0);

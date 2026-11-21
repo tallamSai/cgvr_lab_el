@@ -22,7 +22,8 @@ class Post {
     FrameStream uniformStream;
     GLuint aoProgram{}, bilateral{}, compose{};
     GLuint glassProgram{}, ssr{};
-    Surface fogRaw, reflectionHits;
+    Surface fogRaw, reflectionHits,depthTiles;
+    GLuint tileDepthProgram{};
     GLuint fog{};
     GLuint bloom{}, adapt{}, meter{};
     double lastTime = 0;

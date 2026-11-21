@@ -38,3 +38,5 @@
 - Final pass 1: GPU timestamp slots retain eye and frame number. Summary adds P99, percentage above 12 ms and worst-frame pass breakdown. Spike attribution awaits AC results.
 
 - Final pass 2: retained half-resolution Ultra fog and depth-aware reconstruction. Integrated ambient fog analytically, bounded local shadow sampling to light volumes and removed the separate 25-tap blur.
+
+- Final pass 3: SSR skips nonintersecting 8x8 depth intervals. Distance, resolution and iteration budgets bound work. A blue-noise start, refined depth hit, roughness-scaled depth/normal filter and confidence fades reconstruct the reflection.

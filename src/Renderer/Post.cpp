@@ -19,6 +19,7 @@ void Surface::size(int x, int y) {
 }
 Post::Post(const std::filesystem::path &s) {
     glassProgram = loadCompute(s / "glass.comp");
+    tileDepthProgram=loadCompute(s/"ssr-depth.comp");
     ssr = loadCompute(s / "ssr.comp");
     fog = loadCompute(s / "fog.comp");
     bloom = loadCompute(s / "bloom.comp");
@@ -32,7 +33,7 @@ Post::Post(const std::filesystem::path &s) {
     uniformStream.allocate(sizeof(frame), GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT);
 }
 Post::~Post() {
-    for (auto p : {aoProgram, bilateral, compose, bloom, adapt, fog, ssr, glassProgram})
+    for (auto p : {aoProgram, bilateral, compose, bloom, adapt, fog, ssr, tileDepthProgram, glassProgram})
         glDeleteProgram(p);
 
     glDeleteBuffers(1, &meter);
@@ -90,7 +91,9 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     glBindTextureUnit(2, t.normal());
     glBindTextureUnit(3, t.specular());
     if (s.ssr && s.ibl && s.preset > 0) {
-        int div = s.preset == 3 ? 1 : 2;
+        depthTiles.size((w+7)/8,(h+7)/8);run(tileDepthProgram,depthTiles);
+        glBindTextureUnit(14,depthTiles.id);
+        int div = s.preset == 3 ? 2 : 3;
         reflectionHits.size((w + div - 1) / div, (h + div - 1) / div);
         glBindTextureUnit(0, current);
         run(ssr, reflectionHits, 0);

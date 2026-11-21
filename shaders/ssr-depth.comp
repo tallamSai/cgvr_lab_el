@@ -1,0 +1,15 @@
+#version 450 core
+#include "post-common.glsl"
+// One output texel bounds the linear depths of an 8x8 pixel tile. Gather 2x2
+// reverse-Z depths at a time; only the two extrema need linearization.
+vec4 effect(vec2 unused){
+    ivec2 size=textureSize(depthMap,0),base=ivec2(gl_GlobalInvocationID.xy)*8;
+    float nearest=0.,farthest=1.;
+    for(int j=0;j<8;j+=2)for(int i=0;i<8;i+=2){
+        vec2 q=vec2(min(base+ivec2(i+1,j+1),size-1))/vec2(size);
+        vec4 d=textureGather(depthMap,q);
+        nearest=max(nearest,max(max(d.r,d.g),max(d.b,d.a)));
+        farthest=min(farthest,min(min(d.r,d.g),min(d.b,d.a)));
+    }
+    return vec4(proj[3][2]/(nearest+proj[2][2]),proj[3][2]/(farthest+proj[2][2]),0,1);
+}
