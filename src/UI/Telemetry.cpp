@@ -153,6 +153,7 @@ void Telemetry::overlay(bool interactive) {
             ImGui::Checkbox("Film grain",&settings.grain);ImGui::SliderFloat("Grain amplitude",&settings.grainAmount,0,.012f,"%.004f");
             ImGui::Checkbox("Chromatic aberration",&settings.aberration);ImGui::SliderFloat("Fringe pixels",&settings.aberrationPixels,0,1.5f);
             ImGui::Checkbox("Grading LUT",&settings.grading);ImGui::SliderFloat("Grade strength",&settings.gradeAmount,0,1);
+            ImGui::Checkbox("Refractive glass",&settings.glass);
             ImGui::BeginDisabled(settings.preset==0);ImGui::Checkbox("Floor SSR",&settings.ssr);ImGui::EndDisabled();
             ImGui::BeginDisabled(settings.preset<2);ImGui::Checkbox("Volumetric fog",&settings.fog);ImGui::EndDisabled();
             ImGui::Checkbox("Bloom",&settings.bloom); ImGui::Checkbox("Auto exposure",&settings.autoExposure);

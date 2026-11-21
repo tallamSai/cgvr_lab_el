@@ -66,6 +66,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         }
     }
     auto &rig = scene.lighting;
+    if(j.contains("glass")){const auto& g=j.at("glass");rig.pane={v(g.at("center")),glm::radians(g.at("yaw").get<float>())};rig.glass={g.at("width").get<float>()*.5f,g.at("height").get<float>()*.5f,g.at("thickness").get<float>(),g.at("roughness").get<float>()};}
     if (j.contains("probe")) {
         const auto &p = j.at("probe");
         rig.boxMin = v(p.at("min"));

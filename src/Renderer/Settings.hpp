@@ -5,6 +5,7 @@ struct RenderSettings {
     int preset = 2, shadowView = 0;
     bool vignette=true,grain=true,aberration=true,grading=true;
     float vignetteAmount=.15f,grainAmount=.003f,aberrationPixels=.65f,gradeAmount=.6f;
+    bool glass=true;
     bool ssr=true;
     bool fog=true;
     bool bloom=true,autoExposure=true;

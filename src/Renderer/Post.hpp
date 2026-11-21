@@ -12,10 +12,10 @@ struct Surface {
 };
 class Post {
  struct Frame {glm::mat4 proj,invProj,view,invView,spotVP;
- glm::vec4 spot,point,spotColor,pointColor,axisCone,params,look,grade;
+ glm::vec4 spot,point,spotColor,pointColor,axisCone,params,look,grade,pane,glass,boundsLo,boundsHi,center;
  } frame{};
  GLuint block{},aoProgram{},bilateral{},compose{};
- GLuint ssr{};
+ GLuint glassProgram{},ssr{};
  Surface fogRaw,fogSmooth;GLuint fog{};
  GLuint bloom{},adapt{},meter{}; double lastTime=0;
  Surface down[6],up[6];

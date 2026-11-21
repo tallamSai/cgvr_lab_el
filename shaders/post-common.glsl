@@ -5,7 +5,7 @@ layout(binding=1) uniform sampler2D depthMap;
 layout(binding=2) uniform sampler2D material;
 layout(binding=3) uniform sampler2D probeSpec;
 layout(binding=4) uniform sampler2D aux;
-layout(std140,binding=3) uniform Frame{mat4 proj,invProj,view,invView,spotVP;vec4 spot,point,spotColor,pointColor,axisCone,params,look,grade;};
+layout(std140,binding=3) uniform Frame{mat4 proj,invProj,view,invView,spotVP;vec4 spot,point,spotColor,pointColor,axisCone,params,look,grade,pane,glass,boundsLo,boundsHi,center;};
 uniform int mode;
 vec3 position(vec2 uv){vec4 p=invProj*vec4(uv*2.-1.,textureLod(depthMap,uv,0).r,1);return p.xyz/p.w;}
 vec2 project(vec3 p){vec4 q=proj*vec4(p,1);return q.xy/q.w*.5+.5;}
