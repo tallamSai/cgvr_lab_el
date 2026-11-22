@@ -58,3 +58,5 @@
 - Stage 2A.4: X-ray uses multisample 32F depth/stencil, transmissive Fresnel covers and stencil-limited additive highlights on the nearest hidden surface. Ordinary opaque geometry retains its depth.
 
 - Stage 2A.5: the single visible geometry pass includes depth-only entities. Final shading reads resolved depth, reconstructs metres and marks 1 m contours with a 0–20+ m legend.
+
+- Stage 2A.6: one 350 ms dissolve masks the midpoint switch and reverses or retargets on repeated input. It uses the existing display pass and does not render two scenes.

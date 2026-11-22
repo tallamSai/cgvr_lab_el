@@ -178,6 +178,7 @@ int main(int argc, char **argv) {
         rs::FramePacer pacer;
         rs::Telemetry telemetry(w);
         telemetry.settings.preset = preset;
+        auto requestedMode = telemetry.settings.mode;
         telemetry.cap = cap;
         telemetry.vsync = sync;
         glfwSwapInterval(sync);
@@ -216,7 +217,7 @@ int main(int argc, char **argv) {
             const bool shortcuts = !benchmark && (input.captured() || !telemetry.wantsKeyboard());
             constexpr rs::Action viewActions[] = {rs::Action::Normal, rs::Action::Wire, rs::Action::Thermal, rs::Action::Xray, rs::Action::Depth};
             for (int i = 0; i < int(std::size(viewActions)); ++i)
-                if (input.pressed(viewActions[i]) && shortcuts) telemetry.settings.mode = rs::ViewMode(i);
+                if (input.pressed(viewActions[i]) && shortcuts) requestedMode = rs::ViewMode(i);
             if (input.pressed(rs::Action::Thinner) && shortcuts)
                 telemetry.settings.wireWidth = std::max(.5f, telemetry.settings.wireWidth - .25f);
             if (input.pressed(rs::Action::Thicker) && shortcuts)
@@ -247,6 +248,16 @@ int main(int argc, char **argv) {
             }
             const double now = glfwGetTime(), elapsed = now - previous;
             previous = now;
+            // One reversible envelope. New input retargets the covered midpoint.
+            auto &display = telemetry.settings;
+            const float delta = float(elapsed / .175);
+            if (display.mode != requestedMode) {
+                display.dissolve += delta;
+                if (display.dissolve >= 1.f) {
+                    display.mode = requestedMode;
+                    display.dissolve = std::max(0.f, 2.f - display.dissolve);
+                }
+            } else display.dissolve = std::max(0.f, display.dissolve - delta);
             fbw = width;
             fbh = height;
             if (!ready && loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {

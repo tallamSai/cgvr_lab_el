@@ -307,6 +307,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindSampler(0, 0);
     glUseProgram(tone);
     glBindTextureUnit(1, targets.depth());
+    glProgramUniform1f(tone, 9, s.dissolve);
     glProgramUniform2f(tone, 7, p[3][2], p[2][2]);
     glProgramUniform1i(tone, 8, static_cast<int>(s.mode));
     glBindSampler(6, 0);

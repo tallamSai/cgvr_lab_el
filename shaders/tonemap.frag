@@ -25,7 +25,8 @@ vec3 depthDisplay(){
     float band=(1.-smoothstep(width*.45,width*1.4,nearestBand))*(1.-smoothstep(.12,.55,width));
     return ramp*(1.-.48*band);
 }
-void main() {
+layout(location=9) uniform float dissolve;
+void shade() {
     if(viewMode==4){ color=vec4(depthDisplay(),1); return; }
     vec2 radial = 2. * uv - 1., shift = radial * dot(radial, radial) * lens.z / vec2(textureSize(hdr, 0));
     vec3 x = texture(hdr, uv).rgb;
@@ -55,4 +56,17 @@ void main() {
     display *= 1. - lens.x * smoothstep(.22, 1.9, dot(radial, radial));
     display += (float(h) / 4294967295. - .5) * lens.y * sqrt(clamp(lum, 0., 1.));
     color = vec4(display, 1);
+}
+
+void main(){
+    shade();
+    if(dissolve<=0.)return;
+    // A fixed cell order makes reversing the transition continuous between requests.
+    uvec2 cell=uvec2(gl_FragCoord.xy)/uvec2(6,3);
+    uint h=(cell.x*1973u+cell.y*9277u)*26699u;
+    h=(h^(h>>16u))*2246822519u;
+    float threshold=.02+.96*(float(h)/4294967295.);
+    float mask=smoothstep(threshold-.02,threshold+.02,dissolve);
+    float fringe=4.*mask*(1.-mask);
+    color.rgb=mix(color.rgb,vec3(.009,.023,.044),mask)+fringe*vec3(.035,.21,.27);
 }

@@ -4,6 +4,7 @@
 namespace rs {
 struct RenderSettings {
     ViewMode mode = ViewMode::Normal;
+    float dissolve = 0.f;
     float wireWidth = 1.15f;
     int preset = 2, shadowView = 0;
     bool vignette = true, grain = true, aberration = true, grading = true;
