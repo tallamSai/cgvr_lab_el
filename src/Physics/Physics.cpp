@@ -80,7 +80,11 @@ struct Physics::Impl {
     glm::vec3 holdTarget{},eye{};
     std::vector<Dynamic> bodies;
     std::vector<BodyID> statics;
-    Impl(){world.Init(2048,0,4096,2048,layers,layers,layers);}
+    Impl(){world.Init(2048,0,4096,2048,layers,layers,layers);
+        auto solver=world.GetPhysicsSettings();
+        solver.mNumPositionSteps=4;solver.mNumVelocitySteps=12;solver.mPenetrationSlop=.002f;
+        solver.mTimeBeforeSleep=.65f;world.SetPhysicsSettings(solver);
+    }
     ~Impl(){player=nullptr;glDeleteVertexArrays(1,&vao);glDeleteBuffers(1,&vbo);glDeleteProgram(shader);auto &bi=world.GetBodyInterface();
         for(auto &b:bodies){bi.RemoveBody(b.id);bi.DestroyBody(b.id);}
         for(auto id:statics){bi.RemoveBody(id);bi.DestroyBody(id);}
@@ -113,7 +117,7 @@ void Physics::load(const Scene &scene,GeometryLab &lab){
     }
     for(auto &o:lab.editables()){
         auto shape=collisionShape(o);BodyCreationSettings cfg(shape,jv(o.position),jq(o.rotation),EMotionType::Dynamic,1);
-        cfg.mFriction=.7f;cfg.mRestitution=.02f;cfg.mMotionQuality=EMotionQuality::LinearCast;
+        cfg.mAllowSleeping=true;cfg.mAngularDamping=.12f;cfg.mFriction=.76f;cfg.mRestitution=.02f;cfg.mMotionQuality=EMotionQuality::LinearCast;
         auto id=bi.CreateAndAddBody(cfg,EActivation::Activate);
         if(id.IsInvalid())throw std::runtime_error("Cannot create editable body");
         Pose pose{o.position,o.rotation};p->bodies.push_back({id,pose,pose,o.shape});
@@ -134,8 +138,8 @@ void Physics::debugDraw(const glm::mat4 &vp)const{
 void Physics::interpolate(GeometryLab &lab,float alpha){
     for(size_t i=0;i<p->bodies.size();++i){
         auto &b=p->bodies[i];if(b.kinematic)continue;auto &o=lab.editables()[i];
-        auto pos=glm::mix(b.previous.pos,b.current.pos,alpha);
-        auto rot=glm::slerp(b.previous.rot,b.current.rot,alpha);
+        auto pos=b.previous.pos==b.current.pos?b.current.pos:glm::mix(b.previous.pos,b.current.pos,alpha);
+        auto rot=b.previous.rot==b.current.rot?b.current.rot:glm::slerp(b.previous.rot,b.current.rot,alpha);
         if(pos!=o.position||rot!=o.rotation){o.position=pos;o.rotation=rot;o.moved=true;}
     }
 }
