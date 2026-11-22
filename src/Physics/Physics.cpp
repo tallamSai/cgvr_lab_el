@@ -14,6 +14,9 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
+#include "Core/Controls.hpp"
+#include <Jolt/Physics/Character/CharacterVirtual.h>
+#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <stdexcept>
 #include <vector>
 namespace rs {
@@ -40,10 +43,12 @@ struct Physics::Impl {
     TempAllocatorImpl temp{8*1024*1024};
     JobSystemThreadPool jobs{cMaxPhysicsJobs,cMaxPhysicsBarriers,2};
     PhysicsSystem world;
+    Ref<CharacterVirtual> player;
+    float grace=0;
     std::vector<Dynamic> bodies;
     std::vector<BodyID> statics;
     Impl(){world.Init(2048,0,4096,2048,layers,layers,layers);}
-    ~Impl(){glDeleteVertexArrays(1,&vao);glDeleteBuffers(1,&vbo);glDeleteProgram(shader);auto &bi=world.GetBodyInterface();
+    ~Impl(){player=nullptr;glDeleteVertexArrays(1,&vao);glDeleteBuffers(1,&vbo);glDeleteProgram(shader);auto &bi=world.GetBodyInterface();
         for(auto &b:bodies){bi.RemoveBody(b.id);bi.DestroyBody(b.id);}
         for(auto id:statics){bi.RemoveBody(id);bi.DestroyBody(id);}
     }
@@ -85,6 +90,35 @@ void Physics::load(const Scene &scene){
 void Physics::debugDraw(const glm::mat4 &vp)const{
     glUseProgram(p->shader);glProgramUniformMatrix4fv(p->shader,0,1,GL_FALSE,glm::value_ptr(vp));
     glBindVertexArray(p->vao);glDrawArrays(GL_LINES,0,p->lineCount);
+}
+void Physics::character(Camera &camera,const Controls &input,float dt,bool jump){
+    if(camera.flying){
+        p->player=nullptr;p->grace=0;camera.step(input,dt);return;
+    }
+    if(!p->player){
+        CharacterVirtualSettings cfg;cfg.mShape=new CapsuleShape(.55f,.35f);cfg.mShapeOffset=Vec3(0,.9f,0);
+        cfg.mMaxSlopeAngle=DegreesToRadians(45);cfg.mInnerBodyShape=cfg.mShape;cfg.mInnerBodyLayer=1;
+        cfg.mSupportingVolume=Plane(Vec3::sAxisY(),-.35f);
+        p->player=new CharacterVirtual(&cfg,jv(camera.current-glm::vec3(0,1.65f,0)),Quat::sIdentity(),&p->world);
+    }
+    camera.previous=camera.current;
+    float yaw=glm::radians(camera.yaw);
+    glm::vec3 f(std::cos(yaw),0,std::sin(yaw)),r(-f.z,0,f.x);
+    auto wish=f*float(int(input.held(Action::Forward))-int(input.held(Action::Back)))+
+              r*float(int(input.held(Action::Right))-int(input.held(Action::Left)));
+    if(glm::dot(wish,wish)>0)wish=glm::normalize(wish)*(input.held(Action::Fast)?6.f:2.4f);
+    auto &c=*p->player;c.UpdateGroundVelocity();auto velocity=gv(c.GetLinearVelocity());
+    bool grounded=c.GetGroundState()==CharacterBase::EGroundState::OnGround && velocity.y<=.1f;
+    p->grace=grounded?.10f:std::max(0.f,p->grace-dt);
+    glm::vec3 lateral(velocity.x,0,velocity.z),delta=wish-lateral;
+    lateral+=delta*std::min(1.f,(grounded?22.f:8.f)*dt/std::max(.0001f,glm::length(delta)));
+    lateral.y=grounded?c.GetGroundVelocity().GetY():velocity.y;
+    if(jump && p->grace>0){lateral.y=4.2f;p->grace=0;}
+    lateral.y-=9.81f*dt;c.SetLinearVelocity(jv(lateral));
+    CharacterVirtual::ExtendedUpdateSettings walk;walk.mWalkStairsStepUp=Vec3(0,.35f,0);
+    c.ExtendedUpdate(dt,p->world.GetGravity(),walk,p->world.GetDefaultBroadPhaseLayerFilter(1),
+        p->world.GetDefaultLayerFilter(1),{},{},p->temp);
+    camera.current=gv(c.GetPosition())+glm::vec3(0,1.65f,0);
 }
 void Physics::step(float dt){
     for(auto &b:p->bodies)b.previous=b.current;

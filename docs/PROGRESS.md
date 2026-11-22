@@ -94,3 +94,5 @@
 - Stage 2C.1 — Jolt 5.6.0 SHA-512 verified and built via FetchContent from the 19,390,751-byte history-free tag archive. Release world steps on the existing fixed clock and records consecutive body poses for interpolation.
 
 - Stage 2C.2 — JSON boxes and convex hulls supply floor, ceiling, walls, glass, props and two visible test supports. Debug overlay draws actual shape triangles.
+
+- Stage 2C.3 — G switches fly/walk. Walk uses CharacterVirtual at 120 Hz with 1.8 m capsule, 0.35 m stairs, 45 degree slope and 100 ms jump grace. Space jumps; R ascends in fly, reserving E for carry.

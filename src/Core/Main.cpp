@@ -310,7 +310,8 @@ int main(int argc, char **argv) {
             accumulator = std::min(accumulator + elapsed, 8 * tick);
             camera.look(input.mouseDelta());
             while (accumulator >= tick) {
-                camera.step(input, static_cast<float>(tick));
+                bool jump=input.pressed(rs::Action::Jump) && input.captured() && !benchmark;
+                if(ready)physics.character(camera,input,float(tick),jump);
                 if(ready)physics.step(float(tick));
                 accumulator -= tick;
             }
