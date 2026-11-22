@@ -81,7 +81,40 @@ bool GeometryLab::resizeSelected(float metres){
     o.moved=true;
     return true;
 }
-void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode) {
+bool GeometryLab::handleDrag(Controls &input,glm::vec3 eye,glm::vec3 dir,bool click,int height){
+    if(!input.leftButton()){dragSign=0;return false;}
+    auto &o=objects[selected];
+    auto &b=o.shape.collider();
+    if(!dragSign && click){
+        float nearest=1e20f;
+        for(int k=0;k<3;++k)for(int sign:{-1,1}){
+            auto face=.5f*(b.lo+b.hi);face[k]=sign>0?b.hi[k]:b.lo[k];
+            auto world=o.position+o.rotation*face;
+            float along=glm::dot(world-eye,dir);
+            if(along<=0 || along>=nearest)continue;
+            auto direction=glm::vec3(0);direction[k]=1;
+            auto unit=o.rotation*direction;
+            if(std::abs(glm::dot(unit,dir))>.999f)continue; // End-on axes have no projected length.
+            if(glm::length(world-eye-dir*along)>along*12.f*std::tan(glm::radians(31.f))/height)continue;
+            nearest=along;axis=k;dragSign=sign;dragOrigin=world;dragAxis=unit;dragSize=b.dimensions()[k];
+            dragAnchor=anchor==(sign>0?2:1)?(sign>0?1:2):anchor;
+        }
+    }
+    if(!dragSign)return false;
+    // Closest point of the viewing ray on the immutable world-space handle axis.
+    auto offset=eye-dragOrigin;
+    float dot=glm::dot(dir,dragAxis),den=1-dot*dot;
+    if(den<.002f)return true;
+    float distance=(glm::dot(offset,dragAxis)-dot*glm::dot(offset,dir))/den;
+    if(click)dragDistance=distance;
+    float metres=dragSize+(distance-dragDistance)*dragSign*(dragAnchor?1.f:2.f);
+    if(!input.alt())metres=dragSize+std::round((metres-dragSize)/step)*step;
+    int saved=anchor;anchor=dragAnchor;
+    resizeSelected(glm::clamp(metres,.1f,4.f));
+    anchor=saved;
+    return true;
+}
+void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode,int height) {
     const bool toggle = input.pressed(Action::Edit), cycle = input.pressed(Action::Morph),
                tool = input.pressed(Action::Brush);
     const bool reset = input.pressed(Action::Reset);
@@ -89,7 +122,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     const bool axes[] = {input.pressed(Action::AxisX), input.pressed(Action::AxisY),
                          input.pressed(Action::AxisZ)};
     if (!interactive || !input.captured()) {
-        selected = -1;
+        selected = -1;dragSign=0;
         return;
     }
     entry=input.typing?input.number:nullptr;
@@ -104,7 +137,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     if(input.typing)return;
     if (toggle) {
         if (editing()) {
-            selected = -1;
+            selected = -1;dragSign=0;
             return;
         }
         float best = 8.f;
@@ -129,6 +162,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
             axis = k;
     if(input.pressed(Action::Left))anchor=(anchor+1)%3;
     step=input.shift()?.001f:input.ctrl()?.100f:.010f;
+    if(!brush && handleDrag(input,eye,dir,dab,height))return;
     if (reset) {
         o.shape.reset();
         o.position = o.spec.position;

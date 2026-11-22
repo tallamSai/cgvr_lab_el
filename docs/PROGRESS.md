@@ -112,3 +112,4 @@
 - Precision 1. Local mesh bounds drive resize and the HUD shows the active millimetre step. Integration verification follows in step 14.
 - Precision 2. Enter accepts metres or cm, validates the range and rounds to the nearest millimetre. Escape cancels.
 - Precision 3. A cycles centre, min-face and max-face. A cyan cross projects the active anchor.
+- Precision 4. Face handles, signed gaps, tolerance colours and anchored world-distance dragging are connected to the edit HUD.

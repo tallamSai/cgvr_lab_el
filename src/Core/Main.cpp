@@ -320,7 +320,7 @@ int main(int argc, char **argv) {
                 telemetry.sample(elapsed);
             // Limit recovery after a breakpoint or window drag to eight physics steps.
             accumulator = std::min(accumulator + elapsed, 8 * tick);
-            camera.look(input.mouseDelta());
+            camera.look(input.mouseDelta()*(lab.dragging()?.4f:1.f));
             const bool onPath=pathBench && ready && rendered>=warmup;
             if(onPath && physBench && !dropStarted){physics.beginDropStudy(lab);dropStarted=true;}
             while (accumulator >= tick) {
@@ -359,7 +359,7 @@ int main(int argc, char **argv) {
             physics.interpolate(lab,float(accumulator/tick));
             bool dab=input.brushPressed(),carryKey=input.pressed(rs::Action::Carry);
             bool wasHeld=physics.holding();
-            lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode);
+            lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode,height);
             physics.carry(lab,telemetry.settings.mode,eye,aim,ready&&!benchmark&&input.captured(),carryKey,dab&&wasHeld);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;

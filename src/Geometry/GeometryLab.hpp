@@ -21,7 +21,7 @@ struct Socket {
 class GeometryLab {
   public:
     void load(Scene &scene);
-    void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode);
+    void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode,int height);
     size_t update(Preview &preview, float dt);
     void advance(float dt){for(auto &o:objects)o.shape.advance(dt);}
     std::vector<Editable>& editables(){return objects;}
@@ -30,6 +30,7 @@ class GeometryLab {
     const std::vector<Editable> &editables() const { return objects; }
     const std::vector<Socket> &socketEntities() const { return sockets; }
     int axisIndex() const {return axis;}
+    bool dragging() const {return dragSign!=0;}
     int anchorMode() const {return anchor;}
     glm::vec3 anchorPoint() const;
     bool editing() const { return selected >= 0; }
@@ -44,6 +45,10 @@ class GeometryLab {
     const char *entry=nullptr;
     bool invalidEntry=false;
     bool resizeSelected(float metres);
+    int dragSign=0, dragAnchor=0;
+    glm::vec3 dragOrigin{},dragAxis{};
+    float dragDistance=0,dragSize=0;
+    bool handleDrag(Controls &,glm::vec3 eye,glm::vec3 dir,bool click,int height);
     int anchor=0;
     float step=.01f, wheelRemainder=0;
     bool brush = false;

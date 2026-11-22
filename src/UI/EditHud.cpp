@@ -16,7 +16,7 @@ EditHud::EditHud(const std::filesystem::path &root) {
     program = loadProgram(root / "shaders/edit-hud.vert", root / "shaders/edit-hud.frag");
     glCreateVertexArrays(1, &vao);
     glCreateBuffers(1, &buffer);
-    glNamedBufferStorage(buffer, 256 * sizeof(glm::ivec4), nullptr, GL_DYNAMIC_STORAGE_BIT);
+    glNamedBufferStorage(buffer, 2048 * sizeof(glm::ivec4), nullptr, GL_DYNAMIC_STORAGE_BIT);
 }
 EditHud::~EditHud() {
     glDeleteBuffers(1, &buffer);
@@ -29,7 +29,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) con
     char label[220]{};
     lab.hud(label, sizeof(label));
     if (lab.editing() || w != lastWidth || h != lastHeight || std::strcmp(label, previous) != 0) {
-        glm::ivec4 glyph[256];
+        glm::ivec4 glyph[2048];
         int count = 0;
         glyph[count++] = {w / 2 - 5, h / 2, -1, 0};
         glyph[count++] = {w / 2, h / 2 - 5, -2, 0};
@@ -46,6 +46,24 @@ void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) con
                 unsigned packed=(unsigned(d.x)&65535u)|(unsigned(d.y)<<16);
                 glyph[count++]={int(a.x),int(a.y),-4-color,int(packed)};
             };
+            const auto &b=o.shape.collider();
+            const auto &socket=lab.socketEntities()[o.socket].spec;
+            auto dimensions=b.dimensions(),centre=.5f*(b.lo+b.hi);
+            for(int k=0;k<3;++k){
+                auto lo=centre,hi=centre;lo[k]=b.lo[k];hi[k]=b.hi[k];
+                auto a=project(lo),z=project(hi);
+                float gap=dimensions[k]-socket.dimensions[k];
+                int color=std::abs(gap)<=socket.tolerance[k]?0:std::abs(gap)<=.02001f?1:2;
+                line(a,z,color);
+                for(auto point:{a,z}){
+                    line(point-glm::vec2(4,4),point+glm::vec2(4,4),color);
+                    line(point-glm::vec2(4,-4),point+glm::vec2(4,-4),color);
+                }
+                char dimension[60];
+                std::snprintf(dimension,sizeof(dimension),"%c %.3f/%.3f (%+.0fmm)","XYZ"[k],dimensions[k],socket.dimensions[k],1000.f*gap);
+                int x=int(z.x)+6,y=int(z.y)+16*(k-1);
+                for(const char *c=dimension;*c;++c,x+=10)glyph[count++]={x,y,*c-32,color+1};
+            }
             auto anchor=project(lab.anchorPoint());
             line(anchor-glm::vec2(5,0),anchor+glm::vec2(5,0),3);
             line(anchor-glm::vec2(0,5),anchor+glm::vec2(0,5),3);
