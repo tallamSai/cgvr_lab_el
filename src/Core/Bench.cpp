@@ -80,6 +80,9 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
            <<" worst_gpu_ms="<<gpuTail.worstMs<<" worst_eye_m=("<<gpuTail.eye.x<<","<<gpuTail.eye.y<<","<<gpuTail.eye.z<<")";
         for(size_t i=0;i<gpu.size();++i) out<<" worst_"<<passes[i]<<"_gpu_ms="<<gpuTail.worstPasses[i];
     }
+    out << " morph=" << int(morphSequence) << " morph_cpu_ms=" << (1000*morphSeconds/n)
+        << " morph_active_ms=" << (morphFrames?1000*morphActiveSeconds/morphFrames:0.)
+        << " morph_max_ms=" << 1000*morphMaxSeconds << " upload_bytes=" << morphBytes;
     out << " shadow_gpu_ms=" << shadowMs << " vram_MB=";
     if (mb >= 0)
         out << mb;

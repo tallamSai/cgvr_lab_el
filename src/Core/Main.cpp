@@ -45,11 +45,14 @@ int main(int argc, char **argv) {
     bool sync = true, screenshot = false, borderless = false, profile = false;
     bool benchmark = false, pathBench = false;
     int preset = 2;
+    bool morphSequence=false;
+    double morphStart=-1;
     rs::ViewMode initialMode = rs::ViewMode::Normal;
     std::string levelName = "foundation.json";
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
+            if (a == "--morph") {morphSequence=true;continue;}
             if (a == "--bench") {
                 pathBench = true;
                 benchmark = true;
@@ -119,6 +122,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     if (benchmark) {
+        if (morphSequence && !pathBench) throw std::runtime_error("--morph requires --bench");
         if (pathBench) {
             SYSTEM_POWER_STATUS power{};
             if (!GetSystemPowerStatus(&power) || power.ACLineStatus != 1) {
@@ -186,6 +190,7 @@ int main(int argc, char **argv) {
             input.fullscreen();
         rs::Camera camera;
         rs::Bench bench(pathBench);
+        bench.morphSequence=morphSequence;
         rs::FramePacer pacer;
         rs::Telemetry telemetry(w);
         telemetry.settings.preset = preset;
@@ -312,7 +317,19 @@ int main(int argc, char **argv) {
             const double submitStart = onPath ? glfwGetTime() : 0;
             glm::vec3 aim(-view[0][2],-view[1][2],-view[2][2]);
             lab.controls(input,eye,aim,!benchmark && ready);
-            lab.update(preview,float(elapsed));
+            const bool measureMorph=onPath && morphSequence;
+            const double startEdit=measureMorph?glfwGetTime():0.;
+            if(measureMorph){
+                if(morphStart<0)morphStart=now;
+                lab.scripted(now-morphStart);
+            }
+            const size_t uploaded=lab.update(preview,float(elapsed));
+            if(measureMorph){
+                double cost=glfwGetTime()-startEdit;
+                bench.morphSeconds+=cost;bench.morphBytes+=uploaded;
+                bench.morphMaxSeconds=std::max(bench.morphMaxSeconds,cost);
+                if(uploaded){bench.morphActiveSeconds+=cost;++bench.morphFrames;}
+            }
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             const double overlayStart = profile ? glfwGetTime() : 0;
             statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);

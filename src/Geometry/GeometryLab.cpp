@@ -60,15 +60,37 @@ void GeometryLab::controls(Controls &input,glm::vec3 eye,glm::vec3 dir,bool inte
         if(dab)o.shape.brushRay(eye-o.spec.position,dir,sigma,.045f);
     } else if(wheel!=0)o.shape.stretch(axis,.05f*wheel);
 }
-void GeometryLab::update(Preview &preview,float dt){
+void GeometryLab::scripted(double seconds){
+    if(objects.empty()) throw std::runtime_error("--morph requires an editable object");
+    auto &o=objects.front();
+    int loop=int(seconds/6.);
+    float t=float(seconds-loop*6.);
+    if(loop!=scriptCycle){o.shape.reset();scriptCycle=loop;lastDab=-1;}
+    if(t<2.f){
+        float desired=o.spec.size.x+.45f*(1.f-std::cos(3.14159265f*t*.5f));
+        o.shape.stretch(0,desired-o.shape.collider().dimensions().x);
+    } else if(t<3.2f){
+        if(o.shape.targetShape()!=Shape::Sphere)o.shape.setShape(Shape::Sphere);
+    } else if(t<4.5f){
+        int dab=int((t-3.2f)*6);
+        if(dab!=lastDab){
+            float x=.22f*std::sin(dab*.8f);
+            o.shape.brushRay({x,0,2},{0,0,-1},.16f,.035f);lastDab=dab;
+        }
+    } else if(o.shape.targetShape()!=Shape::Cylinder)o.shape.setShape(Shape::Cylinder);
+}
+size_t GeometryLab::update(Preview &preview,float dt){
+    size_t bytes=0;
     for(auto &o:objects){
         o.shape.advance(dt);
         if(o.moved){
             preview.setNodeLocal(o.node,glm::translate(glm::mat4(1),o.spec.position));o.moved=false;checkMatches=true;
         }
-        if(preview.uploadDeformation(o.mesh,o.shape))checkMatches=true;
+        const auto uploaded=preview.uploadDeformation(o.mesh,o.shape);
+        bytes+=uploaded;
+        if(uploaded)checkMatches=true;
     }
-    if(!checkMatches)return;
+    if(!checkMatches)return bytes;
     for(auto &s:sockets){
         s.matched=false;
         for(auto &o:objects){
@@ -84,6 +106,7 @@ void GeometryLab::update(Preview &preview,float dt){
         preview.socketState(s.mesh,s.spec.position,s.matched);
     }
     checkMatches=false;
+    return bytes;
 }
 void GeometryLab::hud(char *text,size_t length) const{
     if(!editing()){text[0]=0;return;}

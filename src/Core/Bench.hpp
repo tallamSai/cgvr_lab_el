@@ -27,6 +27,9 @@ class Bench {
     }
     glm::mat4 view(double now, glm::vec3 &eye);
     std::array<double, 3> sections{};
+    double morphSeconds=0, morphActiveSeconds=0, morphMaxSeconds=0;
+    size_t morphBytes=0, morphFrames=0;
+    bool morphSequence=false;
     double submitSeconds = 0, swapSeconds = 0;
     bool complete(double now);
     void write(const std::filesystem::path &, int preset, const std::array<double, 13> &gpu,
