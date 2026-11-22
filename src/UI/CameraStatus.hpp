@@ -11,6 +11,6 @@ class CameraStatus {
     void draw(int width, int height, bool captured, bool flying, ViewMode mode) const;
 
   private:
-    unsigned program{}, texture{}, thermalScale{}, vao{};
+    unsigned program{}, texture{}, thermalScale{}, depthScale{}, vao{};
 };
 } // namespace rs

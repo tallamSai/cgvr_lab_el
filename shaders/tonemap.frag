@@ -13,7 +13,20 @@ layout(location = 4) uniform int autoEV;
 layout(location = 5) uniform vec4 lens;
 layout(location = 6) uniform uint frame;
 layout(binding = 12) uniform sampler3D gradeLut;
+layout(binding=1) uniform sampler2D resolvedDepth;
+layout(location=7) uniform vec2 depthProjection;
+layout(location=8) uniform int viewMode;
+vec3 depthDisplay(){
+    // Invert the actual finite reverse-Z projection to obtain axial distance in metres.
+    float z=depthProjection.x/(texture(resolvedDepth,uv).r+depthProjection.y);
+    vec3 ramp=mix(vec3(.72,.95,.94),vec3(.008,.025,.075),clamp(z/20.,0.,1.));
+    float width=max(.015,fwidth(z));
+    float nearestBand=abs(fract(z+.5)-.5);
+    float band=(1.-smoothstep(width*.45,width*1.4,nearestBand))*(1.-smoothstep(.12,.55,width));
+    return ramp*(1.-.48*band);
+}
 void main() {
+    if(viewMode==4){ color=vec4(depthDisplay(),1); return; }
     vec2 radial = 2. * uv - 1., shift = radial * dot(radial, radial) * lens.z / vec2(textureSize(hdr, 0));
     vec3 x = texture(hdr, uv).rgb;
     if (lens.z > 0.) {

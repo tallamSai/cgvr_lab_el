@@ -56,3 +56,5 @@
 - Stage 2A.3: thermal surfaces sample world-space temperature variation, feed HDR hot spots into the existing bloom, and display a 10–90 °C legend in Release and Debug.
 
 - Stage 2A.4: X-ray uses multisample 32F depth/stencil, transmissive Fresnel covers and stencil-limited additive highlights on the nearest hidden surface. Ordinary opaque geometry retains its depth.
+
+- Stage 2A.5: the single visible geometry pass includes depth-only entities. Final shading reads resolved depth, reconstructs metres and marks 1 m contours with a 0–20+ m legend.

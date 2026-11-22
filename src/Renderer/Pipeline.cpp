@@ -251,7 +251,9 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     if (loaded && ui.preview) {
         if (s.mode == ViewMode::Normal) materials(preview, s, eye, w, count, s.probe && s.ibl);
         const glm::vec4 eyeTime(eye, float(glfwGetTime()));
+        if (s.mode == ViewMode::Depth) glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
         preview.draw(p * v, ui.channel, ui, s.mode, eyeTime);
+        if (s.mode == ViewMode::Depth) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         if (s.mode == ViewMode::Xray) {
             // Stencil records only cover samples in front of the ordinary opaque world.
             // Keep opaque depth intact so a wall between the eye and the key still occludes it.
@@ -304,6 +306,9 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindTextureUnit(0, image);
     glBindSampler(0, 0);
     glUseProgram(tone);
+    glBindTextureUnit(1, targets.depth());
+    glProgramUniform2f(tone, 7, p[3][2], p[2][2]);
+    glProgramUniform1i(tone, 8, static_cast<int>(s.mode));
     glBindSampler(6, 0);
     float strength = (s.mode == ViewMode::Normal && !ui.channel && !s.shadowView) ? (.55f + .15f * s.preset) : 0.f;
     glBindTextureUnit(12, lut);

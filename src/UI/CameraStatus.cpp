@@ -20,12 +20,14 @@ CameraStatus::CameraStatus(const std::filesystem::path &root) {
     };
     upload(root/"assets/ui/camera-status.png", texture);
     upload(root/"assets/ui/thermal-scale.png", thermalScale);
+    upload(root/"assets/ui/depth-scale.png", depthScale);
     program = loadProgram(root / "shaders/camera-status.vert", root / "shaders/camera-status.frag");
     glCreateVertexArrays(1, &vao);
 }
 CameraStatus::~CameraStatus() {
     glDeleteTextures(1, &texture);
     glDeleteTextures(1, &thermalScale);
+    glDeleteTextures(1, &depthScale);
     glDeleteVertexArrays(1, &vao);
     glDeleteProgram(program);
 }
@@ -41,9 +43,9 @@ void CameraStatus::draw(int width, int height, bool captured, bool flying, ViewM
     glBindTextureUnit(0, texture);
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-    if (mode == ViewMode::Thermal) {
+    if (mode == ViewMode::Thermal || mode == ViewMode::Depth) {
         glProgramUniform1i(program, 1, 4);
-        glBindTextureUnit(0, thermalScale);
+        glBindTextureUnit(0, mode == ViewMode::Thermal ? thermalScale : depthScale);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
     glBindVertexArray(0);
