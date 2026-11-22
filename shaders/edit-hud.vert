@@ -5,7 +5,7 @@ flat out int ink; out vec2 uv; flat out int id;
 void main(){
     ivec4 g=glyph[gl_InstanceID]; id=g.z; ink=g.w;
     vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1);
-    vec2 size=id==-1?vec2(11,1):id==-2?vec2(1,11):id==-3?vec2(526,110):vec2(10,16);
+    vec2 size=id==-1?vec2(11,1):id==-2?vec2(1,11):id==-3?vec2(526,float(g.w)):vec2(10,16);
     vec2 p=(vec2(g.xy)+corner*size)/viewport;
     if(id<=-4){
         ivec2 delta=ivec2(g.w<<16>>16,g.w>>16);

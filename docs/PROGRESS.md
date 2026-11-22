@@ -120,3 +120,4 @@
 - Precision 9. N outside the brush toggles 5 mm snap assist. Numeric entry and Alt-drag bypass assist. Socket tolerance defaults to 2 mm.
 - Precision 10. L toggles edge rulers on the selected object.
 - Precision 11. Analytic primitives use sharp box/cylinder boundaries. Dense convex hulls split through their interior at the Jolt point limit.
+- Precision 12. The native HUD shows signed axis gaps, fit, brush settings, anchors, scaling and snap. H expands the key list.

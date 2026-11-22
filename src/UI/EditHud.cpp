@@ -3,6 +3,7 @@
 #include "Geometry/GeometryLab.hpp"
 #include "Renderer/Program.hpp"
 #include <cstring>
+#include <algorithm>
 #include <glad/gl.h>
 namespace rs {
 EditHud::EditHud(const std::filesystem::path &root) {
@@ -93,7 +94,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) con
             line(anchor-glm::vec2(5,0),anchor+glm::vec2(5,0),3);
             line(anchor-glm::vec2(0,5),anchor+glm::vec2(0,5),3);
             const int left = std::max(8, w - 542);
-            glyph[count++] = {left, 16, -3, 0};
+            glyph[count++] = {left, 16, -3, 16+18*(1+int(std::count(label,label+std::strlen(label),'\n')))};
             int x = left + 10, y = 23;
             for (char c : label) {
                 if (!c)

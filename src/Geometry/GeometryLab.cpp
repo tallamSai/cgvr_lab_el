@@ -3,6 +3,7 @@
 #include "Renderer/Preview.hpp"
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <charconv>
 #include <string_view>
 #include <glm/gtc/matrix_transform.hpp>
@@ -144,6 +145,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     const float wheel = input.takeWheel();
     const bool axes[] = {input.pressed(Action::AxisX), input.pressed(Action::AxisY),
                          input.pressed(Action::AxisZ)};
+    bool toggleHelp=input.pressed(Action::EditHelp);
     bool toggleRuler=input.pressed(Action::Ruler);
     bool option=input.pressed(Action::ToolOption),flipMirror=input.pressed(Action::Mirror);
     bool toggleUniform=input.pressed(Action::Uniform);
@@ -198,6 +200,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
+    if(toggleHelp)help=!help;
     if(toggleRuler)ruler=!ruler;
     if(option && !brush)snap=!snap;
     if(toggleUniform){uniform=!uniform;if(uniform)preserveVolume=false;}
@@ -337,5 +340,25 @@ void GeometryLab::hud(char *text, size_t length) const {
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
                   shapeNames[int(s.shape)], required.x, required.y, required.z,
                   s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f,snap?"on":"off",anchor==0?"centre":anchor==1?"min":"max",uniform?"on":"off",preserveVolume?"on":"off",o.shape.blend()<=1?"Cube":"Sphere",o.shape.blend()<=1?"Sphere":"Cylinder",100*(o.shape.blend()<=1?o.shape.blend():o.shape.blend()-1));
+    const char *brushNames[]={"push","pull","smooth","flatten"};
+    auto used=std::strlen(text);
+    auto gap=(d-required)*1000.f;
+    bool fits=glm::all(glm::lessThanEqual(glm::abs(d-required),s.spec.tolerance+glm::vec3(.000001f)));
+    std::snprintf(text+used,length-used,"\nGap mm %+.0f / %+.0f / %+.0f  %s\n%s  R %.0f cm  Strength %.0f mm  Limit %.0f cm\nMirror %s   Ruler %s   H help",gap.x,gap.y,gap.z,fits?"SIZE MATCHED":"",brushNames[int(brushMode)],100*sigma,1000*strength,100*maxDisplacement,mirror?"on":"off",ruler?"on":"off");
+    if(help){
+        used=std::strlen(text);
+        std::snprintf(text+used,length-used,
+            "\nF enter/leave    Tab capture/free   X/Y/Z axis"
+            "\nWheel 1 cm   Shift 1 mm   Ctrl 10 cm"
+            "\nEnter type/confirm size (m or cm)   Esc cancel"
+            "\nA anchor   Drag face   Alt unsnapped"
+            "\nU uniform   V preserve volume   T+wheel move"
+            "\nM cycle   M+wheel blend   Shift for 1%%"
+            "\nB brush   LMB stroke   N brush mode / snap"
+            "\nBrush wheel radius   Ctrl strength   Shift limit"
+            "\nJ mirror   L ruler   Ctrl+Z/Y undo/redo"
+            "\nBackspace reset   Shift+Backspace reset axis"
+            "\n1 wire   2 thermal   3 X-ray   4 depth   Q normal");
+    }
 }
 } // namespace rs
