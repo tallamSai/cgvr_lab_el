@@ -7,6 +7,7 @@
 #include <timeapi.h>
 #include <stdexcept>
 #include <vector>
+#include <cstring>
 #include <algorithm>
 #include <cmath>
 namespace rs {
@@ -39,6 +40,19 @@ bool ownsRawMouse(GLFWwindow *window) {
 Controls::Controls(GLFWwindow *w) : window(w) {
     glfwSetWindowUserPointer(w, this);
     glfwSetKeyCallback(w, [](GLFWwindow *w, int key, int, int state, int) {
+        auto &c=controls(w);
+        if(c.locked && c.editContext && (key==GLFW_KEY_ENTER || key==GLFW_KEY_KP_ENTER)){
+            if(state==GLFW_PRESS){
+                if(c.typing){c.confirmSize=true;c.typing=false;}
+                else {c.number[0]=0;c.typing=true;}
+            }
+            return;
+        }
+        if(c.typing){
+            if(key==GLFW_KEY_ESCAPE && state==GLFW_PRESS)c.typing=false;
+            if(key==GLFW_KEY_BACKSPACE && state!=GLFW_RELEASE && c.number[0])c.number[std::strlen(c.number)-1]=0;
+            return;
+        }
         const auto it = std::find(keys.begin(), keys.end(), key);
         if (it == keys.end() || state == GLFW_REPEAT)
             return;
@@ -51,6 +65,12 @@ Controls::Controls(GLFWwindow *w) : window(w) {
                 std::fill(input.edge.begin()+int(Action::Normal), input.edge.begin()+int(Action::Depth)+1, false);
             input.edge[index] = true;
         }
+    });
+    glfwSetCharCallback(w,[](GLFWwindow *w,unsigned cp){
+        auto &c=controls(w);
+        if(!c.typing || cp<32 || cp>126)return;
+        auto n=std::strlen(c.number);
+        if(n+1<sizeof(c.number)){c.number[n]=char(cp);c.number[n+1]=0;}
     });
     glfwSetScrollCallback(w, [](GLFWwindow *w,double,double y){
         auto &c=controls(w); if(c.locked)c.wheel+=float(y);
@@ -76,6 +96,7 @@ Controls::Controls(GLFWwindow *w) : window(w) {
     capture(false);
 }
 void Controls::capture(bool enable) {
+    typing=confirmSize=false;
     locked = false;
     raw = false;
     delta = {};
@@ -103,7 +124,7 @@ bool Controls::ctrl() const {return glfwGetKey(window,GLFW_KEY_LEFT_CONTROL)||gl
 bool Controls::alt() const {return glfwGetKey(window,GLFW_KEY_LEFT_ALT)||glfwGetKey(window,GLFW_KEY_RIGHT_ALT);}
 bool Controls::leftButton() const {return locked && glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS;}
 bool Controls::held(Action a) const {
-    return locked && glfwGetKey(window, keys[static_cast<size_t>(a)]) == GLFW_PRESS;
+    return locked && !typing && glfwGetKey(window, keys[static_cast<size_t>(a)]) == GLFW_PRESS;
 }
 bool Controls::pressed(Action a) {
     auto &value = edge[static_cast<size_t>(a)];

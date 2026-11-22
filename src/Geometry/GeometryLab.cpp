@@ -3,6 +3,8 @@
 #include "Renderer/Preview.hpp"
 #include <algorithm>
 #include <cstdio>
+#include <charconv>
+#include <string_view>
 #include <glm/gtc/matrix_transform.hpp>
 #include <stdexcept>
 namespace rs {
@@ -53,6 +55,15 @@ void GeometryLab::load(Scene &scene) {
         objects.push_back(std::move(object));
     }
 }
+bool parseDimension(std::string_view text,float &out){
+    double scale=1000.,value=0.;
+    if(text.size()>=2 && text.substr(text.size()-2)=="cm"){text.remove_suffix(2);scale=10.;}
+    auto end=text.data()+text.size();
+    auto parsed=std::from_chars(text.data(),end,value);
+    if(parsed.ec!=std::errc{} || parsed.ptr!=end || !std::isfinite(value) || value*scale<100. || value*scale>4000.)return false;
+    out=float(std::round(value*scale)/1000.);
+    return true;
+}
 bool GeometryLab::resizeSelected(float metres){
     auto &o=objects[selected];
     auto d=o.shape.collider().dimensions();
@@ -70,6 +81,16 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         selected = -1;
         return;
     }
+    entry=input.typing?input.number:nullptr;
+    if(editing() && input.confirmSize){
+        input.confirmSize=false;
+        float metres;
+        invalidEntry=!parseDimension(input.number,metres);
+        if(invalidEntry){input.typing=true;entry=input.number;}
+        else resizeSelected(metres);
+        return;
+    }
+    if(input.typing)return;
     if (toggle) {
         if (editing()) {
             selected = -1;
@@ -193,6 +214,7 @@ void GeometryLab::hud(char *text, size_t length) const {
         text[0] = 0;
         return;
     }
+    if(entry){std::snprintf(text,length,"Local %c size (m or cm): %s_\n%sEnter confirms / Esc cancels","XYZ"[axis],entry,invalidEntry?"Use 0.100 to 4.000 m. ":"");return;}
     auto &o = objects[selected];
     auto d = o.shape.collider().dimensions();
     const auto &s = sockets[o.socket];

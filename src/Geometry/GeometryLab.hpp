@@ -38,6 +38,8 @@ class GeometryLab {
     bool checkMatches = true;
     int scriptCycle = -1, lastDab = -1;
     int selected = -1, axis = 0;
+    const char *entry=nullptr;
+    bool invalidEntry=false;
     bool resizeSelected(float metres);
     float step=.01f, wheelRemainder=0;
     bool brush = false;
