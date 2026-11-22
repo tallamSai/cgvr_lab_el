@@ -64,6 +64,20 @@ void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) con
                 int x=int(z.x)+6,y=int(z.y)+16*(k-1);
                 for(const char *c=dimension;*c;++c,x+=10)glyph[count++]={x,y,*c-32,color+1};
             }
+            if(lab.rulerEnabled()){
+                for(int k=0;k<3;++k)for(int side=0;side<4;++side){
+                    int j=(k+1)%3,l=(k+2)%3;
+                    auto start=b.lo;
+                    if(side&1)start[j]=b.hi[j];
+                    if(side&2)start[l]=b.hi[l];
+                    auto end=start;end[k]=b.hi[k];line(project(start),project(end),3);
+                    for(int tick=1;tick*.10f<=dimensions[k]+.00001f;++tick){
+                        auto at=start;at[k]+=.10f*tick;
+                        auto tip=at;tip[j]+=(side&1?-1.f:1.f)*.018f;
+                        line(project(at),project(tip),3);
+                    }
+                }
+            }
             if(lab.brushHit()){
                 const auto &hit=lab.surfaceHit();
                 auto u=glm::normalize(glm::cross(hit.normal,std::abs(hit.normal.y)<.9f?glm::vec3(0,1,0):glm::vec3(1,0,0)));

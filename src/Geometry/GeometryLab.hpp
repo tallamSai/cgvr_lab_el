@@ -32,6 +32,7 @@ class GeometryLab {
     const std::vector<Editable> &editables() const { return objects; }
     const std::vector<Socket> &socketEntities() const { return sockets; }
     int axisIndex() const {return axis;}
+    bool rulerEnabled()const{return ruler;}
     bool brushHit() const {return brush && hasHit;}
     const SurfaceHit &surfaceHit()const{return hit;}
     float brushRadius()const{return sigma;}
@@ -53,7 +54,7 @@ class GeometryLab {
     const char *entry=nullptr;
     bool invalidEntry=false;
     bool resizeSelected(float metres,bool assist=true);
-    bool snap=true;
+    bool snap=true,ruler=false;
     int dragSign=0, dragAnchor=0;
     glm::vec3 dragOrigin{},dragAxis{};
     float dragDistance=0,dragSize=0;

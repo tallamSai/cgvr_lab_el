@@ -144,6 +144,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     const float wheel = input.takeWheel();
     const bool axes[] = {input.pressed(Action::AxisX), input.pressed(Action::AxisY),
                          input.pressed(Action::AxisZ)};
+    bool toggleRuler=input.pressed(Action::Ruler);
     bool option=input.pressed(Action::ToolOption),flipMirror=input.pressed(Action::Mirror);
     bool toggleUniform=input.pressed(Action::Uniform);
     if (!interactive || !input.captured()) {
@@ -197,6 +198,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
+    if(toggleRuler)ruler=!ruler;
     if(option && !brush)snap=!snap;
     if(toggleUniform){uniform=!uniform;if(uniform)preserveVolume=false;}
     if(input.pressed(Action::Vsync)){preserveVolume=!preserveVolume;if(preserveVolume)uniform=false;}
