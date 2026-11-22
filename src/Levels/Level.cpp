@@ -152,6 +152,12 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         if(glm::any(glm::lessThan(tolerance,glm::vec3(0))))throw std::runtime_error("Negative socket tolerance");
         scene.sockets.push_back({item.at("name"),item.at("shape"),v(item.at("position")),v(item.at("dimensions")),tolerance});
     }
+    for(const auto &item:j.value("colliders",nlohmann::json::array())){
+        StaticCollider c;c.name=item.at("name");c.center=v(item.at("center"));
+        if(item.contains("points")){for(const auto &pt:item.at("points"))c.hull.push_back(v(pt));}
+        else c.size=v(item.at("size"));
+        scene.colliders.push_back(std::move(c));
+    }
     return scene;
 }
 } // namespace rs

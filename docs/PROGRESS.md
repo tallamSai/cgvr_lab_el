@@ -92,3 +92,5 @@
 - Stage 2C.0 — Static spot/cube depth caches, bounds-filtered dynamic redraw, orphaned editable VBOs, 8-cell grids, clipped wire coverage, low-jitter shafts, optional NVML readings, adaptive resolution/effect tiers and High 90 FPS cap. Release linked. Clock and latency acceptance awaits AC.
 
 - Stage 2C.1 — Jolt 5.6.0 SHA-512 verified and built via FetchContent from the 19,390,751-byte history-free tag archive. Release world steps on the existing fixed clock and records consecutive body poses for interpolation.
+
+- Stage 2C.2 — JSON boxes and convex hulls supply floor, ceiling, walls, glass, props and two visible test supports. Debug overlay draws actual shape triangles.

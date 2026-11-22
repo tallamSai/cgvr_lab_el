@@ -15,7 +15,8 @@
     {
       "name": "Prop_Crate3",
       "file": "kit/glTF/Props/Prop_Crate3.gltf",
-      "position": [1.65, 0.5, -0.2]
+      "position": [1.65, 0.5, -0.2],
+      "instances":[{"position":[-3.25,0.3,2.7],"scale":[0.6,0.6,0.6]},{"position":[-1.55,0.3,2.7],"scale":[0.6,0.6,0.6]}]
     },
     {
       "name": "Prop_ItemHolder",
@@ -171,6 +172,24 @@
     {"type": "directional", "position": [0, 0, 0], "color": [0.6, 0.68, 0.8], "intensity": 0.08, "range": 1, "direction": [0.3, -1, -0.4]}
   ],
   "glass": {"center":[1.25,1.10,1.05],"yaw":-8,"width":1.65,"height":2.2,"thickness":0.06,"roughness":0.16},
+  "colliders": [
+    {"name": "floor", "center": [0, -0.14, 2], "size": [16, 0.28, 16]},
+    {"name": "ceiling", "center": [0, 3.16, 2], "size": [16, 0.28, 16]},
+    {"name": "west wall", "center": [-8, 1.5, 2], "size": [0.4, 3, 16]},
+    {"name": "east wall", "center": [8, 1.5, 2], "size": [0.4, 3, 16]},
+    {"name": "north wall", "center": [0, 1.5, -5.9], "size": [16, 3, 0.5]},
+    {"name": "south wall", "center": [0, 1.5, 9.9], "size": [16, 3, 0.5]},
+    {"name": "chest", "center": [-1.7, 0.43, 0.1], "size": [1.6, 0.86, 0.9]},
+    {"name": "crate", "center": [1.65, 0.5, -0.2], "size": [1, 1, 1]},
+    {"name": "cabinet", "center": [-5, 0.5, 3], "size": [1.1, 1, 0.55]},
+    {"name": "locker", "center": [-5, 1, 5], "size": [0.75, 2, 0.6]},
+    {"name": "generator", "center": [5, 0.6, 4], "size": [1.6, 1.2, 0.9]},
+    {"name": "portal frame", "center": [5, 1.5, 7], "size": [2.8, 3, 0.35]},
+    {"name": "west test support", "center": [-3.25, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
+    {"name": "east test support", "center": [-1.55, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
+    {"name": "glass", "center": [1.25, 1.1, 1.05], "points": [[-0.8128, -1.1, -0.1445], [-0.8211, -1.1, -0.0851], [-0.8128, 1.1, -0.1445], [-0.8211, 1.1, -0.0851], [0.8211, -1.1, 0.0851], [0.8128, -1.1, 0.1445], [0.8211, 1.1, 0.0851], [0.8128, 1.1, 0.1445]]},
+    {"name": "console", "center": [0, 0, 0], "points": [[-0.39, 0, -0.4], [-0.39, 0, 0.4], [0.39, 0, -0.4], [0.39, 0, 0.4], [-0.58, 1.45, -0.45], [-0.58, 1.45, 0.45], [0.58, 1.45, -0.45], [0.58, 1.45, 0.45]]}
+  ],
   "manipulables": [
     {"name":"TEST shrink cube","position":[0,1.45,2.15],"dimensions":[0.7,0.7,0.7],"socket":"TEST shrink socket"},
     {"name":"TEST stretch bar","position":[-2.4,1.20,2.70],"dimensions":[0.6,0.6,0.6],"socket":"TEST bar socket"},

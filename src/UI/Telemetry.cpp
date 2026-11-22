@@ -148,6 +148,7 @@ void Telemetry::overlay(bool interactive) {
         ImGui::SliderInt("Frame cap", &cap, 0, 240, "%d FPS");
         if (ImGui::CollapsingHeader("Renderer")) {
             ImGui::Combo("Preset", &settings.preset, "Low\0Medium\0High\0Ultra\0");
+            ImGui::Checkbox("Static collider outlines",&settings.colliders);
             ImGui::Checkbox("Adaptive quality",&settings.governor);
             ImGui::SliderFloat("GPU budget (ms)",&settings.budgetMs,6.94f,16.67f);
             ImGui::Text("Tier %d  Render scale %.0f%%",settings.tier,100.f*settings.renderScale);

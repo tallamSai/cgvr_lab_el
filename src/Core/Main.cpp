@@ -288,6 +288,7 @@ int main(int argc, char **argv) {
             if (!ready && loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                 auto scene = loading.get();
                 camera.previous = camera.current = scene.camera;
+                physics.load(scene);
                 lab.load(scene);
                 size_t cooked = 0;
                 for (const auto &im : scene.images)
@@ -346,6 +347,7 @@ int main(int argc, char **argv) {
             }
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             const double overlayStart = profile ? glfwGetTime() : 0;
+            if(ready && telemetry.settings.colliders)physics.debugDraw(glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view);
             statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
             if(input.captured() && !benchmark)editHud.draw(width,height,lab);
             pipeline.finishDisplay(telemetry);

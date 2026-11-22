@@ -7,6 +7,13 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <glm/gtc/quaternion.hpp>
+#include "Scene/Scene.hpp"
+#include "Renderer/Program.hpp"
+#include "Levels/Level.hpp"
+#include <glad/gl.h>
+#include <glm/gtc/type_ptr.hpp>
+#include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <stdexcept>
 #include <vector>
 namespace rs {
@@ -28,6 +35,7 @@ struct Pose {glm::vec3 pos{};glm::quat rot{1,0,0,0};};
 struct Dynamic {BodyID id;Pose previous,current;};
 }
 struct Physics::Impl {
+    GLuint vao{},vbo{},shader{};int lineCount=0;
     Layers layers;
     TempAllocatorImpl temp{8*1024*1024};
     JobSystemThreadPool jobs{cMaxPhysicsJobs,cMaxPhysicsBarriers,2};
@@ -35,13 +43,49 @@ struct Physics::Impl {
     std::vector<Dynamic> bodies;
     std::vector<BodyID> statics;
     Impl(){world.Init(2048,0,4096,2048,layers,layers,layers);}
-    ~Impl(){auto &bi=world.GetBodyInterface();
+    ~Impl(){glDeleteVertexArrays(1,&vao);glDeleteBuffers(1,&vbo);glDeleteProgram(shader);auto &bi=world.GetBodyInterface();
         for(auto &b:bodies){bi.RemoveBody(b.id);bi.DestroyBody(b.id);}
         for(auto id:statics){bi.RemoveBody(id);bi.DestroyBody(id);}
     }
 };
 Physics::Physics(){RegisterDefaultAllocator();Factory::sInstance=new Factory;RegisterTypes();p=std::make_unique<Impl>();}
 Physics::~Physics(){p.reset();UnregisterTypes();delete Factory::sInstance;Factory::sInstance=nullptr;}
+void Physics::load(const Scene &scene){
+    std::vector<glm::vec3> lines;
+    auto &bi=p->world.GetBodyInterface();
+    for(auto &c:scene.colliders){
+        RefConst<JPH::Shape> shape;
+        if(c.hull.empty())shape=new BoxShape(jv(c.size*.5f),.01f);
+        else{
+            Array<Vec3> points;for(auto pt:c.hull)points.push_back(jv(pt));
+            auto built=ConvexHullShapeSettings(points,.01f).Create();
+            if(built.HasError())throw std::runtime_error("Invalid collider "+c.name);
+            shape=built.Get();
+        }
+        BodyCreationSettings settings(shape,jv(c.center),Quat::sIdentity(),EMotionType::Static,0);
+        settings.mFriction=.75f;
+        auto id=bi.CreateAndAddBody(settings,EActivation::DontActivate);
+        if(id.IsInvalid())throw std::runtime_error("Cannot create "+c.name);
+        p->statics.push_back(id);
+        JPH::Shape::GetTrianglesContext context;
+        shape->GetTrianglesStart(context,AABox::sBiggest(),jv(c.center)+shape->GetCenterOfMass(),Quat::sIdentity(),Vec3::sReplicate(1));
+        Float3 vertices[96];int n;
+        while((n=shape->GetTrianglesNext(context,32,vertices)))for(int k=0;k<n;++k)
+            for(int j:{0,1,1,2,2,0}){auto pt=vertices[3*k+j];lines.emplace_back(pt.x,pt.y,pt.z);}
+    }
+    p->world.OptimizeBroadPhase();
+    auto dir=resourceRoot()/"shaders";
+    p->shader=loadProgram(dir/"collider.vert",dir/"collider.frag");
+    glCreateVertexArrays(1,&p->vao);glCreateBuffers(1,&p->vbo);
+    if(!lines.empty())glNamedBufferStorage(p->vbo,lines.size()*sizeof(glm::vec3),lines.data(),0);
+    glVertexArrayVertexBuffer(p->vao,0,p->vbo,0,sizeof(glm::vec3));glEnableVertexArrayAttrib(p->vao,0);
+    glVertexArrayAttribFormat(p->vao,0,3,GL_FLOAT,GL_FALSE,0);glVertexArrayAttribBinding(p->vao,0,0);
+    p->lineCount=int(lines.size());
+}
+void Physics::debugDraw(const glm::mat4 &vp)const{
+    glUseProgram(p->shader);glProgramUniformMatrix4fv(p->shader,0,1,GL_FALSE,glm::value_ptr(vp));
+    glBindVertexArray(p->vao);glDrawArrays(GL_LINES,0,p->lineCount);
+}
 void Physics::step(float dt){
     for(auto &b:p->bodies)b.previous=b.current;
     if(p->world.Update(dt,1,&p->temp,&p->jobs)!=EPhysicsUpdateError::None)throw std::runtime_error("Jolt update capacity exceeded");
