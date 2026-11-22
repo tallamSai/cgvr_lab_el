@@ -7,3 +7,5 @@ CMakeUserPresets.json
 imgui.ini
 *.user
 __pycache__/
+
+/screenshots/

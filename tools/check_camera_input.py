@@ -235,7 +235,7 @@ with log.open("w") as sink:
             assert not snapshot("explicit release")["captured"]
             activate_debug_slider()
         else:
-            for letter in "WSADEQ":
+            for letter in (*"WSADE", "Left Ctrl"):
                 yaw = math.radians(previous["yaw"])
                 axis = {
                     "W": (math.cos(yaw), 0, math.sin(yaw)),
@@ -243,9 +243,9 @@ with log.open("w") as sink:
                     "A": (math.sin(yaw), 0, -math.cos(yaw)),
                     "D": (-math.sin(yaw), 0, math.cos(yaw)),
                     "E": (0, 1, 0),
-                    "Q": (0, -1, 0),
+                    "Left Ctrl": (0, -1, 0),
                 }[letter]
-                tap(ord(letter), 0.40)
+                tap(0xA2 if letter == "Left Ctrl" else ord(letter), 0.40)
                 current = snapshot(letter)
                 projected = sum(
                     (b - a) * direction

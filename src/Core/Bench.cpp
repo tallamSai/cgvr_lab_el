@@ -51,7 +51,7 @@ static double dedicatedMB() {
     return mb;
 }
 void Bench::write(const std::filesystem::path &root, int preset, const std::array<double, 13> &gpu,
-                  double shadowMs,const GpuTail& gpuTail) const {
+                  double shadowMs,const GpuTail& gpuTail, ViewMode mode) const {
     auto sorted = times;
     std::sort(sorted.begin(), sorted.end());
     const size_t n = sorted.size(), tail = (n + 99) / 100;
@@ -63,6 +63,10 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
         << " low_1pct_fps=" << 1000 * tail / std::accumulate(sorted.end() - tail, sorted.end(), 0.)
         << " p99_ms=" << sorted[n - 1 - n / 100]
         << " gpu_total_ms=" << std::accumulate(gpu.begin(), gpu.end(), 0.);
+    // Each run locks one mode for the entire path. Include every rendering pass
+    // so this number can be compared directly with the 8 ms frame target.
+    out << " mode=" << modeNames[static_cast<int>(mode)]
+        << " mode_gpu_ms=" << std::accumulate(gpu.begin(), gpu.end(), 0.);
     for (size_t i = 0; i < gpu.size(); ++i)
         out << " " << (i == 0 ? "shadow_amortized" : passes[i]) << "_gpu_ms=" << gpu[i];
     const double mb = dedicatedMB();

@@ -43,6 +43,7 @@ int main(int argc, char **argv) {
     bool sync = true, screenshot = false, borderless = false, profile = false;
     bool benchmark = false, pathBench = false;
     int preset = 2;
+    rs::ViewMode initialMode = rs::ViewMode::Normal;
     std::string levelName = "foundation.json";
     try {
         for (int i = 1; i < argc; ++i) {
@@ -50,6 +51,12 @@ int main(int argc, char **argv) {
             if (a == "--bench") {
                 pathBench = true;
                 benchmark = true;
+                continue;
+            }
+            if (a == "--mode") {
+                if (++i >= argc || argv[i][0] < '0' || argv[i][0] > '4' || argv[i][1] != '\0')
+                    throw std::runtime_error("--mode requires an integer from 0 through 4");
+                initialMode = static_cast<rs::ViewMode>(argv[i][0] - '0');
                 continue;
             }
             if (a == "--preset" && i + 1 < argc) {
@@ -178,7 +185,8 @@ int main(int argc, char **argv) {
         rs::FramePacer pacer;
         rs::Telemetry telemetry(w);
         telemetry.settings.preset = preset;
-        auto requestedMode = telemetry.settings.mode;
+        telemetry.settings.mode = initialMode;
+        auto requestedMode = initialMode;
         telemetry.cap = cap;
         telemetry.vsync = sync;
         glfwSwapInterval(sync);
@@ -307,8 +315,8 @@ int main(int argc, char **argv) {
             bool snap = !benchmark && glfwGetKey(w, GLFW_KEY_F12) == GLFW_PRESS;
             if ((snap && !snapHeld) ||
                 (ready && screenshot && rendered == (limit ? stopFrame : int64_t(warmup) + 1))) {
-                const auto file = root / "build" / "screenshots" /
-                                  ("inspection-" +
+                const auto file = root / "screenshots" /
+                                  (std::string(rs::modeNames[int(telemetry.settings.mode)]) + "-" +
                                    std::to_string(static_cast<long long>(
                                        std::chrono::system_clock::now().time_since_epoch().count())) +
                                    ".png");
@@ -338,7 +346,7 @@ int main(int argc, char **argv) {
                 if (errors.load())
                     throw std::runtime_error("OpenGL error invalidated benchmark");
                 const auto means=pipeline.mean(); // Drain the last timestamp slots before reading the tail.
-                bench.write(root,preset,means,pipeline.shadowRefreshMs(),pipeline.tailReport());
+                bench.write(root,preset,means,pipeline.shadowRefreshMs(),pipeline.tailReport(),initialMode);
                 break;
             }
             if (profile)

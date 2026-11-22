@@ -1,4 +1,5 @@
 #pragma once
+#include "Scene/ModeVisibility.hpp"
 #include <filesystem>
 #include <array>
 #include <glm/glm.hpp>
@@ -29,6 +30,6 @@ class Bench {
     double submitSeconds = 0, swapSeconds = 0;
     bool complete(double now);
     void write(const std::filesystem::path &, int preset, const std::array<double, 13> &gpu,
-               double shadowMs,const GpuTail& tail={}) const;
+               double shadowMs,const GpuTail& tail={}, ViewMode mode=ViewMode::Normal) const;
 };
 } // namespace rs
