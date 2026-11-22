@@ -19,6 +19,8 @@ class MorphMesh {
     bool resize(glm::vec3 dimensions);
     void stretch(int axis, float metres);
     void cycle();
+    float blend() const {return blendValue;}
+    void setBlend(float value);
     void setShape(Shape shape);
     bool advance(float seconds);
     bool brushRay(glm::vec3 origin, glm::vec3 direction, float sigma, float amount);
@@ -40,7 +42,8 @@ class MorphMesh {
     std::vector<std::array<glm::vec3, 3>> targets;
     glm::vec3 initialSize, size, weights{1, 0, 0}, startWeights{1, 0, 0};
     Shape target = Shape::Cube;
-    float phase = 1.f;
+    float phase = 1.f,blendValue=0,startBlend=0;
+    void sampleBlend(float value);
     std::vector<glm::vec3> offsets;
     struct Seam {
         std::array<int, 3> copy{};

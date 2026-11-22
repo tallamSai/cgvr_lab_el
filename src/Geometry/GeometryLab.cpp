@@ -178,8 +178,15 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         brush = false;
         return;
     }
-    if (cycle)
-        o.shape.cycle();
+    if(cycle){morphHeld=true;morphScrolled=false;}
+    if(morphHeld && wheel && input.held(Action::Morph)){
+        o.shape.setBlend(std::round((o.shape.blend()+wheel*(input.shift()?.01f:.05f))*100.f)/100.f);
+        morphScrolled=true;return;
+    }
+    if(morphHeld && !input.held(Action::Morph)){
+        if(!morphScrolled)o.shape.cycle();
+        morphHeld=false;
+    }
     if (tool)
         brush = !brush;
     if (input.held(Action::Translate) && wheel != 0) {
@@ -275,9 +282,9 @@ void GeometryLab::hud(char *text, size_t length) const {
     auto required = s.spec.dimensions;
     std::snprintf(text, length,
                   "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   Brush "
-                  "%s   Step %.0f mm\nAnchor %s  Uniform %s  Volume %s",
+                  "%s   Step %.0f mm\nAnchor %s  Uniform %s  Volume %s\n%s -> %s %.0f%%",
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
                   shapeNames[int(s.shape)], required.x, required.y, required.z,
-                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f,anchor==0?"centre":anchor==1?"min":"max",uniform?"on":"off",preserveVolume?"on":"off");
+                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f,anchor==0?"centre":anchor==1?"min":"max",uniform?"on":"off",preserveVolume?"on":"off",o.shape.blend()<=1?"Cube":"Sphere",o.shape.blend()<=1?"Sphere":"Cylinder",100*(o.shape.blend()<=1?o.shape.blend():o.shape.blend()-1));
 }
 } // namespace rs

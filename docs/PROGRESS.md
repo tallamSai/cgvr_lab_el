@@ -114,3 +114,4 @@
 - Precision 3. A cycles centre, min-face and max-face. A cyan cross projects the active anchor.
 - Precision 4. Face handles, signed gaps, tolerance colours and anchored world-distance dragging are connected to the edit HUD.
 - Precision 5. U and V select coupled axis scaling. The HUD shows both flags.
+- Precision 6. M plus wheel selects reproducible blend increments. Tapping M eases to a preset.
