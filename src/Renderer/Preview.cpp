@@ -14,7 +14,7 @@
 #include <stdexcept>
 namespace rs {
 Preview::Preview(const fs::path &shaders)
-    : program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")),
+    : ghostProgram(loadProgram(shaders/"socket.vert",shaders/"socket.frag")),program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")),
       wireProgram(loadProgram(shaders/"diagnostic.vert", shaders/"wire.frag", shaders/"wire.geom")),
       diagnosticProgram(loadProgram(shaders/"diagnostic.vert", shaders/"diagnostic.frag")) {}
 Preview::~Preview() {
@@ -26,6 +26,7 @@ Preview::~Preview() {
     glDeleteSamplers(static_cast<int>(samplers.size()), samplers.data());
     glDeleteTextures(static_cast<int>(textures.size()), textures.data());
     glDeleteProgram(program);
+    glDeleteProgram(ghostProgram);
     glDeleteProgram(wireProgram);
     glDeleteProgram(diagnosticProgram);
 }
@@ -119,6 +120,7 @@ void Preview::upload(Scene scene) {
         }
         surfaces.push_back(std::move(surf));
     }
+    ghosts.reserve(scene.sockets.size());
     geometry.resize(scene.meshes.size());
     for (size_t i = 0; i < geometry.size(); ++i) {
         const auto &src = scene.meshes[i];
@@ -178,6 +180,24 @@ size_t Preview::uploadDeformation(size_t meshIndex, MorphMesh &shape) {
     }
     shape.uploaded();
     return bytes;
+}
+void Preview::socketState(size_t id,glm::vec3 pos,bool matched){
+    for(auto &g:ghosts)if(g.mesh==id){g.matched=matched;return;}
+    ghosts.push_back({id,pos,matched});
+}
+void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telemetry &stats) const{
+    if(ghosts.empty())return;
+    glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_CULL_FACE);glCullFace(GL_BACK);glEnable(GL_FRAMEBUFFER_SRGB);glUseProgram(ghostProgram);
+    glProgramUniformMatrix4fv(ghostProgram,0,1,GL_FALSE,glm::value_ptr(vp));
+    glProgramUniform3fv(ghostProgram,5,1,glm::value_ptr(eye));glBindTextureUnit(15,depth);
+    for(const auto &s:ghosts){
+        glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,float(s.matched));
+        const auto &g=geometry[s.mesh];
+        glBindVertexArray(g.vao);glDrawElements(GL_TRIANGLES,g.count,GL_UNSIGNED_INT,nullptr);
+        ++stats.draws;stats.triangles+=g.count/3;
+    }
+    glDisable(GL_CULL_FACE);glDisable(GL_BLEND);glDisable(GL_FRAMEBUFFER_SRGB);
 }
 void Preview::updateBounds(Instance &i) {
     auto &g = geometry[i.mesh];

@@ -17,7 +17,7 @@ enum class Action {
     Walk,
     Vsync,
     Cap,
-    Normal, Wire, Thermal, Xray, Depth, Thinner, Thicker, Edit, AxisX, AxisY, AxisZ, Morph, Brush, Reset,
+    Normal, Wire, Thermal, Xray, Depth, Thinner, Thicker, Edit, AxisX, AxisY, AxisZ, Morph, Brush, Reset, Translate,
     Count
 };
 class Controls {

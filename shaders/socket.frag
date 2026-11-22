@@ -1,0 +1,13 @@
+#version 450 core
+in vec3 world;in vec3 n;in vec2 uv;
+layout(binding=15) uniform sampler2D sceneDepth;
+layout(location=4) uniform vec4 socket;layout(location=5) uniform vec3 eye;
+layout(location=0) out vec4 color;
+void main(){
+    if(gl_FragCoord.z+.000025 < texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r)discard;
+    vec2 d=min(uv,1.-uv)/max(fwidth(uv),vec2(.00001));
+    float outline=1.-smoothstep(.55,1.8,min(d.x,d.y));
+    float rim=pow(1.-abs(dot(normalize(n),normalize(eye-world))),2.);
+    color=vec4(mix(vec3(.10,.69,.95),vec3(.24,1.,.32),socket.w),
+        clamp(.09+.68*max(outline,rim)+.34*socket.w,0.,1.));
+}

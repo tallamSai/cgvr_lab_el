@@ -80,3 +80,5 @@
 - Stage 2B.5 — Collider data exposes current local AABB, dimensions, shape, transition and sculpt flags. Upload refreshes instance bounds and invalidates affected shadow maps using old and new bounds.
 
 - Stage 2B.6 — F selects or exits an aimed object in captured input. C cycles frame cap. HUD shows actual dimensions, target shape, axis, brush and sigma; socket requirements are connected in step 7.
+
+- Stage 2B.7 — Sockets have data-driven target shape, dimensions and tolerances, a depth-tested translucent ghost and reversible green match feedback. Holding T while scrolling translates along the selected axis for placement testing before physics.

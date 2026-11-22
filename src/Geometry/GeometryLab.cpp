@@ -3,10 +3,25 @@
 #include "Renderer/Preview.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 #include <cstdio>
+#include <algorithm>
+#include <stdexcept>
 namespace rs {
 void GeometryLab::load(Scene &scene){
+    for(const auto &spec:scene.sockets){
+        Shape target=Shape::Cube;
+        if(spec.shape=="sphere")target=Shape::Sphere;
+        else if(spec.shape=="cylinder")target=Shape::Cylinder;
+        else if(spec.shape!="cube")throw std::runtime_error("Unknown socket shape: "+spec.shape);
+        MorphMesh ghost(spec.dimensions); ghost.setShape(target);ghost.advance(1);
+        sockets.push_back({spec,target,scene.meshes.size()});
+        Mesh mesh=ghost.geometry();mesh.material=0;
+        scene.meshes.push_back(std::move(mesh)); // No opaque instance or shadow caster.
+    }
     for(auto &spec:scene.editables){
         Editable object{spec,MorphMesh(spec.size),scene.meshes.size(),scene.nodes.size()};
+        auto it=std::find_if(sockets.begin(),sockets.end(),[&](const auto &s){return s.spec.name==spec.socket;});
+        if(it==sockets.end())throw std::runtime_error("Missing edit socket: "+spec.socket);
+        object.socket=size_t(it-sockets.begin());
         Mesh mesh=object.shape.geometry();
         mesh.deformable=true; mesh.material=scene.materials.size();
         Material material; material.base={.15f,.42f,.51f,1}; material.metallic=.38f; material.roughness=.36f;
@@ -38,7 +53,9 @@ void GeometryLab::controls(Controls &input,glm::vec3 eye,glm::vec3 dir,bool inte
     if(reset){o.shape.reset();return;}
     if(cycle)o.shape.cycle();
     if(tool)brush=!brush;
-    if(brush){
+    if(input.held(Action::Translate) && wheel!=0){
+        o.spec.position[axis]+=.05f*wheel; o.moved=true;
+    } else if(brush){
         sigma=glm::clamp(sigma+.02f*wheel,.04f,.8f);
         if(dab)o.shape.brushRay(eye-o.spec.position,dir,sigma,.045f);
     } else if(wheel!=0)o.shape.stretch(axis,.05f*wheel);
@@ -46,13 +63,33 @@ void GeometryLab::controls(Controls &input,glm::vec3 eye,glm::vec3 dir,bool inte
 void GeometryLab::update(Preview &preview,float dt){
     for(auto &o:objects){
         o.shape.advance(dt);
-        preview.uploadDeformation(o.mesh,o.shape);
+        if(o.moved){
+            preview.setNodeLocal(o.node,glm::translate(glm::mat4(1),o.spec.position));o.moved=false;checkMatches=true;
+        }
+        if(preview.uploadDeformation(o.mesh,o.shape))checkMatches=true;
     }
+    if(!checkMatches)return;
+    for(auto &s:sockets){
+        s.matched=false;
+        for(auto &o:objects){
+            const auto &b=o.shape.collider();
+            if(b.transitioning || b.sculpted || b.shape!=s.shape)continue;
+            auto delta=glm::abs(b.dimensions()-s.spec.dimensions);
+            auto centers=glm::abs(o.spec.position+(b.lo+b.hi)*.5f-s.spec.position);
+            if(glm::all(glm::lessThanEqual(delta,s.spec.tolerance)) &&
+               glm::all(glm::lessThanEqual(centers+b.dimensions()*.5f,s.spec.dimensions*.5f+s.spec.tolerance))){
+                s.matched=true;break;
+            }
+        }
+        preview.socketState(s.mesh,s.spec.position,s.matched);
+    }
+    checkMatches=false;
 }
 void GeometryLab::hud(char *text,size_t length) const{
     if(!editing()){text[0]=0;return;}
     auto &o=objects[selected];auto d=o.shape.collider().dimensions();
-    std::snprintf(text,length,"%s | %s\nCurrent  %.2f x %.2f x %.2f m\nAxis %c   Brush %s   Sigma %.2f m",
-        o.spec.name.c_str(),shapeNames[int(o.shape.targetShape())],d.x,d.y,d.z,"XYZ"[axis],brush?"on":"off",sigma);
+    const auto &s=sockets[o.socket]; auto required=s.spec.dimensions;
+    std::snprintf(text,length,"%s | %s\nCurrent  %.2f x %.2f x %.2f m\nNeed %s %.2f x %.2f x %.2f m  %s\nAxis %c   Brush %s   Sigma %.2f m",
+        o.spec.name.c_str(),shapeNames[int(o.shape.targetShape())],d.x,d.y,d.z,shapeNames[int(s.shape)],required.x,required.y,required.z,s.matched?"MATCHED":"open","XYZ"[axis],brush?"on":"off",sigma);
 }
 }
