@@ -70,3 +70,5 @@
 - Stage 2B.0 — Restored D32F for Normal; only X-ray binds packed stencil depth. Removed redundant Normal depth bind. SSR already rejects downward ceiling normals; equiangular point-fog sampling addresses the near-lamp variance. Diagnostic cues and 12 m depth scale revised. Root cause and lows still need AC comparison.
 
 - Stage 2B.1 — MorphMesh generates 1,734 UV vertices across six fixed grids and three matching target arrays. Reset copies the original vertices.
+
+- Stage 2B.2 — Vertex-space edits support independent axis dimensions, smoothly retargetable shape weights and a Gaussian brush anchored to the nearest triangle hit.
