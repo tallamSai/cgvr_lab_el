@@ -60,3 +60,5 @@
 - Stage 2A.5: the single visible geometry pass includes depth-only entities. Final shading reads resolved depth, reconstructs metres and marks 1 m contours with a 0–20+ m legend.
 
 - Stage 2A.6: one 350 ms dissolve masks the midpoint switch and reverses or retargets on repeated input. It uses the existing display pass and does not render two scenes.
+
+- Stage 2A.7: added a ring-and-bit key inside the cabinet, a wire-only button behind its inspection cover, a depth-only marker and wall switches at 35/55/80 °C. All are labelled TEST in level data; the original four placeholders are preserved.

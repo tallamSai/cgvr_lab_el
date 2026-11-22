@@ -94,3 +94,8 @@ Created in this repository for inspection. The project-authored meshes and block
 The data layouts are `"assets/levels/foundation.json"` and `"assets/levels/materials.json"`.
 
 - `"assets/ui/camera-status.png"` — project-authored four-state status atlas, rasterized locally with the installed Windows Segoe UI Semibold font. Used by both builds for the capture and fly/walk indicator. Only the rendered label artwork is distributed.
+
+### Stage 2A project-authored fixtures
+
+- `assets/inspection/test_{key,button,switch,cover,mount,marker}.glb` — original local meshes, project author REALITY SHIFT, project-owned, no external URL or third-party attribution. Used on the TEST entities in the foundation chamber. Dimensions are in metres. Untextured flat normals and metallic-roughness factors supply the materials.
+- `assets/ui/thermal-scale.png` and `assets/ui/depth-scale.png` — original local scale artwork, project author REALITY SHIFT, project-owned, no external URL or third-party attribution. Used by the thermal and depth HUD.
