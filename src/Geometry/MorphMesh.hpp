@@ -27,6 +27,10 @@ private:
     Shape target = Shape::Cube;
     float phase = 1.f;
     std::vector<glm::vec3> offsets;
+    struct Seam { std::array<int,3> copy{}; int count=0; };
+    std::vector<Seam> seams;
+    std::vector<glm::vec3> tangentU, previousNormals;
+    void rebuildFrames();
     void evaluate();
     void changed(size_t index);
 };

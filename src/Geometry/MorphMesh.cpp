@@ -1,5 +1,6 @@
 #include "Geometry/MorphMesh.hpp"
 #include <cmath>
+#include <map>
 #include <stdexcept>
 namespace rs {
 MorphMesh::MorphMesh(glm::vec3 size) : initialSize(size), size(size) {
@@ -26,6 +27,18 @@ MorphMesh::MorphMesh(glm::vec3 size) : initialSize(size), size(size) {
             }
         }
     }
+    // Link identical boundary coordinates once. UV charts retain independent tangents.
+    std::map<std::array<int,3>,Seam> borders;
+    for(int k=0;k<int(targets.size());++k){
+        int i=k%row,j=(k/row)%row;
+        if(i && j && i<cells && j<cells)continue;
+        auto xyz=glm::ivec3(glm::round(targets[k][0]*float(2*cells)));
+        auto &group=borders[{xyz.x,xyz.y,xyz.z}];
+        group.copy[group.count++]=k;
+    }
+    for(const auto &entry:borders)seams.push_back(entry.second);
+    previousNormals.resize(mesh.vertices.size());
+    tangentU.resize(mesh.vertices.size());
     original=mesh.vertices;
     offsets.resize(original.size(),glm::vec3(0));
     uploaded();
@@ -38,6 +51,45 @@ void MorphMesh::evaluate(){
         const auto &t=targets[i];
         glm::vec3 p=size*(weights.x*t[0]+weights.y*t[1]+weights.z*t[2]+offsets[i]);
         if(p!=mesh.vertices[i].position){ mesh.vertices[i].position=p; changed(i); }
+    }
+    rebuildFrames();
+}
+void MorphMesh::rebuildFrames(){
+    if(!dirty())return;
+    const size_t lo=0, hi=mesh.vertices.size();
+    // Central differences use adjacent UV samples, one-sided on the chart boundary.
+    for(size_t k=lo;k<hi;++k){
+        previousNormals[k]=mesh.vertices[k].normal;
+        int i=k%row,j=(k/row)%row;
+        auto u=mesh.vertices[k+(i<cells)].position-mesh.vertices[k-(i>0)].position;
+        auto v=mesh.vertices[k+row*(j<cells)].position-mesh.vertices[k-row*(j>0)].position;
+        auto cross=glm::cross(u,v);
+        mesh.vertices[k].normal=glm::dot(cross,cross)>1e-18f?glm::normalize(cross):original[k].normal;
+        tangentU[k]=u;
+    }
+    // All copies of a touched seam must use fresh, unblended chart normals.
+    // Rebuild all charts on partial brush edits to avoid reusing a previously welded normal.
+    for(const auto &seam:seams){
+        glm::vec3 all(0),sides(0);
+        for(int j=0;j<seam.count;++j){
+            int k=seam.copy[j],face=k/faceSize;
+            all+=mesh.vertices[k].normal;
+            if(face!=2 && face!=3)sides+=mesh.vertices[k].normal;
+        }
+        for(int j=0;j<seam.count;++j){
+            int k=seam.copy[j],face=k/faceSize;
+            auto &n=mesh.vertices[k].normal;
+            auto side=(face!=2 && face!=3 && glm::dot(sides,sides)>1e-12f)?glm::normalize(sides):n;
+            auto blend=weights.x*n+weights.y*(glm::dot(all,all)>1e-12f?glm::normalize(all):n)+weights.z*side;
+            if(glm::dot(blend,blend)>1e-12f)n=glm::normalize(blend);
+        }
+    }
+    for(size_t k=lo;k<hi;++k){
+        auto n=mesh.vertices[k].normal;
+        auto t=tangentU[k]-n*glm::dot(tangentU[k],n);
+        auto oldT=mesh.vertices[k].tangent;
+        mesh.vertices[k].tangent=glm::vec4(glm::dot(t,t)>1e-18f?glm::normalize(t):glm::vec3(original[k].tangent),1);
+        if(mesh.vertices[k].tangent!=oldT || mesh.vertices[k].normal!=previousNormals[k]) changed(k);
     }
 }
 void MorphMesh::reset(){
@@ -82,6 +134,7 @@ bool MorphMesh::brushRay(glm::vec3 origin,glm::vec3 dir,float sigma,float amount
         auto shift=amount*std::exp(-.5f*r2)*normal;
         offsets[i]+=shift/size; mesh.vertices[i].position+=shift; changed(i);
     }
+    rebuildFrames();
     return true;
 }
 }
