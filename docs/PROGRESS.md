@@ -46,3 +46,5 @@
 - Final pass 5: reduced extinction and bloom intensity, applied a continuous highlight knee and capped automatic exposure gain at unity. Warm-light contrast awaits visual review.
 
 - Final pass 6: added a 22 mm dark frame, tinted transmission, a reflective bevel and filtered silhouette coverage in the transparent pass. The four placeholder models remain in the chamber.
+
+- Final Stage 1 verification for steps 1–6 (26fd5c1, dfd024b, 2d70903, 48967ee, 54fc6d3, a779657). Release and Debug built. One windowed 1280×720 Ultra capture ran on the RTX 3060 with zero GL errors and showed the framed pane in front of the prop. A synthetic 100-frame test crossed the query ring boundary and verified worst pass, eye, P99, percentage over 12 ms and single-line output. Full-path motion quality, culprit pass and 1080p AC targets await the user's High and Ultra runs.
