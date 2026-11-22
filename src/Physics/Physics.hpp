@@ -2,7 +2,7 @@
 #include <memory>
 #include <glm/glm.hpp>
 namespace rs {
-class GeometryLab;struct Scene;struct Camera;class Controls;
+class GeometryLab;enum class ViewMode;struct Scene;struct Camera;class Controls;
 class Physics {
     struct Impl;
     std::unique_ptr<Impl> p;
@@ -13,6 +13,8 @@ public:
     void interpolate(GeometryLab &lab,float alpha);
     void synchronize(GeometryLab &lab,int scripted=-1);
     void debugDraw(const glm::mat4 &vp) const;
+    void carry(GeometryLab &,ViewMode,glm::vec3 eye,glm::vec3 direction,bool enabled,bool toggle,bool toss);
+    bool holding()const;
     void character(Camera &,const Controls &,float dt,bool jump);
     void step(float dt);
 };

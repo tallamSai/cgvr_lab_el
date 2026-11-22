@@ -98,3 +98,5 @@
 - Stage 2C.3 — G switches fly/walk. Walk uses CharacterVirtual at 120 Hz with 1.8 m capsule, 0.35 m stairs, 45 degree slope and 100 ms jump grace. Space jumps; R ascends in fly, reserving E for carry.
 
 - Stage 2C.4 — Dynamic editable bodies interpolate poses; accepted edits replace shape and update mass from material density. An overlapping proposed mesh or placement is rolled back. Nonprimitive surfaces use up to 64 support points; editing switches the body to kinematic.
+
+- Stage 2C.5 — E uses the nearest physics ray hit and per-mode interaction rules; 45 kg limit. PD forces track a point 1.4 m ahead, E drops and left click throws. Sustained separation or player capsule overlap releases the body.

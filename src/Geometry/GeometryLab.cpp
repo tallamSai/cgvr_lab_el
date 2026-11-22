@@ -53,10 +53,10 @@ void GeometryLab::load(Scene &scene) {
         objects.push_back(std::move(object));
     }
 }
-void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive) {
+void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode) {
     const bool toggle = input.pressed(Action::Edit), cycle = input.pressed(Action::Morph),
                tool = input.pressed(Action::Brush);
-    const bool reset = input.pressed(Action::Reset), dab = input.brushPressed();
+    const bool reset = input.pressed(Action::Reset);
     const float wheel = input.takeWheel();
     const bool axes[] = {input.pressed(Action::AxisX), input.pressed(Action::AxisY),
                          input.pressed(Action::AxisZ)};
@@ -72,6 +72,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         float best = 8.f;
         for (int i = 0; i < int(objects.size()); ++i) {
             auto &o = objects[i];
+            if(!o.spec.modes.canInteract(mode))continue;
             float t = o.shape.collider().rayDistance(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir);
             if (t >= 0 && t < best) {
                 best = t;
@@ -82,6 +83,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     }
     if (!editing())
         return;
+    if(!objects[selected].spec.modes.canInteract(mode)){selected=-1;return;}
     auto &o = objects[selected];
     for (int k = 0; k < 3; ++k)
         if (axes[k])

@@ -333,7 +333,10 @@ int main(int argc, char **argv) {
             const double submitStart = onPath ? glfwGetTime() : 0;
             glm::vec3 aim(-view[0][2],-view[1][2],-view[2][2]);
             physics.interpolate(lab,float(accumulator/tick));
-            lab.controls(input,eye,aim,!benchmark && ready);
+            bool dab=input.brushPressed(),carryKey=input.pressed(rs::Action::Carry);
+            bool wasHeld=physics.holding();
+            lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode);
+            physics.carry(lab,telemetry.settings.mode,eye,aim,ready&&!benchmark&&input.captured(),carryKey,dab&&wasHeld);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
             if(measureMorph){

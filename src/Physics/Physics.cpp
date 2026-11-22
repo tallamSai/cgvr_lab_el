@@ -22,6 +22,9 @@
 #include "Core/Controls.hpp"
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Body/BodyFilter.h>
 #include <stdexcept>
 #include <vector>
 namespace rs {
@@ -72,7 +75,9 @@ struct Physics::Impl {
     JobSystemThreadPool jobs{cMaxPhysicsJobs,cMaxPhysicsBarriers,2};
     PhysicsSystem world;
     Ref<CharacterVirtual> player;
-    float grace=0;
+    float grace=0,stuck=0,heldMass=0;
+    int held=-1;
+    glm::vec3 holdTarget{},eye{};
     std::vector<Dynamic> bodies;
     std::vector<BodyID> statics;
     Impl(){world.Init(2048,0,4096,2048,layers,layers,layers);}
@@ -160,6 +165,28 @@ void Physics::synchronize(GeometryLab &lab,int scripted){
             b.previous=b.current={o.position,o.rotation};}
     }
 }
+bool Physics::holding()const{return p->held>=0;}
+void Physics::carry(GeometryLab &lab,ViewMode mode,glm::vec3 eye,glm::vec3 dir,bool enabled,bool toggle,bool toss){
+    p->eye=eye;p->holdTarget=eye+dir*1.4f;
+    auto &bi=p->world.GetBodyInterface();
+    if(!enabled||lab.editing()||(holding()&&!lab.editables()[p->held].spec.modes.canInteract(mode))){p->held=-1;return;}
+    if(holding()){
+        if(toss)bi.AddImpulse(p->bodies[p->held].id,jv(dir*(p->heldMass*5.5f)));
+        if(toggle||toss)p->held=-1;
+        return;
+    }
+    if(!toggle)return;
+    RayCastResult hit;
+    IgnoreSingleBodyFilter ignore(p->player?p->player->GetInnerBodyID():BodyID{});
+    if(!p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye),jv(dir*3.f)),hit,{},{},ignore))return;
+    for(size_t i=0;i<p->bodies.size();++i){
+        auto &o=lab.editables()[i];auto id=p->bodies[i].id;
+        if(id!=hit.mBodyID || !o.spec.modes.canInteract(mode))continue;
+        float mass=bi.GetShape(id)->GetMassProperties().mMass;
+        if(mass>45.f)return;
+        p->held=int(i);p->heldMass=mass;p->stuck=0;bi.ActivateBody(id);return;
+    }
+}
 void Physics::character(Camera &camera,const Controls &input,float dt,bool jump){
     if(camera.flying){
         p->player=nullptr;p->grace=0;camera.step(input,dt);return;
@@ -190,6 +217,25 @@ void Physics::character(Camera &camera,const Controls &input,float dt,bool jump)
     camera.current=gv(c.GetPosition())+glm::vec3(0,1.65f,0);
 }
 void Physics::step(float dt){
+    if(holding()){
+        auto &bi=p->world.GetBodyInterface();auto id=p->bodies[p->held].id;
+        auto pos=gv(bi.GetCenterOfMassPosition(id)),delta=p->holdTarget-pos;
+        p->stuck=glm::length(delta)>.8f?p->stuck+dt:0;
+        // Test the player capsule against the actual held shape, including in fly mode.
+        struct OnlyBody:BodyFilter{BodyID wanted;bool ShouldCollide(const BodyID &id)const override{return id==wanted;}} filter;
+        filter.wanted=id;
+        CapsuleShape capsule(.55f,.35f);capsule.SetEmbedded();
+        auto center=p->player?p->player->GetCenterOfMassPosition():jv(p->eye-glm::vec3(0,.75f,0));
+        AnyHitCollisionCollector<CollideShapeCollector> overlap;
+        p->world.GetNarrowPhaseQuery().CollideShape(&capsule,Vec3::sReplicate(1),RMat44::sTranslation(center),{},
+            RVec3::sZero(),overlap,{},{},filter);
+        if(overlap.HadHit()||p->stuck>.35f)p->held=-1;
+        else{
+            auto accel=delta*95.f-gv(bi.GetLinearVelocity(id))*17.f-gv(p->world.GetGravity());
+            accel*=std::min(1.f,42.f/std::max(.001f,glm::length(accel)));
+            bi.AddForce(id,jv(accel*p->heldMass));
+        }
+    }
     for(auto &b:p->bodies)b.previous=b.current;
     if(p->world.Update(dt,1,&p->temp,&p->jobs)!=EPhysicsUpdateError::None)throw std::runtime_error("Jolt update capacity exceeded");
     auto &bi=p->world.GetBodyInterface();

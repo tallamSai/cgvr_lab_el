@@ -21,7 +21,7 @@ struct Socket {
 class GeometryLab {
   public:
     void load(Scene &scene);
-    void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive);
+    void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode);
     size_t update(Preview &preview, float dt);
     void advance(float dt){for(auto &o:objects)o.shape.advance(dt);}
     std::vector<Editable>& editables(){return objects;}
