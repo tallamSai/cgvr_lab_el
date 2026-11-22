@@ -8,6 +8,7 @@ void checkFramebuffer(GLuint f) {
 }
 Targets::Targets(const std::filesystem::path& shaders):resolver(loadCompute(shaders/"resolve.comp")){}
 void Targets::reset() {
+    glDeleteTextures(1, &stencilDepth);
     glDeleteTextures(8, textures);
     glDeleteFramebuffers(1, &fb);
 }
@@ -22,12 +23,15 @@ void Targets::resize(int w, int h, int n) {
     // Even the one-sample preset uses the same resolve path and linear float formats.
     glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 2, textures);
     glTextureStorage2DMultisample(textures[0], n, GL_RGBA16F, w, h, GL_TRUE);
-    glTextureStorage2DMultisample(textures[1], n, GL_DEPTH32F_STENCIL8, w, h, GL_TRUE);
+    xrayActive = false;
+    glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 1, &stencilDepth);
+    glTextureStorage2DMultisample(stencilDepth, n, GL_DEPTH32F_STENCIL8, w, h, GL_TRUE);
+    glTextureStorage2DMultisample(textures[1], n, GL_DEPTH_COMPONENT32F, w, h, GL_TRUE);
     glCreateTextures(GL_TEXTURE_2D, 1, &textures[2]);
     glTextureStorage2D(textures[2], 1, GL_RGBA16F, w, h);
     glTextureParameteri(textures[2], GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glNamedFramebufferTexture(fb, GL_COLOR_ATTACHMENT0, textures[0], 0);
-    glNamedFramebufferTexture(fb, GL_DEPTH_STENCIL_ATTACHMENT, textures[1], 0);
+    glNamedFramebufferTexture(fb, GL_DEPTH_ATTACHMENT, textures[1], 0);
     glCreateTextures(GL_TEXTURE_2D, 1, &textures[3]);
     glTextureStorage2D(textures[3], 1, GL_R32F, w, h);
     glTextureParameteri(textures[3], GL_TEXTURE_MIN_FILTER, GL_NEAREST);
@@ -51,7 +55,12 @@ void Targets::resize(int w, int h, int n) {
     glNamedFramebufferDrawBuffers(fb, 3, buffers);
     checkFramebuffer(fb);
 }
-void Targets::begin() {
+void Targets::begin(bool xray) {
+    if (xray != xrayActive) {
+        glNamedFramebufferTexture(fb, GL_STENCIL_ATTACHMENT, xray ? stencilDepth : 0, 0);
+        glNamedFramebufferTexture(fb, GL_DEPTH_ATTACHMENT, xray ? stencilDepth : textures[1], 0);
+        xrayActive = xray;
+    }
     glBindFramebuffer(GL_FRAMEBUFFER, fb);
     glViewport(0, 0, width, height);
     glDepthMask(GL_TRUE);
@@ -62,7 +71,7 @@ void Targets::begin() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 void Targets::resolve(){
-    const GLuint source[]={textures[0],textures[1],textures[4],textures[6]};
+    const GLuint source[]={textures[0],xrayActive ? stencilDepth : textures[1],textures[4],textures[6]};
     glBindTextures(0,4,source);glUseProgram(resolver);
     const GLuint dest[]={textures[2],textures[3],textures[5],textures[7]};
     for(int i=0;i<4;i++)glBindImageTexture(i,dest[i],0,GL_FALSE,0,GL_WRITE_ONLY,i==1?GL_R32F:GL_RGBA16F);

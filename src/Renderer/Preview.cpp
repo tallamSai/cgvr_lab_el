@@ -308,7 +308,7 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
         }
         if (diagnostic) {
             const auto &policy = nodes[first.node].modes;
-            glProgramUniform4f(shader, 5, policy.temperature, policy.canInteract(mode) ? 1.f : 0.f,
+            glProgramUniform4f(shader, 5, policy.temperature, mode == ViewMode::Thermal ? (m.roughness - m.metallic) : float(policy.canInteract(mode)),
                                mode == ViewMode::Wire ? float(policy.xrayTransparent) : float(layer),
                                stats.settings.wireWidth);
         }

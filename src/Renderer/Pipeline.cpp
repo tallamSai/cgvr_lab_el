@@ -247,7 +247,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     if (s.mode == ViewMode::Normal && s.culling)
         cullLights(v, p, w, h, count);
     timers.mark(2);
-    targets.begin();
+    targets.begin(s.mode == ViewMode::Xray);
     if (loaded && ui.preview) {
         if (s.mode == ViewMode::Normal) materials(preview, s, eye, w, count, s.probe && s.ibl);
         const glm::vec4 eyeTime(eye, float(glfwGetTime()));
@@ -306,7 +306,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindTextureUnit(0, image);
     glBindSampler(0, 0);
     glUseProgram(tone);
-    glBindTextureUnit(1, targets.depth());
+    if (s.mode != ViewMode::Normal) glBindTextureUnit(1, targets.depth());
     glProgramUniform1f(tone, 9, s.dissolve);
     glProgramUniform2f(tone, 7, p[3][2], p[2][2]);
     glProgramUniform1i(tone, 8, static_cast<int>(s.mode));

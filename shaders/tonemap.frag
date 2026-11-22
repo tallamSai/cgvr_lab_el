@@ -19,11 +19,11 @@ layout(location=8) uniform int viewMode;
 vec3 depthDisplay(){
     // Invert the actual finite reverse-Z projection to obtain axial distance in metres.
     float z=depthProjection.x/(texture(resolvedDepth,uv).r+depthProjection.y);
-    vec3 ramp=mix(vec3(.72,.95,.94),vec3(.008,.025,.075),clamp(z/20.,0.,1.));
+    vec3 ramp=mix(vec3(.12,.76,.82),vec3(.012,.004,.042),clamp(z/12.,0.,1.));
     float width=max(.015,fwidth(z));
     float nearestBand=abs(fract(z+.5)-.5);
     float band=(1.-smoothstep(width*.45,width*1.4,nearestBand))*(1.-smoothstep(.12,.55,width));
-    return ramp*(1.-.48*band);
+    return ramp*(1.-.23*band);
 }
 layout(location=9) uniform float dissolve;
 void shade() {
@@ -55,6 +55,12 @@ void shade() {
     h = (h ^ (h >> 16u)) * 2246822519u;
     display *= 1. - lens.x * smoothstep(.22, 1.9, dot(radial, radial));
     display += (float(h) / 4294967295. - .5) * lens.y * sqrt(clamp(lum, 0., 1.));
+    if(viewMode==2 || viewMode==3){
+        // Screen-space depth discontinuities supply silhouette cues without shifting the palette hue.
+        float z=depthProjection.x/(texture(resolvedDepth,uv).r+depthProjection.y);
+        float edge=smoothstep(.018,.11,fwidth(z)/max(z,.05));
+        display+=edge*(viewMode==2?vec3(.021,.014,.027):vec3(.09,.27,.39));
+    }
     color = vec4(display, 1);
 }
 

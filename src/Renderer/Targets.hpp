@@ -3,7 +3,8 @@
 #include <glad/gl.h>
 namespace rs {
 class Targets {
-    GLuint fb{},resolver{}, textures[8]{};
+    bool xrayActive = false;
+    GLuint stencilDepth{}, fb{},resolver{}, textures[8]{};
     int width = 0, height = 0, samples = 0;
     void reset();
 
@@ -11,7 +12,7 @@ class Targets {
     explicit Targets(const std::filesystem::path& shaders);
     ~Targets() { reset();glDeleteProgram(resolver); }
     void resize(int w, int h, int n);
-    void begin();
+    void begin(bool xray = false);
     void resolve();
     GLuint depth() const { return textures[3]; }
     GLuint normal() const { return textures[5]; }

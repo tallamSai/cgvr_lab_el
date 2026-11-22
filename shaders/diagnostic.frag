@@ -31,13 +31,15 @@ void main(){
     if(viewMode==2){
         float heat=smoothstep(30.,85.,info.x);
         float field=noise3(world*2.2+vec3(0.,-.23*eyeTime.w,0.));
-        float temp=info.x+(field-.5)*(3.+5.*heat)+heat*.65*sin(eyeTime.w*5.+world.y*2.);
+        float materialOffset = info.y;
+        float temp=materialOffset+info.x+(field-.5)*(3.+5.*heat)+heat*.65*sin(eyeTime.w*5.+world.y*2.);
         float facing=abs(dot(normalize(n),normalize(eyeTime.xyz-world)));
-        color=vec4(iron(temp)*(.72+.28*facing),1); return;
+        float form=.65+.55*(.5+.5*dot(normalize(n),normalize(vec3(-.38,.82,.42))));
+        color=vec4(iron(temp)*form + (1.-facing)*vec3(.009,.006,.015),1); return;
     }
     float facing=abs(dot(normalize(n),normalize(eyeTime.xyz-world)));
-    float rim=pow(1.-clamp(facing,0.,1.),2.6);
-    if(viewMode==3 && info.z==1.) color=vec4(.19,.76,1.25,.025+.8*rim);
-    else if(viewMode==3 && info.z==2.) color=vec4(mix(vec3(.12,1.2,1.5),vec3(2.2,3.,3.1),rim),1);
-    else color=vec4(vec3(.013,.033,.073)*(.5+.5*facing)+rim*vec3(.025,.095,.18),1);
+    float rim=pow(1.-clamp(facing,0.,1.),1.35);
+    if(viewMode==3 && info.z==1.) color=vec4(.24,.84,1.42,.12+.86*rim);
+    else if(viewMode==3 && info.z==2.) color=vec4(mix(vec3(.55,2.4,3.1),vec3(4.,4.5,5.),rim),1);
+    else color=vec4(vec3(.013,.033,.073)*(.5+.5*facing)+rim*vec3(.07,.26,.49),1);
 }

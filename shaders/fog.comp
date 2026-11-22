@@ -40,14 +40,26 @@ vec4 effect(vec2 uv) {
         float weight=exp(-extinction*(lo+jitter*ds))*(1.-exp(-ds*extinction));
         float stepTrans=exp(-ds*extinction);
         for(int i=0;i<steps;++i,weight*=stepTrans){
-            vec3 world=start+ray*(lo+(i+jitter)*ds),d=world-source.xyz;
+            float t=lo+(i+jitter)*ds;
+            float scatterWeight=weight;
+            if(k==1){
+                // Equiangular sampling concentrates samples near the point emitter, where uniform
+                // marching randomly hits or misses the steep inverse-square peak on ceiling rays.
+                float h=sqrt(max(dot(offset,offset)-along*along,.12));
+                float a=atan((lo-along)/h), b=atan((hi-along)/h);
+                float theta=mix(a,b,(i+.45+.1*jitter)/steps);
+                float slope=tan(theta);
+                t=clamp(along+h*slope,lo,hi);
+                scatterWeight=extinction*exp(-extinction*t)*h*(1.+slope*slope)*(b-a)/steps;
+            }
+            vec3 world=start+ray*t,d=world-source.xyz;
             float d2=max(dot(d,d),.0001),dist=sqrt(d2);vec3 unitD=d/dist;
             float u2=d2/(source.w*source.w);
             float gate=max(1.-u2*u2,0.);gate*=gate;
             if(k==0){float angle=smoothstep(axisCone.w,min(.999,axisCone.w+.20),dot(unitD,axisCone.xyz));
                 gate*=angle*angle*.65*smoothstep(.12,1.2,dist)*(1.-smoothstep(.52,1.,dist/source.w));}
             float incoming=gate*power.w/max(d2,.12);
-            if(weight*incoming<.00015)continue;
+            if(scatterWeight*incoming<.00015)continue;
             float shadow=1.;
             if(grade.w>0. && k==0){vec4 clip=spotVP*vec4(world,1);
                 if(clip.w<=0.)continue;
@@ -55,7 +67,7 @@ vec4 effect(vec2 uv) {
             else if(grade.w>0.)shadow=float(dist/source.w<=textureLod(pointMap,d,0).r+.001);
             float phaseBase=1.09-.6*dot(ray,-unitD);
             float phase=.91/(12.56637*phaseBase*sqrt(phaseBase));
-            accumulated+=power.rgb*(weight*shadow*phase*incoming);
+            accumulated+=power.rgb*(scatterWeight*shadow*phase*incoming);
         }
     }
     return vec4(accumulated,trans);
