@@ -49,18 +49,21 @@ unsigned loadCompute(const fs::path &file) {
     }
     return p;
 }
-unsigned loadProgram(const fs::path &vertex, const fs::path &fragment) {
+unsigned loadProgram(const fs::path &vertex, const fs::path &fragment, const fs::path &geometry) {
     unsigned vert = compile(vertex, GL_VERTEX_SHADER);
-    unsigned frag = 0;
+    unsigned frag = 0, geom = 0;
     try {
         frag = compile(fragment, GL_FRAGMENT_SHADER);
+        if (!geometry.empty()) geom = compile(geometry, GL_GEOMETRY_SHADER);
     } catch (...) {
         glDeleteShader(vert);
+        if (frag) glDeleteShader(frag);
         throw;
     }
     unsigned program = glCreateProgram();
     glAttachShader(program, vert);
     glAttachShader(program, frag);
+    if (geom) { glAttachShader(program, geom); glDeleteShader(geom); }
     glLinkProgram(program);
     glDeleteShader(vert);
     glDeleteShader(frag);

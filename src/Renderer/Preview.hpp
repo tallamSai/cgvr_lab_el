@@ -15,7 +15,8 @@ class Preview {
     void setNodeLocal(size_t node, const glm::mat4 &local);
     unsigned consumeCasterChanges(const Lighting &rig);
     void upload(Scene scene);
-    void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats) const;
+    void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats, ViewMode mode = ViewMode::Normal,
+              glm::vec4 eyeTime = {}, int layer = 0) const;
 
   private:
     struct Geometry {
@@ -46,7 +47,7 @@ class Preview {
     mutable std::vector<size_t> visible;
     mutable FrameStream matrices;
     void updateBounds(Instance &);
-    unsigned program{};
+    unsigned program{}, wireProgram{}, diagnosticProgram{};
 };
 void captureFrame(const fs::path &filename, int width, int height);
 } // namespace rs

@@ -50,3 +50,5 @@
 - Final Stage 1 verification for steps 1–6 (26fd5c1, dfd024b, 2d70903, 48967ee, 54fc6d3, a779657). Release and Debug built. One windowed 1280×720 Ultra capture ran on the RTX 3060 with zero GL errors and showed the framed pane in front of the prop. A synthetic 100-frame test crossed the query ring boundary and verified worst pass, eye, P99, percentage over 12 ms and single-line output. Full-path motion quality, culprit pass and 1080p AC targets await the user's High and Ultra runs.
 
 - Stage 2A.1: entity metadata inherits across glTF children and can be overridden per placement. Static batching preserves flagged nodes. User AC baseline High 217 FPS / 4.5 ms GPU. Ultra 1% low 34 FPS and 47% over 12 ms in some views (volumetrics, opaque, resolve, SSR). Defer Ultra tuning to final optimisation.
+
+- Stage 2A.2: wireframe uses instanced scene geometry, screen-space edge widths, halos, per-mode highlights and open inspection covers. Brackets adjust width. Fly descent moved to left Ctrl because Q restores normal.

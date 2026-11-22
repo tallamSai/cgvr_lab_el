@@ -214,6 +214,13 @@ int main(int argc, char **argv) {
             // Tab and F11 are reserved window controls. Widgets own ordinary
             // shortcuts while editing; captured gameplay always owns look and movement.
             const bool shortcuts = !benchmark && (input.captured() || !telemetry.wantsKeyboard());
+            constexpr rs::Action viewActions[] = {rs::Action::Normal, rs::Action::Wire};
+            for (int i = 0; i < int(std::size(viewActions)); ++i)
+                if (input.pressed(viewActions[i]) && shortcuts) telemetry.settings.mode = rs::ViewMode(i);
+            if (input.pressed(rs::Action::Thinner) && shortcuts)
+                telemetry.settings.wireWidth = std::max(.5f, telemetry.settings.wireWidth - .25f);
+            if (input.pressed(rs::Action::Thicker) && shortcuts)
+                telemetry.settings.wireWidth = std::min(4.f, telemetry.settings.wireWidth + .25f);
             if (input.pressed(rs::Action::Walk) && shortcuts)
                 camera.flying = !camera.flying;
             if (input.pressed(rs::Action::Vsync) && shortcuts)

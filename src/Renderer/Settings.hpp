@@ -1,7 +1,10 @@
 #pragma once
+#include "Scene/ModeVisibility.hpp"
 #include <array>
 namespace rs {
 struct RenderSettings {
+    ViewMode mode = ViewMode::Normal;
+    float wireWidth = 1.15f;
     int preset = 2, shadowView = 0;
     bool vignette = true, grain = true, aberration = true, grading = true;
     float vignetteAmount = .15f, grainAmount = .003f, aberrationPixels = .65f, gradeAmount = .6f;

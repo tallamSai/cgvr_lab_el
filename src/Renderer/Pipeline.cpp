@@ -244,20 +244,20 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     }
     timers.mark(1);
     const double afterShadow = measure ? glfwGetTime() : 0;
-    if (s.culling)
+    if (s.mode == ViewMode::Normal && s.culling)
         cullLights(v, p, w, h, count);
     timers.mark(2);
     targets.begin();
     if (loaded && ui.preview) {
-        materials(preview, s, eye, w, count, s.probe && s.ibl);
-        preview.draw(p * v, ui.channel, ui);
+        if (s.mode == ViewMode::Normal) materials(preview, s, eye, w, count, s.probe && s.ibl);
+        preview.draw(p * v, ui.channel, ui, s.mode, {eye, float(glfwGetTime())});
     }
     timers.mark(3);
     const double afterOpaque = measure ? glfwGetTime() : 0;
     targets.resolve();
     timers.mark(4);
     GLuint image = targets.hdr();
-    if (loaded && !s.shadowView && !ui.channel)
+    if (s.mode == ViewMode::Normal && loaded && !s.shadowView && !ui.channel)
         image = post.apply(targets, s, rig, p, v, spotMatrix, w, h, timers);
     else
         for (int i = 5; i <= 12; ++i)
@@ -269,14 +269,14 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindSampler(0, 0);
     glUseProgram(tone);
     glBindSampler(6, 0);
-    float strength = (!ui.channel && !s.shadowView) ? (.55f + .15f * s.preset) : 0.f;
+    float strength = (s.mode == ViewMode::Normal && !ui.channel && !s.shadowView) ? (.55f + .15f * s.preset) : 0.f;
     glBindTextureUnit(12, lut);
     glProgramUniform4f(tone, 5, strength * s.vignette * s.vignetteAmount, strength * s.grain * s.grainAmount,
                        strength * s.aberration * s.aberrationPixels, strength * s.grading * s.gradeAmount);
     glProgramUniform1ui(tone, 6, noiseFrame++);
-    glProgramUniform1i(tone, 4, loaded && !ui.channel && !s.shadowView && s.autoExposure);
+    glProgramUniform1i(tone, 4, s.mode == ViewMode::Normal && loaded && !ui.channel && !s.shadowView && s.autoExposure);
     glProgramUniform1f(tone, 0, s.exposure);
-    int debug = s.shadows ? s.shadowView : 0;
+    int debug = s.mode == ViewMode::Normal && s.shadows ? s.shadowView : 0;
     if ((debug == 1 && (rig.spot < 0 || rig.spot >= count)) ||
         (debug == 2 && (rig.point < 0 || rig.point >= count)))
         debug = 0;

@@ -13,7 +13,9 @@
 #include <stdexcept>
 namespace rs {
 Preview::Preview(const fs::path &shaders)
-    : program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")) {}
+    : program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")),
+      wireProgram(loadProgram(shaders/"diagnostic.vert", shaders/"wire.frag", shaders/"wire.geom")),
+      diagnosticProgram(loadProgram(shaders/"diagnostic.vert", shaders/"diagnostic.frag")) {}
 Preview::~Preview() {
     for (const auto &m : geometry) {
         glDeleteVertexArrays(1, &m.vao);
@@ -23,6 +25,8 @@ Preview::~Preview() {
     glDeleteSamplers(static_cast<int>(samplers.size()), samplers.data());
     glDeleteTextures(static_cast<int>(textures.size()), textures.data());
     glDeleteProgram(program);
+    glDeleteProgram(wireProgram);
+    glDeleteProgram(diagnosticProgram);
 }
 void Preview::upload(Scene scene) {
     // Bake only explicitly immutable architecture. Spatial bins retain useful culling granularity.
@@ -223,12 +227,19 @@ unsigned Preview::consumeCasterChanges(const Lighting &rig) {
     castersChanged = false;
     return mask;
 }
-void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
+void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode mode,
+                   glm::vec4 eyeTime, int layer) const {
+    const bool diagnostic = mode != ViewMode::Normal;
+    const GLuint shader = mode == ViewMode::Wire ? wireProgram : diagnostic ? diagnosticProgram : program;
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_FRAMEBUFFER_SRGB);
-    glUseProgram(program);
-    glProgramUniformMatrix4fv(program, 0, 1, GL_FALSE, glm::value_ptr(vp));
-    glProgramUniform1i(program, 23, channel);
+    glUseProgram(shader);
+    glProgramUniformMatrix4fv(shader, 0, 1, GL_FALSE, glm::value_ptr(vp));
+    if (!diagnostic) glProgramUniform1i(shader, 23, channel);
+    else if (mode != ViewMode::Wire) {
+        glProgramUniform4fv(shader, 6, 1, glm::value_ptr(eyeTime));
+        glProgramUniform1i(shader, 7, static_cast<int>(mode));
+    }
     size_t lastMaterial = SIZE_MAX;
     // Clip-control uses 0 <= z <= w, including in the reverse-Z camera.
     const auto x = glm::row(vp, 0), y = glm::row(vp, 1), z = glm::row(vp, 2), w = glm::row(vp, 3);
@@ -237,7 +248,9 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
     auto *stream = static_cast<std::byte *>(matrices.acquire(GL_SHADER_STORAGE_BUFFER, 4));
     for (size_t k = 0; k < instances.size(); ++k) {
         const auto &i = instances[k];
-        if (!nodes[i.node].modes.visible(ViewMode::Normal)) continue;
+        const auto &policy = nodes[i.node].modes;
+        if (!policy.visible(mode)) continue;
+        if (mode == ViewMode::Xray && layer != (policy.xrayHidden ? 2 : policy.xrayTransparent ? 1 : 0)) continue;
         bool outside = false;
         for (auto plane : planes) {
             auto n = glm::vec3(plane);
@@ -255,10 +268,13 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
         const auto &first = instances[visible[start]];
         size_t end = start + 1;
         while (end < visible.size() && instances[visible[end]].mesh == first.mesh &&
-               instances[visible[end]].flipped == first.flipped)
+               instances[visible[end]].flipped == first.flipped &&
+               (!diagnostic || (nodes[instances[visible[end]].node].modes.temperature == nodes[first.node].modes.temperature &&
+                nodes[instances[visible[end]].node].modes.canInteract(mode) == nodes[first.node].modes.canInteract(mode) &&
+                nodes[instances[visible[end]].node].modes.xrayTransparent == nodes[first.node].modes.xrayTransparent)))
             ++end;
         const auto &g = geometry[first.mesh];
-        glProgramUniform1i(program, 4, static_cast<int>(start));
+        glProgramUniform1i(shader, 4, static_cast<int>(start));
         const auto &s = surfaces[g.material];
         const auto &m = s.material;
         glFrontFace(first.flipped ? GL_CW : GL_CCW);
@@ -268,6 +284,13 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
                 glDisable(GL_CULL_FACE);
             else
                 glEnable(GL_CULL_FACE);
+            if (diagnostic) {
+                const auto &base = m.maps[0];
+                glBindTextureUnit(0, base.image < 0 ? 0 : textures[base.image]);
+                glBindSampler(0, s.samplers[0]);
+                glProgramUniform2f(shader, 8, m.alpha == "MASK" ? m.cutoff : -1.f, m.base.a);
+                glProgramUniform1i(shader, 9, base.image < 0 ? -1 : base.uv);
+            } else {
             int uv[Channels];
             for (int c = 0; c < Channels; ++c) {
                 const auto &b = m.maps[c];
@@ -275,12 +298,19 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
                 glBindTextureUnit(c, b.image < 0 ? 0 : textures[b.image]);
                 glBindSampler(c, s.samplers[c]);
             }
-            glProgramUniform1iv(program, 10, Channels, uv);
-            glProgramUniform4fv(program, 16, 1, glm::value_ptr(m.base));
-            glProgramUniform3fv(program, 17, 1, glm::value_ptr(m.emission));
-            glProgramUniform4f(program, 18, m.metallic, m.roughness, m.normalScale, m.occlusionStrength);
-            glProgramUniform1f(program, 19, m.alpha == "MASK" ? m.cutoff : -1.f);
-            glProgramUniform1i(program, 20, s.xyNormal[Normal]);
+            glProgramUniform1iv(shader, 10, Channels, uv);
+            glProgramUniform4fv(shader, 16, 1, glm::value_ptr(m.base));
+            glProgramUniform3fv(shader, 17, 1, glm::value_ptr(m.emission));
+            glProgramUniform4f(shader, 18, m.metallic, m.roughness, m.normalScale, m.occlusionStrength);
+            glProgramUniform1f(shader, 19, m.alpha == "MASK" ? m.cutoff : -1.f);
+            glProgramUniform1i(shader, 20, s.xyNormal[Normal]);
+            }
+        }
+        if (diagnostic) {
+            const auto &policy = nodes[first.node].modes;
+            glProgramUniform4f(shader, 5, policy.temperature, policy.canInteract(mode) ? 1.f : 0.f,
+                               mode == ViewMode::Wire ? float(policy.xrayTransparent) : float(layer),
+                               stats.settings.wireWidth);
         }
         glBindVertexArray(g.vao);
         glDrawElementsInstanced(GL_TRIANGLES, g.count, GL_UNSIGNED_INT, nullptr,
