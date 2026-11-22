@@ -35,5 +35,9 @@ void main(){
         float facing=abs(dot(normalize(n),normalize(eyeTime.xyz-world)));
         color=vec4(iron(temp)*(.72+.28*facing),1); return;
     }
-    color=vec4(vec3(.015,.035,.065),1);
+    float facing=abs(dot(normalize(n),normalize(eyeTime.xyz-world)));
+    float rim=pow(1.-clamp(facing,0.,1.),2.6);
+    if(viewMode==3 && info.z==1.) color=vec4(.19,.76,1.25,.025+.8*rim);
+    else if(viewMode==3 && info.z==2.) color=vec4(mix(vec3(.12,1.2,1.5),vec3(2.2,3.,3.1),rim),1);
+    else color=vec4(vec3(.013,.033,.073)*(.5+.5*facing)+rim*vec3(.025,.095,.18),1);
 }

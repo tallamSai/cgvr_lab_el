@@ -22,12 +22,12 @@ void Targets::resize(int w, int h, int n) {
     // Even the one-sample preset uses the same resolve path and linear float formats.
     glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 2, textures);
     glTextureStorage2DMultisample(textures[0], n, GL_RGBA16F, w, h, GL_TRUE);
-    glTextureStorage2DMultisample(textures[1], n, GL_DEPTH_COMPONENT32F, w, h, GL_TRUE);
+    glTextureStorage2DMultisample(textures[1], n, GL_DEPTH32F_STENCIL8, w, h, GL_TRUE);
     glCreateTextures(GL_TEXTURE_2D, 1, &textures[2]);
     glTextureStorage2D(textures[2], 1, GL_RGBA16F, w, h);
     glTextureParameteri(textures[2], GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glNamedFramebufferTexture(fb, GL_COLOR_ATTACHMENT0, textures[0], 0);
-    glNamedFramebufferTexture(fb, GL_DEPTH_ATTACHMENT, textures[1], 0);
+    glNamedFramebufferTexture(fb, GL_DEPTH_STENCIL_ATTACHMENT, textures[1], 0);
     glCreateTextures(GL_TEXTURE_2D, 1, &textures[3]);
     glTextureStorage2D(textures[3], 1, GL_R32F, w, h);
     glTextureParameteri(textures[3], GL_TEXTURE_MIN_FILTER, GL_NEAREST);

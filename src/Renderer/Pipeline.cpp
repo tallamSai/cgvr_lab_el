@@ -250,7 +250,39 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     targets.begin();
     if (loaded && ui.preview) {
         if (s.mode == ViewMode::Normal) materials(preview, s, eye, w, count, s.probe && s.ibl);
-        preview.draw(p * v, ui.channel, ui, s.mode, {eye, float(glfwGetTime())});
+        const glm::vec4 eyeTime(eye, float(glfwGetTime()));
+        preview.draw(p * v, ui.channel, ui, s.mode, eyeTime);
+        if (s.mode == ViewMode::Xray) {
+            // Stencil records only cover samples in front of the ordinary opaque world.
+            // Keep opaque depth intact so a wall between the eye and the key still occludes it.
+            glEnable(GL_STENCIL_TEST);
+            glStencilMask(0xff);
+            glClearStencil(0);
+            glClear(GL_STENCIL_BUFFER_BIT);
+            glStencilFunc(GL_ALWAYS, 1, 0xff);
+            glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+            glDepthMask(GL_FALSE);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+            preview.draw(p*v, 0, ui, s.mode, eyeTime, 1);
+            glDisable(GL_BLEND);
+            glDepthMask(GL_TRUE);
+            glStencilMask(0);
+            glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+            // First draw the actual visible key surface, including uncovered areas.
+            preview.draw(p*v, 0, ui, s.mode, eyeTime, 2);
+            glStencilFunc(GL_EQUAL, 1, 0xff);
+            glDepthFunc(GL_EQUAL);
+            glDepthMask(GL_FALSE);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE);
+            preview.draw(p*v, 0, ui, s.mode, eyeTime, 2);
+            glDisable(GL_BLEND);
+            glDisable(GL_STENCIL_TEST);
+            glStencilMask(0xff);
+            glDepthMask(GL_TRUE);
+            glDepthFunc(GL_GREATER);
+        }
     }
     timers.mark(3);
     const double afterOpaque = measure ? glfwGetTime() : 0;

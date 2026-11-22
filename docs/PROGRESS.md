@@ -54,3 +54,5 @@
 - Stage 2A.2: wireframe uses instanced scene geometry, screen-space edge widths, halos, per-mode highlights and open inspection covers. Brackets adjust width. Fly descent moved to left Ctrl because Q restores normal.
 
 - Stage 2A.3: thermal surfaces sample world-space temperature variation, feed HDR hot spots into the existing bloom, and display a 10–90 °C legend in Release and Debug.
+
+- Stage 2A.4: X-ray uses multisample 32F depth/stencil, transmissive Fresnel covers and stencil-limited additive highlights on the nearest hidden surface. Ordinary opaque geometry retains its depth.
