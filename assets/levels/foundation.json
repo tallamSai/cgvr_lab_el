@@ -125,6 +125,8 @@
     },
     {
       "name": "TEMPORARY cabinet",
+      "temperature": 18, "xrayTransparent": true, "xrayHidden": false,
+      "wireOnly": false, "depthOnly": false, "interactable": {"normal": false},
       "file": "inspection/temporary_cabinet.glb",
       "position": [-5, 0.5, 3],
       "scale": [1.1, 1, 0.55]

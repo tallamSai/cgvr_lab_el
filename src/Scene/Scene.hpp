@@ -1,4 +1,5 @@
 #pragma once
+#include "Scene/ModeVisibility.hpp"
 #include "Scene/Lighting.hpp"
 #include <glm/glm.hpp>
 #include <array>
@@ -43,6 +44,7 @@ struct Material {
     bool doubleSided = false;
 };
 struct Node {
+    ModeVisibility modes;
     bool staticBatch = false;
     std::string name;
     int parent = -1;

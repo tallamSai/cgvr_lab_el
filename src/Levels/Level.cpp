@@ -45,18 +45,35 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
             m = glm::scale(m, v(item.at("scale")));
         return m;
     };
+    auto modeFields = [](const auto &item, ModeVisibility m) {
+        m.temperature = item.value("temperature", m.temperature);
+        m.xrayHidden = item.value("xrayHidden", m.xrayHidden);
+        m.xrayTransparent = item.value("xrayTransparent", m.xrayTransparent);
+        m.wireOnly = item.value("wireOnly", m.wireOnly);
+        m.depthOnly = item.value("depthOnly", m.depthOnly);
+        if (int(m.wireOnly) + int(m.depthOnly) + int(m.xrayHidden) > 1)
+            throw std::runtime_error("Conflicting exclusive view modes on level entity");
+        if (item.contains("interactable"))
+            for (size_t k = 0; k < modeNames.size(); ++k)
+                m.interactable[k] = item.at("interactable").value(modeNames[k], m.interactable[k]);
+        return m;
+    };
     for (const auto &item : j.at("models")) {
         const auto first = scene.nodes.size();
         loader.append(scene, assets / fs::u8path(item.at("file").get<std::string>()), placement(item),
                       item.at("name"));
         const auto end = scene.nodes.size();
-        for (auto i = first; i < end; ++i)
+        const auto modes = modeFields(item, {});
+        for (auto i = first; i < end; ++i) {
             scene.nodes[i].staticBatch = item.value("staticBatch", false);
+            scene.nodes[i].modes = modes;
+        }
         for (const auto &instance : item.value("instances", nlohmann::json::array())) {
             // Duplicate placements reference the original mesh/material indices.
             const auto newRoot = scene.nodes.size();
             for (auto i = first; i < end; ++i) {
                 Node n = scene.nodes[i];
+                n.modes = modeFields(instance, modes);
                 if (i == first)
                     n.world = n.local = placement(instance);
                 else {

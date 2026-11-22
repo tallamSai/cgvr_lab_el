@@ -28,7 +28,7 @@ void Preview::upload(Scene scene) {
     // Bake only explicitly immutable architecture. Spatial bins retain useful culling granularity.
     std::map<std::tuple<size_t, int, int, int>, Mesh> batches;
     for (auto &node : scene.nodes)
-        if (node.staticBatch) {
+        if (node.staticBatch && node.modes.plain()) {
             glm::mat3 linear(node.world), normal = glm::transpose(glm::inverse(linear));
             bool flip = glm::determinant(linear) < 0;
             glm::ivec3 cell(glm::floor(glm::vec3(node.world[3]) / 8.f));
@@ -237,6 +237,7 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats) const {
     auto *stream = static_cast<std::byte *>(matrices.acquire(GL_SHADER_STORAGE_BUFFER, 4));
     for (size_t k = 0; k < instances.size(); ++k) {
         const auto &i = instances[k];
+        if (!nodes[i.node].modes.visible(ViewMode::Normal)) continue;
         bool outside = false;
         for (auto plane : planes) {
             auto n = glm::vec3(plane);
@@ -303,6 +304,7 @@ void Preview::shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange
     glProgramUniformMatrix4fv(shader, 0, 1, GL_FALSE, glm::value_ptr(vp));
     glProgramUniform4fv(shader, 8, 1, glm::value_ptr(originRange));
     for (const auto &node : nodes) {
+        if (!node.modes.visible(ViewMode::Normal)) continue;
         glProgramUniformMatrix4fv(shader, 4, 1, GL_FALSE, glm::value_ptr(node.world));
         for (auto i : node.meshes) {
             const auto &g = geometry[i];
