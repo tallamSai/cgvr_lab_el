@@ -168,6 +168,14 @@ size_t Preview::uploadDeformation(size_t meshIndex, MorphMesh &shape) {
     const auto bytes=(shape.endDirty-shape.firstDirty)*sizeof(Vertex);
     glNamedBufferSubData(geometry.at(meshIndex).vbo, shape.firstDirty*sizeof(Vertex), bytes,
                          vertices.data()+shape.firstDirty);
+    auto &g=geometry[meshIndex];
+    g.lo=shape.collider().lo; g.hi=shape.collider().hi;
+    for(auto &instance:instances) if(instance.mesh==meshIndex){
+        if(!instance.moved){instance.oldCenter=instance.center;instance.oldExtent=instance.extent;}
+        instance.moved=true;
+        updateBounds(instance);
+        castersChanged=true;
+    }
     shape.uploaded();
     return bytes;
 }

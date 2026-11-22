@@ -3,6 +3,19 @@
 #include <map>
 #include <stdexcept>
 namespace rs {
+float ColliderDescription::rayDistance(glm::vec3 origin,glm::vec3 direction) const {
+    float nearT=0.f,farT=1e20f;
+    for(int k=0;k<3;++k){
+        if(std::abs(direction[k])<1e-8f){
+            if(origin[k]<lo[k] || origin[k]>hi[k])return -1.f;
+            continue;
+        }
+        float a=(lo[k]-origin[k])/direction[k],b=(hi[k]-origin[k])/direction[k];
+        nearT=std::max(nearT,std::min(a,b)); farT=std::min(farT,std::max(a,b));
+        if(nearT>farT)return -1.f;
+    }
+    return nearT;
+}
 MorphMesh::MorphMesh(glm::vec3 size) : initialSize(size), size(size) {
     if (!glm::all(glm::greaterThan(size,glm::vec3(0)))) throw std::invalid_argument("Invalid morph dimensions");
     // Each face owns UV vertices. Its signed basis has cross(U,V) == outward normal.
@@ -39,6 +52,7 @@ MorphMesh::MorphMesh(glm::vec3 size) : initialSize(size), size(size) {
     for(const auto &entry:borders)seams.push_back(entry.second);
     previousNormals.resize(mesh.vertices.size());
     tangentU.resize(mesh.vertices.size());
+    bounds.lo=-size*.5f; bounds.hi=size*.5f;
     original=mesh.vertices;
     offsets.resize(original.size(),glm::vec3(0));
     uploaded();
@@ -56,9 +70,12 @@ void MorphMesh::evaluate(){
 }
 void MorphMesh::rebuildFrames(){
     if(!dirty())return;
+    bounds.lo=bounds.hi=mesh.vertices.front().position;
     const size_t lo=0, hi=mesh.vertices.size();
     // Central differences use adjacent UV samples, one-sided on the chart boundary.
     for(size_t k=lo;k<hi;++k){
+        bounds.lo=glm::min(bounds.lo,mesh.vertices[k].position);
+        bounds.hi=glm::max(bounds.hi,mesh.vertices[k].position);
         previousNormals[k]=mesh.vertices[k].normal;
         int i=k%row,j=(k/row)%row;
         auto u=mesh.vertices[k+(i<cells)].position-mesh.vertices[k-(i>0)].position;
@@ -95,6 +112,7 @@ void MorphMesh::rebuildFrames(){
 void MorphMesh::reset(){
     std::copy(original.begin(),original.end(),mesh.vertices.begin());
     std::fill(offsets.begin(),offsets.end(),glm::vec3(0));
+    bounds={Shape::Cube,-initialSize*.5f,initialSize*.5f,false,false};
     size=initialSize; weights=startWeights={1,0,0}; target=Shape::Cube; phase=1;
     firstDirty=0; endDirty=original.size();
 }
@@ -102,6 +120,7 @@ void MorphMesh::stretch(int axis,float metres){
     size[axis]=glm::clamp(size[axis]+metres,.10f,4.f); evaluate();
 }
 void MorphMesh::setShape(Shape shape){
+    bounds.shape=shape; bounds.transitioning=true;
     target=shape; startWeights=weights; phase=0;
 }
 void MorphMesh::cycle(){setShape(Shape((int(target)+1)%3));}
@@ -110,6 +129,7 @@ bool MorphMesh::advance(float seconds){
     phase=std::min(1.f,phase+seconds/.48f);
     auto end=glm::vec3(0); end[int(target)]=1;
     weights=glm::mix(startWeights,end,phase*phase*(3.f-2.f*phase));
+    bounds.transitioning=animating();
     evaluate(); return true;
 }
 bool MorphMesh::brushRay(glm::vec3 origin,glm::vec3 dir,float sigma,float amount){
@@ -126,6 +146,7 @@ bool MorphMesh::brushRay(glm::vec3 origin,glm::vec3 dir,float sigma,float amount
         nearest=dist; normal=glm::normalize(glm::cross(u,v));
     }
     if(nearest==1e20f)return false;
+    bounds.sculpted=true;
     auto hit=origin+dir*nearest;
     for(size_t i=0;i<original.size();++i){
         auto d=mesh.vertices[i].position-hit;

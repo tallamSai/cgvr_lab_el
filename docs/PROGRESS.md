@@ -76,3 +76,5 @@
 - Stage 2B.3 — Shading frames follow deformed grid derivatives. Seam blending tracks continuous shape weights; cylinder caps and cube faces retain hard edges, sphere seam normals agree.
 
 - Stage 2B.4 — Only editable vertex buffers allow dynamic updates. Upload submits the dirty span and returns its exact byte count; indices and VAOs stay resident.
+
+- Stage 2B.5 — Collider data exposes current local AABB, dimensions, shape, transition and sculpt flags. Upload refreshes instance bounds and invalidates affected shadow maps using old and new bounds.

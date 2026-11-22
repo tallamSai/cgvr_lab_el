@@ -3,6 +3,13 @@
 namespace rs {
 enum class Shape { Cube, Sphere, Cylinder };
 inline constexpr const char *shapeNames[] = {"Cube","Sphere","Cylinder"};
+struct ColliderDescription {
+    Shape shape=Shape::Cube;
+    glm::vec3 lo{}, hi{};
+    bool transitioning=false, sculpted=false;
+    glm::vec3 dimensions() const { return hi-lo; }
+    float rayDistance(glm::vec3 origin, glm::vec3 direction) const;
+};
 class MorphMesh {
 public:
     explicit MorphMesh(glm::vec3 dimensions);
@@ -13,6 +20,7 @@ public:
     void setShape(Shape shape);
     bool advance(float seconds);
     bool brushRay(glm::vec3 origin, glm::vec3 direction, float sigma, float amount);
+    const ColliderDescription &collider() const {return bounds;}
     Shape targetShape() const { return target; }
     bool animating() const { return phase < 1.f; }
     bool dirty() const { return firstDirty < endDirty; }
@@ -20,6 +28,7 @@ public:
     void uploaded() { firstDirty=mesh.vertices.size(); endDirty=0; }
 private:
     static constexpr int cells=16, row=cells+1, faceSize=row*row;
+    ColliderDescription bounds;
     Mesh mesh;
     std::vector<Vertex> original;
     std::vector<std::array<glm::vec3,3>> targets;
