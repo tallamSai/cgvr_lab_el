@@ -16,6 +16,9 @@ public:
     void carry(GeometryLab &,ViewMode,glm::vec3 eye,glm::vec3 direction,bool enabled,bool toggle,bool toss);
     bool holding()const;
     void character(Camera &,const Controls &,float dt,bool jump);
+    struct Stats { double stepMs=0;float penetration=0;unsigned active=0,contacts=0,sleeping=0; };
+    Stats stats;
+    void beginDropStudy(GeometryLab &lab);
     void step(float dt);
 };
 }

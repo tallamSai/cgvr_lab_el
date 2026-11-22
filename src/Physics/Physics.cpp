@@ -25,6 +25,8 @@
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
+#include <atomic>
+#include <chrono>
 #include <stdexcept>
 #include <vector>
 namespace rs {
@@ -68,7 +70,19 @@ RefConst<JPH::Shape> collisionShape(const Editable &o){
 }
 Quat jq(glm::quat q){return {q.x,q.y,q.z,q.w};}
 }
+struct ContactStats final : ContactListener {
+    std::atomic<unsigned> pairs{0};
+    std::atomic<float> peak{0};
+    void sample(const ContactManifold &m){
+        float v=peak.load(std::memory_order_relaxed);
+        while(v<m.mPenetrationDepth && !peak.compare_exchange_weak(v,m.mPenetrationDepth,std::memory_order_relaxed)){}
+    }
+    void OnContactAdded(const Body &,const Body &,const ContactManifold &m,ContactSettings &)override{++pairs;sample(m);}
+    void OnContactPersisted(const Body &,const Body &,const ContactManifold &m,ContactSettings &)override{sample(m);}
+    void OnContactRemoved(const SubShapeIDPair &)override{--pairs;}
+};
 struct Physics::Impl {
+    ContactStats contacts;
     GLuint vao{},vbo{},shader{};int lineCount=0;
     Layers layers;
     TempAllocatorImpl temp{8*1024*1024};
@@ -83,7 +97,7 @@ struct Physics::Impl {
     Impl(){world.Init(2048,0,4096,2048,layers,layers,layers);
         auto solver=world.GetPhysicsSettings();
         solver.mNumPositionSteps=4;solver.mNumVelocitySteps=12;solver.mPenetrationSlop=.002f;
-        solver.mTimeBeforeSleep=.65f;world.SetPhysicsSettings(solver);
+        world.SetContactListener(&contacts);solver.mTimeBeforeSleep=.65f;world.SetPhysicsSettings(solver);
     }
     ~Impl(){player=nullptr;glDeleteVertexArrays(1,&vao);glDeleteBuffers(1,&vbo);glDeleteProgram(shader);auto &bi=world.GetBodyInterface();
         for(auto &b:bodies){bi.RemoveBody(b.id);bi.DestroyBody(b.id);}
@@ -220,7 +234,27 @@ void Physics::character(Camera &camera,const Controls &input,float dt,bool jump)
         p->world.GetDefaultLayerFilter(1),{},{},p->temp);
     camera.current=gv(c.GetPosition())+glm::vec3(0,1.65f,0);
 }
+void Physics::beginDropStudy(GeometryLab &lab){
+    if(lab.editables().size()!=3)throw std::runtime_error("--phys requires the three chamber tests");
+    auto &bi=p->world.GetBodyInterface();int bar=-1;
+    for(size_t i=0;i<p->bodies.size();++i){
+        auto &o=lab.editables()[i];auto &b=p->bodies[i];o.shape.reset();
+        o.position=o.spec.position;o.rotation=glm::quat(1,0,0,0);o.moved=true;
+        b.previous=b.current={o.position,o.rotation};
+        bi.SetPositionAndRotation(b.id,jv(o.position),Quat::sIdentity(),EActivation::Activate);
+        bi.SetLinearAndAngularVelocity(b.id,Vec3::sZero(),Vec3::sZero());
+        const auto &socket=lab.socketEntities()[o.socket].spec;
+        if(socket.dimensions.x>2.f){
+            bar=int(i);
+            for(int k=0;k<3;++k)o.shape.stretch(k,socket.dimensions[k]-o.spec.size[k]);
+        }
+    }
+    if(bar<0)throw std::runtime_error("Drop study requires a bar socket");
+    synchronize(lab,-1);
+}
 void Physics::step(float dt){
+    auto start=std::chrono::steady_clock::now();
+    p->contacts.peak.store(0);
     if(holding()){
         auto &bi=p->world.GetBodyInterface();auto id=p->bodies[p->held].id;
         auto pos=gv(bi.GetCenterOfMassPosition(id)),delta=p->holdTarget-pos;
@@ -244,5 +278,9 @@ void Physics::step(float dt){
     if(p->world.Update(dt,1,&p->temp,&p->jobs)!=EPhysicsUpdateError::None)throw std::runtime_error("Jolt update capacity exceeded");
     auto &bi=p->world.GetBodyInterface();
     for(auto &b:p->bodies){RVec3 x;Quat q;bi.GetPositionAndRotation(b.id,x,q);b.current={gv(x),gq(q)};}
+    stats.active=stats.sleeping=0;
+    for(auto &b:p->bodies){if(bi.IsActive(b.id))++stats.active;else if(!b.kinematic)++stats.sleeping;}
+    stats.penetration=p->contacts.peak.load();stats.contacts=p->contacts.pairs.load();
+    stats.stepMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
 }
 }

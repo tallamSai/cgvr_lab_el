@@ -30,6 +30,7 @@ class Bench {
     double morphSeconds=0, morphActiveSeconds=0, morphMaxSeconds=0;
     size_t morphBytes=0, morphFrames=0;
     bool morphSequence=false;
+    size_t physSteps=0,activeSum=0,contactSum=0;double physicsSum=0;float maxPenetration=0;unsigned sleeping=0;bool physSequence=false,governorEnabled=false;
     unsigned clockSamples=0,maxClock=0,maxTemp=0;unsigned long long clockSum=0,throttleFlags=0;
     double submitSeconds = 0, swapSeconds = 0;
     bool complete(double now);

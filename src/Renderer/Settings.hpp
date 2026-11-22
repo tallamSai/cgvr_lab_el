@@ -3,6 +3,7 @@
 #include <array>
 namespace rs {
 struct RenderSettings {
+    double physicsMs=0;unsigned activeBodies=0,contacts=0;
     bool colliders=false;
     bool governor=true, thermalSlow=false;
     int tier=0;float renderScale=1.f, budgetMs=1000.f/90.f;

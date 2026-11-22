@@ -47,6 +47,7 @@ int main(int argc, char **argv) {
     bool sync = true, screenshot = false, borderless = false, profile = false;
     bool benchmark = false, pathBench = false;
     int preset = 2;
+    bool physBench=false,dropStarted=false;
     bool benchGovernor=false,capExplicit=false;
     bool morphSequence=false;
     double morphStart=-1;
@@ -55,6 +56,7 @@ int main(int argc, char **argv) {
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
+            if(a=="--phys"){physBench=true;continue;}
             if (a == "--governor"){benchGovernor=true;continue;}
             if (a == "--morph") {morphSequence=true;continue;}
             if (a == "--bench") {
@@ -126,6 +128,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     if (benchmark) {
+        if(physBench && (!pathBench || morphSequence))throw std::runtime_error("--phys requires --bench and its own run");
         if (morphSequence && !pathBench) throw std::runtime_error("--morph requires --bench");
         if (pathBench) {
             SYSTEM_POWER_STATUS power{};
@@ -195,7 +198,7 @@ int main(int argc, char **argv) {
             input.fullscreen();
         rs::Camera camera;
         rs::Bench bench(pathBench);
-        bench.morphSequence=morphSequence;
+        bench.morphSequence=morphSequence;bench.physSequence=physBench;bench.governorEnabled=benchGovernor;
         rs::FramePacer pacer;
         rs::Telemetry telemetry(w);
         telemetry.settings.preset = preset;
@@ -309,13 +312,24 @@ int main(int argc, char **argv) {
             // Limit recovery after a breakpoint or window drag to eight physics steps.
             accumulator = std::min(accumulator + elapsed, 8 * tick);
             camera.look(input.mouseDelta());
+            const bool onPath=pathBench && ready && rendered>=warmup;
+            if(onPath && physBench && !dropStarted){physics.beginDropStudy(lab);dropStarted=true;}
             while (accumulator >= tick) {
                 bool jump=input.pressed(rs::Action::Jump) && input.captured() && !benchmark;
                 if(ready)physics.character(camera,input,float(tick),jump);
-                if(ready)physics.step(float(tick));
+                if(ready){
+                    physics.step(float(tick));const auto &data=physics.stats;
+                    telemetry.settings.physicsMs=data.stepMs;telemetry.settings.activeBodies=data.active;
+                    telemetry.settings.contacts=data.contacts;
+                    if(onPath){
+                        ++bench.physSteps;bench.physicsSum+=data.stepMs;bench.activeSum+=data.active;
+                        bench.contactSum+=data.contacts;bench.sleeping=data.sleeping;
+                        bench.maxPenetration=std::max(bench.maxPenetration,data.penetration);
+                    }
+                }
                 accumulator -= tick;
             }
-            const bool onPath = pathBench && ready && rendered >= warmup;
+
             glm::vec3 eye = glm::mix(camera.previous, camera.current, float(accumulator / tick));
             const auto view =
                 onPath ? bench.view(now, eye) : camera.view(static_cast<float>(accumulator / tick));
@@ -340,7 +354,7 @@ int main(int argc, char **argv) {
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
             if(measureMorph){
-                if(morphStart<0)morphStart=now;
+                if(morphStart<0){morphStart=now;lab.editables()[0].position=lab.editables()[0].spec.position;lab.editables()[0].moved=true;}
                 lab.scripted(now-morphStart);
             }
             lab.advance(float(elapsed));
