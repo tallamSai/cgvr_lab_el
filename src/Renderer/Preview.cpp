@@ -135,7 +135,9 @@ void Preview::upload(Scene scene) {
         glCreateVertexArrays(1, &g.vao);
         glCreateBuffers(1, &g.vbo);
         glCreateBuffers(1, &g.ebo);
-        glNamedBufferStorage(g.vbo, src.vertices.size() * sizeof(Vertex), src.vertices.data(), src.deformable ? GL_DYNAMIC_STORAGE_BIT : 0);
+        g.dynamic=src.deformable;
+        if(g.dynamic) glNamedBufferData(g.vbo,src.vertices.size()*sizeof(Vertex),src.vertices.data(),GL_STREAM_DRAW);
+        else glNamedBufferStorage(g.vbo,src.vertices.size()*sizeof(Vertex),src.vertices.data(),0);
         glNamedBufferStorage(g.ebo, src.indices.size() * sizeof(uint32_t), src.indices.data(), 0);
         glVertexArrayVertexBuffer(g.vao, 0, g.vbo, 0, sizeof(Vertex));
         glVertexArrayElementBuffer(g.vao, g.ebo);
@@ -178,10 +180,11 @@ void Preview::upload(Scene scene) {
 size_t Preview::uploadDeformation(size_t meshIndex, MorphMesh &shape) {
     if(!shape.dirty()) return 0;
     const auto &vertices=shape.geometry().vertices;
-    const auto bytes=(shape.endDirty-shape.firstDirty)*sizeof(Vertex);
-    glNamedBufferSubData(geometry.at(meshIndex).vbo, shape.firstDirty*sizeof(Vertex), bytes,
-                         vertices.data()+shape.firstDirty);
+    const auto bytes=vertices.size()*sizeof(Vertex);
     auto &g=geometry[meshIndex];
+    // Replace the store so pending draws can finish reading its previous contents.
+    glNamedBufferData(g.vbo,bytes,nullptr,GL_STREAM_DRAW);
+    glNamedBufferSubData(g.vbo,0,bytes,vertices.data());
     g.lo=shape.collider().lo; g.hi=shape.collider().hi;
     for(auto &instance:instances) if(instance.mesh==meshIndex){
         if(!instance.moved){instance.oldCenter=instance.center;instance.oldExtent=instance.extent;}
@@ -201,6 +204,7 @@ void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telem
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_CULL_FACE);glCullFace(GL_BACK);glEnable(GL_FRAMEBUFFER_SRGB);glUseProgram(ghostProgram);
     glProgramUniformMatrix4fv(ghostProgram,0,1,GL_FALSE,glm::value_ptr(vp));
+    GLint viewport[4];glGetIntegerv(GL_VIEWPORT,viewport);glProgramUniform2f(ghostProgram,6,float(viewport[2]),float(viewport[3]));
     glProgramUniform3fv(ghostProgram,5,1,glm::value_ptr(eye));glBindTextureUnit(15,depth);
     for(const auto &s:ghosts){
         glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,float(s.matched));
@@ -252,6 +256,7 @@ unsigned Preview::consumeCasterChanges(const Lighting &rig) {
     unsigned mask = 0;
     for (auto &i : instances)
         if (i.moved) {
+            if(!geometry[i.mesh].dynamic) mask |= 128;
             for (int bit = 0; bit < 2; ++bit) {
                 int id = bit == 0 ? rig.spot : rig.point;
                 if (id < 0)
@@ -269,7 +274,19 @@ unsigned Preview::consumeCasterChanges(const Lighting &rig) {
                     return axial + r >= 0 && radial * c - axial * sqrtf(std::max(0.f, 1 - c * c)) <= r;
                 };
                 if (overlaps(i.oldCenter, i.oldExtent) || overlaps(i.center, i.extent))
-                    mask |= 1u << bit;
+                {
+                    if(bit==0){mask|=1;continue;}
+                    for(int f=0;f<6;++f){
+                        auto inFace=[&](glm::vec3 c,glm::vec3 e){
+                            auto d=c-glm::vec3(light.positionRange);
+                            int axis=f/2;
+                            float far=(f%2?-1.f:1.f)*d[axis]+e[axis];
+                            return far>=0 && far>=std::abs(d[(axis+1)%3])-e[(axis+1)%3] &&
+                                            far>=std::abs(d[(axis+2)%3])-e[(axis+2)%3];
+                        };
+                        if(inFace(i.oldCenter,i.oldExtent)||inFace(i.center,i.extent))mask|=2u<<f;
+                    }
+                }
             }
             i.moved = false;
         }
@@ -380,16 +397,20 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
     for (int i = 0; i < Channels; ++i)
         glBindSampler(i, 0);
 }
-void Preview::shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange) const {
+void Preview::shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange,bool dynamic) const {
     glUseProgram(shader);
     glDisable(GL_CULL_FACE);
     glProgramUniformMatrix4fv(shader, 0, 1, GL_FALSE, glm::value_ptr(vp));
     glProgramUniform4fv(shader, 8, 1, glm::value_ptr(originRange));
-    for (const auto &node : nodes) {
-        if (!node.modes.visible(ViewMode::Normal)) continue;
-        glProgramUniformMatrix4fv(shader, 4, 1, GL_FALSE, glm::value_ptr(node.world));
-        for (auto i : node.meshes) {
-            const auto &g = geometry[i];
+    auto x=glm::row(vp,0),y=glm::row(vp,1),z=glm::row(vp,2),w=glm::row(vp,3);
+    glm::vec4 planes[]={w+x,w-x,w+y,w-y,z,w-z};
+    for(size_t id:candidates[0]){
+        const auto &inst=instances[id];
+        const auto &g=geometry[inst.mesh];if(g.dynamic!=dynamic)continue;
+        bool outside=false;
+        for(auto p:planes)if(glm::dot(glm::vec3(p),inst.center)+p.w+glm::dot(glm::abs(glm::vec3(p)),inst.extent)<0){outside=true;break;}
+        if(outside)continue;
+        glProgramUniformMatrix4fv(shader,4,1,GL_FALSE,glm::value_ptr(nodes[inst.node].world));
             const auto &s = surfaces[g.material];
             const auto &m = s.material;
             const auto &b = m.maps[Base];
@@ -399,7 +420,6 @@ void Preview::shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange
             glProgramUniform2f(shader, 10, m.base.a, m.alpha == "MASK" ? m.cutoff : -1.f);
             glBindVertexArray(g.vao);
             glDrawElements(GL_TRIANGLES, g.count, GL_UNSIGNED_INT, nullptr);
-        }
     }
     glBindSampler(0, 0);
 }

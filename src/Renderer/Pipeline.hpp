@@ -1,4 +1,5 @@
 #pragma once
+#include "Renderer/Governor.hpp"
 #include "Renderer/Environment.hpp"
 #include "Renderer/Targets.hpp"
 #include "Renderer/PassTimers.hpp"
@@ -12,6 +13,7 @@ class Pipeline {
     Targets targets;
     Post post;
     Environment environment;
+    Governor governor;size_t lastSample=0;
     PassTimers timers;
     Lighting rig;
     GLuint cull{}, depthProgram{}, tone{}, sky{}, vao{}, lightBuffer{}, tileBuffer{};
@@ -25,7 +27,8 @@ class Pipeline {
     int shadowSize = 0, tiles = 0;
     glm::mat4 spotMatrix{1};
     bool pendingProbe = false, loaded = false;
-    unsigned shadowDirty = 3;
+    unsigned shadowDirty = 3, dynamicFaces=127;
+    GLuint staticSpot{},staticPoint{};
     void resizeShadows(int size);
     void shadows(Preview &, int count);
     void cullLights(const glm::mat4 &, const glm::mat4 &, int, int, int);

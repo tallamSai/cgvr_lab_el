@@ -5,6 +5,7 @@
 #include "Core/Controls.hpp"
 #include "Core/FrameTrace.hpp"
 #include "Core/Bench.hpp"
+#include "Core/GpuMonitor.hpp"
 #include "Levels/Level.hpp"
 #include "Renderer/Preview.hpp"
 #include "Renderer/Pipeline.hpp"
@@ -45,6 +46,7 @@ int main(int argc, char **argv) {
     bool sync = true, screenshot = false, borderless = false, profile = false;
     bool benchmark = false, pathBench = false;
     int preset = 2;
+    bool benchGovernor=false,capExplicit=false;
     bool morphSequence=false;
     double morphStart=-1;
     rs::ViewMode initialMode = rs::ViewMode::Normal;
@@ -52,6 +54,7 @@ int main(int argc, char **argv) {
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
+            if (a == "--governor"){benchGovernor=true;continue;}
             if (a == "--morph") {morphSequence=true;continue;}
             if (a == "--bench") {
                 pathBench = true;
@@ -104,7 +107,7 @@ int main(int argc, char **argv) {
             if (a == "--frames")
                 limit = n;
             else if (a == "--cap")
-                cap = n;
+                {cap = n;capExplicit=true;}
             else if (a == "--channel" && n <= 4)
                 inspect = n;
             else if (a == "--warmup")
@@ -196,6 +199,9 @@ int main(int argc, char **argv) {
         telemetry.settings.preset = preset;
         telemetry.settings.mode = initialMode;
         auto requestedMode = initialMode;
+        if(!benchmark && !capExplicit && preset==2)cap=90;
+        telemetry.settings.governor=!benchmark||benchGovernor;
+        rs::GpuMonitor monitor(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
         telemetry.cap = cap;
         telemetry.vsync = sync;
         glfwSwapInterval(sync);
@@ -308,6 +314,11 @@ int main(int argc, char **argv) {
             glm::vec3 eye = glm::mix(camera.previous, camera.current, float(accumulator / tick));
             const auto view =
                 onPath ? bench.view(now, eye) : camera.view(static_cast<float>(accumulator / tick));
+            if(monitor.sample(now) && onPath){
+                bench.clockSum+=monitor.mhz;++bench.clockSamples;bench.maxClock=monitor.maxMHz;
+                bench.maxTemp=std::max(bench.maxTemp,monitor.temp);bench.throttleFlags|=monitor.flags;
+            }
+            telemetry.settings.thermalSlow=(monitor.flags&0x20)!=0;
             if (onPath && now >= nextPowerCheck) {
                 SYSTEM_POWER_STATUS power{};
                 if (!GetSystemPowerStatus(&power) || power.ACLineStatus != 1)

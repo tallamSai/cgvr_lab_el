@@ -26,10 +26,17 @@ vec3 depthDisplay(){
     return ramp*(1.-.23*band);
 }
 layout(location=9) uniform float dissolve;
+layout(location=10) uniform float renderScale;
 void shade() {
     if(viewMode==4){ color=vec4(depthDisplay(),1); return; }
     vec2 radial = 2. * uv - 1., shift = radial * dot(radial, radial) * lens.z / vec2(textureSize(hdr, 0));
     vec3 x = texture(hdr, uv).rgb;
+    if(renderScale<.999){
+        vec2 d=1./vec2(textureSize(hdr,0));
+        vec3 blur=(texture(hdr,uv+vec2(d.x,0)).rgb+texture(hdr,uv-vec2(d.x,0)).rgb+
+                   texture(hdr,uv+vec2(0,d.y)).rgb+texture(hdr,uv-vec2(0,d.y)).rgb)*.25;
+        x=max(vec3(0),x+clamp(x-blur,-.2*x,.2*x)*.65);
+    }
     if (lens.z > 0.) {
         x.r = texture(hdr, clamp(uv + shift, 0., 1.)).r;
         x.b = texture(hdr, clamp(uv - shift, 0., 1.)).b;

@@ -3,6 +3,9 @@
 #include <array>
 namespace rs {
 struct RenderSettings {
+    bool governor=true, thermalSlow=false;
+    int tier=0;float renderScale=1.f, budgetMs=1000.f/90.f;
+
     ViewMode mode = ViewMode::Normal;
     float dissolve = 0.f;
     float wireWidth = 1.15f;

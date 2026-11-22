@@ -83,6 +83,8 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
     out << " morph=" << int(morphSequence) << " morph_cpu_ms=" << (1000*morphSeconds/n)
         << " morph_active_ms=" << (morphFrames?1000*morphActiveSeconds/morphFrames:0.)
         << " morph_max_ms=" << 1000*morphMaxSeconds << " upload_bytes=" << morphBytes;
+    if(clockSamples)out<<" gpu_clock_mhz="<<clockSum/clockSamples<<" gpu_max_clock_mhz="<<maxClock
+        <<" gpu_temp_c="<<maxTemp<<" throttle_flags=0x"<<std::hex<<throttleFlags<<std::dec;
     out << " shadow_gpu_ms=" << shadowMs << " vram_MB=";
     if (mb >= 0)
         out << mb;

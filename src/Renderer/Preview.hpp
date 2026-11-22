@@ -12,7 +12,7 @@ class Preview {
     Preview(const Preview &) = delete;
     Preview &operator=(const Preview &) = delete;
     unsigned materialProgram() const { return program; }
-    void shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange) const;
+    void shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange,bool dynamic=false) const;
     void setNodeLocal(size_t node, const glm::mat4 &local);
     unsigned consumeCasterChanges(const Lighting &rig);
     void upload(Scene scene);
@@ -26,7 +26,7 @@ class Preview {
     struct Geometry {
         unsigned vao{}, vbo{}, ebo{};
         glm::vec3 lo{}, hi{};
-        int count{};
+        int count{}; bool dynamic=false;
         size_t material{};
     };
     struct Surface {

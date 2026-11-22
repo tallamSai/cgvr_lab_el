@@ -30,6 +30,7 @@ class Bench {
     double morphSeconds=0, morphActiveSeconds=0, morphMaxSeconds=0;
     size_t morphBytes=0, morphFrames=0;
     bool morphSequence=false;
+    unsigned clockSamples=0,maxClock=0,maxTemp=0;unsigned long long clockSum=0,throttleFlags=0;
     double submitSeconds = 0, swapSeconds = 0;
     bool complete(double now);
     void write(const std::filesystem::path &, int preset, const std::array<double, 13> &gpu,

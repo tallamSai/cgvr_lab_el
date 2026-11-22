@@ -64,8 +64,8 @@ Pipeline::~Pipeline() {
     glDeleteVertexArrays(1, &vao);
     GLuint buffers[] = {lightBuffer, tileBuffer};
     glDeleteBuffers(2, buffers);
-    GLuint tex[] = {pointMap, spotMap};
-    glDeleteTextures(2, tex);
+    GLuint tex[] = {pointMap, spotMap,staticSpot,staticPoint};
+    glDeleteTextures(4, tex);
     glDeleteFramebuffers(1, &shadowFbo);
 }
 void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
@@ -105,7 +105,9 @@ void Pipeline::resizeShadows(int size) {
     glDeleteTextures(1, &pointMap);
     glCreateTextures(GL_TEXTURE_2D, 1, &spotMap);
     glCreateTextures(GL_TEXTURE_CUBE_MAP, 1, &pointMap);
-    for (auto t : {spotMap, pointMap}) {
+    glDeleteTextures(1,&staticSpot);glDeleteTextures(1,&staticPoint);
+    glCreateTextures(GL_TEXTURE_2D,1,&staticSpot);glCreateTextures(GL_TEXTURE_CUBE_MAP,1,&staticPoint);
+    for (auto t : {spotMap, pointMap,staticSpot,staticPoint}) {
         glTextureStorage2D(t, 1, GL_DEPTH_COMPONENT32F, size, size);
         glTextureParameteri(t, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTextureParameteri(t, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -114,35 +116,42 @@ void Pipeline::resizeShadows(int size) {
     }
 }
 void Pipeline::shadows(Preview &preview, int count) {
-    glBeginQuery(GL_TIME_ELAPSED, shadowQuery);
+    if(!shadowPending)glBeginQuery(GL_TIME_ELAPSED, shadowQuery);
     glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo);
     glViewport(0, 0, shadowSize, shadowSize);
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     glClearDepth(1.);
-    if ((shadowDirty & 1) && rig.spot >= 0 && rig.spot < count) {
+    auto renderFace=[&](GLuint cache,GLuint live,int layer,bool refresh,const glm::mat4 &vp,glm::vec4 origin){
+        bool cube=cache==staticPoint;
+        auto attach=[&](GLuint tex){
+            if(cube)glNamedFramebufferTextureLayer(shadowFbo,GL_DEPTH_ATTACHMENT,tex,0,layer);
+            else glNamedFramebufferTexture(shadowFbo,GL_DEPTH_ATTACHMENT,tex,0);
+        };
+        if(refresh){attach(cache);glClear(GL_DEPTH_BUFFER_BIT);preview.shadow(depthProgram,vp,origin,false);}
+        GLenum target=cube?GL_TEXTURE_CUBE_MAP:GL_TEXTURE_2D;
+        glCopyImageSubData(cache,target,0,0,0,layer,live,target,0,0,0,layer,shadowSize,shadowSize,1);
+        attach(live);preview.shadow(depthProgram,vp,origin,true);
+    };
+    if (((shadowDirty|dynamicFaces) & 1) && rig.spot >= 0 && rig.spot < count) {
         auto &l = rig.lights[rig.spot];
         glm::vec3 pos(l.positionRange), d(l.directionType);
         auto up = std::abs(d.y) > .98f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
         spotMatrix = glm::perspectiveRH_ZO(2 * acosf(l.cone.y), 1.f, .05f, l.positionRange.w) *
                      glm::lookAt(pos, pos + d, up);
-        glNamedFramebufferTexture(shadowFbo, GL_DEPTH_ATTACHMENT, spotMap, 0);
-        checkFramebuffer(shadowFbo);
-        glClear(GL_DEPTH_BUFFER_BIT);
-        preview.shadow(depthProgram, spotMatrix, glm::vec4(0));
+        renderFace(staticSpot,spotMap,0,shadowDirty&1,spotMatrix,glm::vec4(0));
     }
-    if ((shadowDirty & 2) && rig.point >= 0 && rig.point < count) {
+    if (((shadowDirty & 2)||(dynamicFaces & 126)) && rig.point >= 0 && rig.point < count) {
         auto l = rig.lights[rig.point].positionRange;
         auto proj = glm::perspectiveRH_ZO(glm::radians(90.f), 1.f, .025f, l.w);
         for (int i = 0; i < 6; ++i) {
-            glNamedFramebufferTextureLayer(shadowFbo, GL_DEPTH_ATTACHMENT, pointMap, 0, i);
-            checkFramebuffer(shadowFbo);
-            glClear(GL_DEPTH_BUFFER_BIT);
-            preview.shadow(depthProgram, proj * face(glm::vec3(l), i), l);
+            if((shadowDirty & 2)||(dynamicFaces & (2u<<i)))
+                renderFace(staticPoint,pointMap,i,shadowDirty&2,proj*face(glm::vec3(l),i),l);
         }
     }
-    glEndQuery(GL_TIME_ELAPSED);
+    dynamicFaces=0;
+    if(!shadowPending)glEndQuery(GL_TIME_ELAPSED);
     shadowPending = true;
 }
 void Pipeline::cullLights(const glm::mat4 &v, const glm::mat4 &p, int w, int h, int count) {
@@ -225,9 +234,14 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     constexpr int samples[] = {1, 2, 2, 4}, res[] = {256, 512, 1024, 2048}, budget[] = {4, 12, 32, 64};
     int count = s.lighting ? std::min(budget[s.preset], rig.count) : 0;
     auto p = glm::perspectiveRH_ZO(glm::radians(62.f), float(w) / h, 150.f, .05f);
+    int nativeW=w,nativeH=h;
+    governor.update(s,glfwGetTime(),std::accumulate(timers.latest.begin(),timers.latest.end(),0.),timers.sequence!=lastSample);
+    lastSample=timers.sequence;
+    w=std::max(1,int(std::round(w*s.renderScale)));h=std::max(1,int(std::round(h*s.renderScale)));
     targets.resize(w, h, s.msaa ? samples[s.preset] : 1);
     resizeShadows(res[s.preset]);
-    shadowDirty |= preview.consumeCasterChanges(rig);
+    dynamicFaces |= preview.consumeCasterChanges(rig);
+    if(dynamicFaces & 128) shadowDirty=3;
     if (pendingProbe) {
         shadows(preview, rig.count);
         shadowDirty = 0;
@@ -238,7 +252,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     const double cpuStart = measure ? glfwGetTime() : 0;
     // Geometry and lights in these levels are immutable after upload. Regenerate on
     // level replacement or resolution changes; all camera positions share the same maps.
-    if (loaded && s.shadows && shadowDirty) {
+    if (loaded && s.shadows && (shadowDirty||dynamicFaces)) {
         shadows(preview, rig.count);
         shadowDirty = 0;
     }
@@ -301,12 +315,14 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         for (int i = 5; i <= 12; ++i)
             timers.mark(i);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0,0,nativeW,nativeH);
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_FRAMEBUFFER_SRGB);
     glBindTextureUnit(0, image);
     glBindSampler(0, 0);
     glUseProgram(tone);
     if (s.mode != ViewMode::Normal) glBindTextureUnit(1, targets.depth());
+    glProgramUniform1f(tone, 10, s.renderScale);
     glProgramUniform1f(tone, 9, s.dissolve);
     if(s.mode != ViewMode::Normal)glProgramUniform2f(tone, 7, p[3][2], p[2][2]);
     glProgramUniform1i(tone, 8, static_cast<int>(s.mode));

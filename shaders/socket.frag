@@ -3,8 +3,9 @@ in vec3 world;in vec3 n;in vec2 uv;
 layout(binding=15) uniform sampler2D sceneDepth;
 layout(location=4) uniform vec4 socket;layout(location=5) uniform vec3 eye;
 layout(location=0) out vec4 color;
+layout(location=6) uniform vec2 nativeSize;
 void main(){
-    if(gl_FragCoord.z+.000025 < texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r)discard;
+    if(gl_FragCoord.z+.000025 < texture(sceneDepth,gl_FragCoord.xy/nativeSize).r)discard;
     vec2 d=min(uv,1.-uv)/max(fwidth(uv),vec2(.00001));
     float outline=1.-smoothstep(.55,1.8,min(d.x,d.y));
     float rim=pow(1.-abs(dot(normalize(n),normalize(eye-world))),2.);

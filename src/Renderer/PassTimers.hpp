@@ -37,11 +37,13 @@ class PassTimers {
             if(ms>12.)++tail.above12;
             if(count==1||ms>tail.worstMs){tail.worstMs=ms;tail.worstPasses=latest;tail.eye=s.eye;tail.worstFrame=s.frame;}
         }
+        ++sequence;
         s.pending = false;
     }
 
   public:
     std::array<double, 13> latest{};
+    size_t sequence=0;
     PassTimers() {
         for (auto &s : slots)
             glGenQueries(14, s.q);

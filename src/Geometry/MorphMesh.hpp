@@ -32,7 +32,7 @@ class MorphMesh {
     }
 
   private:
-    static constexpr int cells = 16, row = cells + 1, faceSize = row * row;
+    static constexpr int cells = 8, row = cells + 1, faceSize = row * row;
     ColliderDescription bounds;
     Mesh mesh;
     std::vector<Vertex> original;
