@@ -84,6 +84,7 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
         << " morph_active_ms=" << (morphFrames?1000*morphActiveSeconds/morphFrames:0.)
         << " morph_max_ms=" << 1000*morphMaxSeconds << " upload_bytes=" << morphBytes;
     out<<" phys="<<int(physSequence)<<" governor="<<int(governorEnabled)
+       <<" peak_tier="<<peakTier<<" min_render_scale="<<minScale
        <<" physics_ms="<<(physSteps?physicsSum/physSteps:0.)
        <<" active_bodies="<<(physSteps?double(activeSum)/physSteps:0.)<<" contacts="<<(physSteps?double(contactSum)/physSteps:0.)
        <<" max_penetration_m="<<maxPenetration<<" sleeping_bodies="<<sleeping;

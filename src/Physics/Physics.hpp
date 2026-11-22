@@ -2,23 +2,33 @@
 #include <memory>
 #include <glm/glm.hpp>
 namespace rs {
-class GeometryLab;enum class ViewMode;struct Scene;struct Camera;class Controls;
+class GeometryLab;
+enum class ViewMode;
+struct Scene;
+struct Camera;
+class Controls;
 class Physics {
     struct Impl;
     std::unique_ptr<Impl> p;
-public:
+
+  public:
     Physics();
     ~Physics();
-    void load(const Scene &scene,GeometryLab &lab);
-    void interpolate(GeometryLab &lab,float alpha);
-    void synchronize(GeometryLab &lab,int scripted=-1);
+    void load(const Scene &scene, GeometryLab &lab);
+    void interpolate(GeometryLab &lab, float alpha);
+    void synchronize(GeometryLab &lab, int scripted = -1);
     void debugDraw(const glm::mat4 &vp) const;
-    void carry(GeometryLab &,ViewMode,glm::vec3 eye,glm::vec3 direction,bool enabled,bool toggle,bool toss);
-    bool holding()const;
-    void character(Camera &,const Controls &,float dt,bool jump);
-    struct Stats { double stepMs=0;float penetration=0;unsigned active=0,contacts=0,sleeping=0; };
+    void carry(GeometryLab &, ViewMode, glm::vec3 eye, glm::vec3 direction, bool enabled, bool toggle,
+               bool toss);
+    bool holding() const;
+    void character(Camera &, const Controls &, float dt, bool jump, bool bob = false);
+    struct Stats {
+        double stepMs = 0;
+        float penetration = 0;
+        unsigned active = 0, contacts = 0, sleeping = 0;
+    };
     Stats stats;
     void beginDropStudy(GeometryLab &lab);
     void step(float dt);
 };
-}
+} // namespace rs

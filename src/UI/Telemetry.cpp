@@ -149,6 +149,7 @@ void Telemetry::overlay(bool interactive) {
         if (ImGui::CollapsingHeader("Renderer")) {
             ImGui::Combo("Preset", &settings.preset, "Low\0Medium\0High\0Ultra\0");
             ImGui::Text("Physics %.3f ms   Active %u   Contacts %u",settings.physicsMs,settings.activeBodies,settings.contacts);
+            ImGui::Checkbox("Walking head bob",&settings.headBob);
             ImGui::Checkbox("Static collider outlines",&settings.colliders);
             ImGui::Checkbox("Adaptive quality",&settings.governor);
             ImGui::SliderFloat("GPU budget (ms)",&settings.budgetMs,6.94f,16.67f);

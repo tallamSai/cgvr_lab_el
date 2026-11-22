@@ -316,7 +316,7 @@ int main(int argc, char **argv) {
             if(onPath && physBench && !dropStarted){physics.beginDropStudy(lab);dropStarted=true;}
             while (accumulator >= tick) {
                 bool jump=input.pressed(rs::Action::Jump) && input.captured() && !benchmark;
-                if(ready)physics.character(camera,input,float(tick),jump);
+                if(ready)physics.character(camera,input,float(tick),jump,telemetry.settings.headBob);
                 if(ready){
                     physics.step(float(tick));const auto &data=physics.stats;
                     telemetry.settings.physicsMs=data.stepMs;telemetry.settings.activeBodies=data.active;
@@ -331,6 +331,7 @@ int main(int argc, char **argv) {
             }
 
             glm::vec3 eye = glm::mix(camera.previous, camera.current, float(accumulator / tick));
+            eye.y+=glm::mix(camera.previousBob,camera.currentBob,float(accumulator/tick));
             const auto view =
                 onPath ? bench.view(now, eye) : camera.view(static_cast<float>(accumulator / tick));
             if(monitor.sample(now) && onPath){
@@ -354,7 +355,8 @@ int main(int argc, char **argv) {
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
             if(measureMorph){
-                if(morphStart<0){morphStart=now;lab.editables()[0].position=lab.editables()[0].spec.position;lab.editables()[0].moved=true;}
+                if(morphStart<0){if(lab.editables().empty())throw std::runtime_error("--morph requires an editable body");
+                    morphStart=now;lab.editables()[0].position=lab.editables()[0].spec.position;lab.editables()[0].moved=true;}
                 lab.scripted(now-morphStart);
             }
             lab.advance(float(elapsed));
@@ -367,6 +369,7 @@ int main(int argc, char **argv) {
                 if(uploaded){bench.morphActiveSeconds+=cost;++bench.morphFrames;}
             }
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
+            if(onPath){bench.peakTier=std::max(bench.peakTier,telemetry.settings.tier);bench.minScale=std::min(bench.minScale,telemetry.settings.renderScale);}
             const double overlayStart = profile ? glfwGetTime() : 0;
             if(ready && telemetry.settings.colliders)physics.debugDraw(glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view);
             statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);

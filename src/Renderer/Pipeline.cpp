@@ -346,7 +346,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glDisable(GL_FRAMEBUFFER_SRGB);
-    preview.drawSockets(p*v,eye,targets.depth(),ui);
+    preview.drawSockets(p*v,eye,targets.depth(),ui,nativeW,nativeH);
     if (shadowPending) {
         GLint ready = 0;
         glGetQueryObjectiv(shadowQuery, GL_QUERY_RESULT_AVAILABLE, &ready);

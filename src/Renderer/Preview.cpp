@@ -170,7 +170,10 @@ void Preview::upload(Scene scene) {
                 list=m.xrayHidden?6:5;
             candidates[list].push_back(k);
         }
-        if(m.visible(ViewMode::Normal) && !scene.meshes[i.mesh].deformable)candidates[7].push_back(k);
+        if(m.visible(ViewMode::Normal)){
+            bool dynamic=scene.meshes[i.mesh].deformable;casterLists[dynamic].push_back(k);
+            if(!dynamic)candidates[7].push_back(k);
+        }
     }
     touched.resize(nodes.size());
     visible.reserve(instances.size());
@@ -199,12 +202,12 @@ void Preview::socketState(size_t id,glm::vec3 pos,bool matched){
     for(auto &g:ghosts)if(g.mesh==id){g.matched=matched;return;}
     ghosts.push_back({id,pos,matched});
 }
-void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telemetry &stats) const{
+void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telemetry &stats,int width,int height) const{
     if(ghosts.empty())return;
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_CULL_FACE);glCullFace(GL_BACK);glEnable(GL_FRAMEBUFFER_SRGB);glUseProgram(ghostProgram);
     glProgramUniformMatrix4fv(ghostProgram,0,1,GL_FALSE,glm::value_ptr(vp));
-    GLint viewport[4];glGetIntegerv(GL_VIEWPORT,viewport);glProgramUniform2f(ghostProgram,6,float(viewport[2]),float(viewport[3]));
+    glProgramUniform2f(ghostProgram,6,float(width),float(height));
     glProgramUniform3fv(ghostProgram,5,1,glm::value_ptr(eye));glBindTextureUnit(15,depth);
     for(const auto &s:ghosts){
         glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,float(s.matched));
@@ -404,9 +407,9 @@ void Preview::shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange
     glProgramUniform4fv(shader, 8, 1, glm::value_ptr(originRange));
     auto x=glm::row(vp,0),y=glm::row(vp,1),z=glm::row(vp,2),w=glm::row(vp,3);
     glm::vec4 planes[]={w+x,w-x,w+y,w-y,z,w-z};
-    for(size_t id:candidates[0]){
+    for(size_t id:casterLists[dynamic]){
         const auto &inst=instances[id];
-        const auto &g=geometry[inst.mesh];if(g.dynamic!=dynamic)continue;
+        const auto &g=geometry[inst.mesh];
         bool outside=false;
         for(auto p:planes)if(glm::dot(glm::vec3(p),inst.center)+p.w+glm::dot(glm::abs(glm::vec3(p)),inst.extent)<0){outside=true;break;}
         if(outside)continue;

@@ -10,7 +10,7 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 
 - **Tab** toggles capture. Captured mouse motion turns the camera. Releasing the mouse makes the debug controls interactive and stops movement.
 - **W / S** move forward / backward. **A / D** strafe left / right. **Left Shift** increases movement speed from 2.4 to 7 metres per second. Diagonal movement is normalized.
-- **Left Ctrl / E** descend / ascend in **FLY**. **G** switches between **FLY** and **WALK**. Walk holds the current height and projects forward movement onto the horizontal plane.
+- **Left Ctrl / R** descend / ascend in **FLY**. **G** switches between **FLY** and **WALK**. Walk uses a capsule with gravity and smooth acceleration. Space jumps; R ascends in Fly.
 - **F11** toggles borderless fullscreen and restores the previous window placement.
 - **V** toggles VSync. **C** cycles the frame cap through 60, 90, 120, 144 and uncapped.
 - **F12** saves a PNG under `"screenshots/"`. The capture line in the console includes camera position, yaw, pitch, capture state, raw registration and camera mode.
@@ -48,7 +48,7 @@ With the cursor free in Debug, expand **Renderer**. Toggle one control at a time
 ## Manual checks
 
 - [ ] Launch `& ".\build\Release\RealityShift.exe"`. Confirm the terminal reports the RTX 3060 and the lower-left indicator says **MOUSE FREE | FLY**.
-- [ ] Press Tab once and confirm **MOUSE CAPTURED**. Look left/right/up/down. Check W, A, S and D individually, then release each key. Try Left Ctrl/E in both modes and check the **FLY / WALK** indicator when pressing G.
+- [ ] Press Tab once and confirm **MOUSE CAPTURED**. Look left/right/up/down. Check W, A, S and D individually, then release each key. Try Left Ctrl/R in both modes and check the **FLY / WALK** indicator when pressing G.
 - [ ] Hold W and switch to another application. Release W there, return to the game and confirm **MOUSE FREE**. Mouse motion and W should have no effect until the next Tab. Recapture and move again.
 - [ ] In Debug, release the cursor and edit the frame-cap widget. Press Tab to capture even while the widget has focus. Move and turn with the pointer over the overlay. Press Tab again and confirm the widget accepts input.
 - [ ] Resize the window, minimize and restore, then toggle F11 twice. Confirm the projection follows the framebuffer and the capture indicator stays visible.
@@ -70,9 +70,20 @@ Capture with **Tab**, aim the crosshair at a test object within 8 m and press **
 
 - **X / Y / Z** select a world axis. Scroll up/down to stretch/shrink by 0.05 m per wheel notch. Hold **T** while scrolling to translate along that axis by the same increment.
 - **M** cycles Cube → Sphere → Cylinder → Cube. **B** toggles the brush. With the brush on, the wheel adjusts Gaussian sigma and a left click bulges the surface under the crosshair. **Backspace** restores the original mesh and placement.
-- [ ] From spawn, edit the centre cube. Scroll down six notches on each axis for **0.40 × 0.40 × 0.40 m**. Select X and use T + 18 upward notches. Check the green ghost and **MATCHED**. Move it away and verify the match clears.
-- [ ] Edit the left cube. On X scroll up 36 notches, then down six on Y and six on Z. The HUD should read **2.40 × 0.30 × 0.30 m**. Move 17 notches along negative Z into the bar socket.
-- [ ] Edit the right cube. Press M once for a **0.50 m sphere**, then move 15 notches along positive X. Cycle to Cylinder and confirm the match clears. Inspect the smooth sidewall and hard cap in Normal and Wire.
+- [ ] From spawn, look down at the settled centre cube, enter edit and press Backspace to restore its starting pose. Scroll down six notches on each axis for **0.40 × 0.40 × 0.40 m**. Select X and use T + 18 upward notches. Check the green ghost and **MATCHED**. Move it away and verify the match clears.
+- [ ] Edit the left cube and press Backspace to restore its starting pose. On X scroll up 36 notches, then down six on Y and six on Z. The HUD should read **2.40 × 0.30 × 0.30 m**. Move 17 notches along negative Z into the bar socket.
+- [ ] Edit the right cube and press Backspace to restore its starting pose. Press M once for a **0.50 m sphere**, then move 15 notches along positive X. Cycle to Cylinder and confirm the match clears. Inspect the smooth sidewall and hard cap in Normal and Wire.
 - [ ] Return the test object to the crosshair. Toggle B, try two sigma settings and click the surface. Inspect the displaced silhouette from another angle. A click into empty space should leave it unchanged. Reset mid-morph and check the original cube and dimensions.
 - [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only diamond against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
 - [ ] On AC, compare High runs with `--bench --preset High --mode 0` and with `--morph` added. `morph_cpu_ms` is mean CPU deformation plus upload submission per measured frame. `morph_active_ms` averages frames that upload vertices; `morph_max_ms` is the slowest update and `upload_bytes` is the run total.
+
+## Stage 2C physics and thermal checks
+
+- [ ] Capture with Tab and switch to Walk with G. Try acceleration, the room walls, glass, ceiling, a crate edge and Space just after leaving a ledge. Enable optional head bob in Debug and check that Fly still moves freely.
+- [ ] In Debug enable **Static collider outlines** and compare the collision boxes and convex surfaces with their props. The overlay shows per-step CPU time, active editable bodies and live contacts.
+- [ ] Aim at a settled test object within 3 m. E picks it up, E drops it, and left-click throws it. Try holding against a wall. The spring releases on capsule overlap or sustained separation above 0.8 m. Bodies above 45 kg cannot be lifted.
+- [ ] Edit a cube on the floor and attempt to grow it downward into the floor. Verify the mesh and dimensions stay at their last accepted state. Lift it with T + wheel on Y, edit again and press F to let it fall.
+- [ ] Check moving shadows on old and new faces of the cube shadow map. In Wire look along the ceiling. In Normal inspect the cool shaft on the upper left.
+- [ ] High starts capped at 90 FPS. Debug → Renderer → Adaptive quality shows tier and scale. Under load the scene scales down first; the HUD stays native. After 3 seconds of 20% headroom quality can recover one tier.
+- [ ] On AC run the High Normal path alone, with `--morph`, with `--phys`, and with `--governor`. Baseline benches are uncapped with fixed quality. The governor run also uses the uncapped bench path to expose GPU load.
+- [ ] For the physics drop study check that all three bodies sleep and inspect maximum penetration in metres. Compare `physics_ms` with 1 ms. For moving shadows compare `cpu_shadow_ms` and `shadow_gpu_ms` with 1 ms. NVML fields summarize mean graphics clock, device maximum clock, peak sampled temperature and the union of sampled throttle flags.

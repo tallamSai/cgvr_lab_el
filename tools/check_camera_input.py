@@ -235,14 +235,14 @@ with log.open("w") as sink:
             assert not snapshot("explicit release")["captured"]
             activate_debug_slider()
         else:
-            for letter in (*"WSADE", "Left Ctrl"):
+            for letter in (*"WSADR", "Left Ctrl"):
                 yaw = math.radians(previous["yaw"])
                 axis = {
                     "W": (math.cos(yaw), 0, math.sin(yaw)),
                     "S": (-math.cos(yaw), 0, -math.sin(yaw)),
                     "A": (math.sin(yaw), 0, -math.cos(yaw)),
                     "D": (-math.sin(yaw), 0, math.cos(yaw)),
-                    "E": (0, 1, 0),
+                    "R": (0, 1, 0),
                     "Left Ctrl": (0, -1, 0),
                 }[letter]
                 tap(0xA2 if letter == "Left Ctrl" else ord(letter), 0.40)
@@ -264,11 +264,13 @@ with log.open("w") as sink:
             assert math.dist(sprint["position"], previous["position"]) > 1.7
             previous = sprint
             tap(ord("G"))
-            tap(ord("E"), 0.30)
+            time.sleep(.8)  # Let the capsule settle after flying.
+            grounded=snapshot("grounded")
+            tap(ord("R"), 0.30)
             walk = snapshot("walk")
             assert (
                 not walk["fly"]
-                and abs(walk["position"][1] - previous["position"][1]) < 0.005
+                and abs(walk["position"][1] - grounded["position"][1]) < 0.005
             )
             window_key(ord("W"), True)
             time.sleep(0.2)
@@ -277,6 +279,7 @@ with log.open("w") as sink:
             window_key(ord("W"), False)
             api.ShowWindow(hwnd, 9)
             focus()
+            time.sleep(.35)  # Walking velocity decelerates after focus loss.
             restored = snapshot("restore")
             assert not restored["captured"] and not restored["raw"]
             tap(ord("W"), 0.35)

@@ -91,6 +91,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     if (reset) {
         o.shape.reset();
         o.position = o.spec.position;
+        o.rotation = glm::quat(1,0,0,0);
         o.moved = true;
         brush = false;
         return;

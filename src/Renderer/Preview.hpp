@@ -17,7 +17,7 @@ class Preview {
     unsigned consumeCasterChanges(const Lighting &rig);
     void upload(Scene scene);
     void socketState(size_t mesh,glm::vec3 position,bool matched);
-    void drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telemetry &stats) const;
+    void drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telemetry &stats,int width,int height) const;
     size_t uploadDeformation(size_t meshIndex, MorphMesh &shape);
     void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats, ViewMode mode = ViewMode::Normal,
               glm::vec4 eyeTime = {}, int layer = 0) const;
@@ -50,6 +50,7 @@ class Preview {
     std::vector<Instance> instances;
     // Mode eligibility is immutable level data. Spatial culling remains per draw.
     std::array<std::vector<size_t>,8> candidates;
+    std::array<std::vector<size_t>,2> casterLists;
     mutable std::vector<size_t> visible;
     mutable FrameStream matrices;
     void updateBounds(Instance &);

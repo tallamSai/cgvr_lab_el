@@ -44,6 +44,7 @@ class Controls {
 struct Camera {
     glm::vec3 previous{0, 1.65f, 4}, current = previous;
     float yaw = -90, pitch = 0;
+    float previousBob=0,currentBob=0;
     bool flying = true;
     void look(glm::vec2 delta);
     void step(const Controls &input, float dt);

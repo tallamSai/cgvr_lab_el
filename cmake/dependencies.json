@@ -40,5 +40,11 @@
     "size": 586041,
     "file": "glad2-2.0.8.tar.gz",
     "sha256": "b84079b9fa404f37171b961bdd1d8da21370e6c818defb8481c5b3fe3d6436da"
+  },
+  "jolt": {
+    "url": "https://codeload.github.com/jrouwe/JoltPhysics/tar.gz/refs/tags/v5.6.0",
+    "size": 19390751,
+    "file": "JoltPhysics-5.6.0.tar.gz",
+    "sha256": "6e069ee0172478cc78182047aac87e5310ba14a67a53348ae14cc37801fd3f8e"
   }
 }

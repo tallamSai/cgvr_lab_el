@@ -179,6 +179,7 @@ void Camera::step(const Controls &in, float dt) {
 glm::mat4 Camera::view(float alpha) const {
     // Translation follows fixed simulation ticks. Orientation uses this frame's raw mouse event.
     auto eye = glm::mix(previous, current, alpha);
+    eye.y+=glm::mix(previousBob,currentBob,alpha);
     return glm::lookAt(eye, eye + direction(), glm::vec3(0, 1, 0));
 }
 FramePacer::FramePacer() {

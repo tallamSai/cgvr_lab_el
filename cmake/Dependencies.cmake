@@ -13,9 +13,7 @@ foreach(lib IN ITEMS glfw glm glad assimp stb imgui json)
   FetchContent_Declare(${lib} URL "${archive}" URL_HASH "SHA256=${digest}" SOURCE_SUBDIR "rs_no_auto_build")
   FetchContent_MakeAvailable(${lib})
 endforeach()
-# Reserve the remaining fixed-stack dependencies without fetching unused subsystems.
-# Archives match the upstream tag tarballs and SHA-512 digests in the vcpkg ports.
-# Physics/audio milestones must size-check and stage these files before population.
+# The Jolt tag archive is staged by tools/fetch.py; audio remains deferred.
 FetchContent_Declare(jolt URL "${CMAKE_SOURCE_DIR}/downloads/JoltPhysics-5.6.0.tar.gz"
   URL_HASH SHA512=bc6f2436bef91a6ffd09eee98186be645f6e9a9b3f65a7a645abf00432ac40ada03320c1fe946661817a94eda372cf8d88e4889991cdd25f1c16ecf9a4486677
   SOURCE_SUBDIR Build)
