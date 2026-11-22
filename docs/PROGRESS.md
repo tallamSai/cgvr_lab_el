@@ -119,3 +119,4 @@
 - Precision 8. Per-object history holds 128 edits. Ctrl+Z/Y restores parameters and sparse stroke deltas. Shift+Backspace targets the selected axis.
 - Precision 9. N outside the brush toggles 5 mm snap assist. Numeric entry and Alt-drag bypass assist. Socket tolerance defaults to 2 mm.
 - Precision 10. L toggles edge rulers on the selected object.
+- Precision 11. Analytic primitives use sharp box/cylinder boundaries. Dense convex hulls split through their interior at the Jolt point limit.
