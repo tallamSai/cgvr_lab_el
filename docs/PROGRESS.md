@@ -68,3 +68,5 @@
 - Stage 2A.9: updated MANUAL_TEST.md with controls, fixture locations and per-mode checks. Release and Debug built. Release hotkeys produced five mode-named PNGs at a fixed pose with zero GL errors. A second short cabinet check showed the locker occluding the key and the key visible from the aisle, then rapid inputs returned to Normal. Synthetic checks passed for all exclusive visibility/interaction combinations and the benchmark mode/time fields. View GPU timing includes the HUD. AC targets, transition frame spikes and runtime allocation counts await measurement.
 
 - Stage 2B.0 — Restored D32F for Normal; only X-ray binds packed stencil depth. Removed redundant Normal depth bind. SSR already rejects downward ceiling normals; equiangular point-fog sampling addresses the near-lamp variance. Diagnostic cues and 12 m depth scale revised. Root cause and lows still need AC comparison.
+
+- Stage 2B.1 — MorphMesh generates 1,734 UV vertices across six fixed grids and three matching target arrays. Reset copies the original vertices.
