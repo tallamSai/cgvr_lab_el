@@ -11,10 +11,12 @@ class PassTimers {
     struct Slot {
         GLuint q[14]{};
         glm::vec3 eye{}; size_t frame{};
+        int quality=-1;
         bool pending = false, measured = false;
     };
     std::array<Slot, 16> slots{};
     size_t cursor = 0, count = 0;
+    size_t pendingCount=0;
     bool recording = false;
     std::array<double, 13> sums{};
     GpuTail tail{};std::vector<double> totals;size_t submitted=0;
@@ -37,13 +39,22 @@ class PassTimers {
             if(ms>12.)++tail.above12;
             if(count==1||ms>tail.worstMs){tail.worstMs=ms;tail.worstPasses=latest;tail.eye=s.eye;tail.worstFrame=s.frame;}
         }
-        ++sequence;
+        --pendingCount;
         s.pending = false;
     }
 
   public:
     std::array<double, 13> latest{};
-    size_t sequence=0;
+    // Read completed frames in submission order. An unavailable timestamp never stalls adaptation.
+    template<class F> void pollReady(F &&observe){
+        while(pendingCount){
+            auto &s=slots[(cursor+slots.size()-pendingCount)%slots.size()];
+            GLint ready=0;glGetQueryObjectiv(s.q[13],GL_QUERY_RESULT_AVAILABLE,&ready);
+            if(!ready)break;
+            collect(s);
+            observe(s.quality,std::accumulate(latest.begin(),latest.end(),0.));
+        }
+    }
     PassTimers() {
         for (auto &s : slots)
             glGenQueries(14, s.q);
@@ -54,7 +65,7 @@ class PassTimers {
     }
     void prepareBenchmark(){totals.reserve(500000);}
     const GpuTail& tailReport() const{return tail;}
-    void begin(bool measured,glm::vec3 eye) {
+    void begin(bool measured,glm::vec3 eye,int quality=-1) {
         auto &s = slots[cursor];
         if (s.pending) {
             GLint ready;
@@ -64,6 +75,7 @@ class PassTimers {
             collect(s);
         }
         recording = true;
+        s.quality=quality;
         s.measured = measured; s.eye=eye;if(measured)s.frame=++submitted;
         glQueryCounter(s.q[0], GL_TIMESTAMP);
     }
@@ -73,7 +85,7 @@ class PassTimers {
     }
     void end() {
         if (recording) {
-            slots[cursor].pending = true;
+            ++pendingCount;slots[cursor].pending = true;
             cursor = (cursor + 1) % slots.size();
             recording = false;
         }

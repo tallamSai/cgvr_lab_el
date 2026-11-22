@@ -1,3 +1,4 @@
+#include "Renderer/Governor.hpp"
 #include "Renderer/Post.hpp"
 #include "Renderer/Program.hpp"
 #include <GLFW/glfw3.h>
@@ -93,7 +94,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     if (s.ssr && s.ibl && s.preset > 0) {
         depthTiles.size((w+7)/8,(h+7)/8);run(tileDepthProgram,depthTiles);
         glBindTextureUnit(14,depthTiles.id);
-        int div = (s.preset == 3 ? 2 : 3)+(s.tier>=9);
+        int div = (s.preset == 3 ? 2 : 3)+(s.tier>=Governor::ssrTier);
         reflectionHits.size((w + div - 1) / div, (h + div - 1) / div);
         glBindTextureUnit(0, current);
         run(ssr, reflectionHits, 0);
@@ -103,7 +104,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     timers.mark(5);
     const bool contactActive = s.contact && s.lighting && rig.spot >= 0;
     if (s.gtao || contactActive) {
-        const int div=s.tier>=10?3:2; // Ultra retains its larger horizon sampling budget.
+        const int div=s.tier>=Governor::aoTier?3:2; // Ultra retains its larger horizon sampling budget.
         occlusion.size((w + div - 1) / div, (h + div - 1) / div);
         if (s.gtao)
             run(aoProgram, occlusion, 1);
@@ -124,7 +125,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
         composite(glassProgram);
     timers.mark(9);
     if (s.fog && s.preset >= 2) {
-        int divisor = (s.preset == 3 ? 2 : 3)+(s.tier>=8);
+        int divisor = (s.preset == 3 ? 2 : 3)+(s.tier>=Governor::fogTier);
         fogRaw.size((w + divisor - 1) / divisor, (h + divisor - 1) / divisor);
         run(fog, fogRaw, s.lighting ? 0 : 2);
         glBindTextureUnit(4, fogRaw.id);

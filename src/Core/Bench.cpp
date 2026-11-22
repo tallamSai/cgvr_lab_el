@@ -4,6 +4,7 @@
 #include <pdh.h>
 #include <pdhmsg.h>
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <cmath>
 #include <fstream>
@@ -21,6 +22,7 @@ glm::mat4 Bench::view(double now, glm::vec3 &eye) {
 bool Bench::complete(double now) {
     if (times.size() == times.capacity())
         throw std::runtime_error("Benchmark frame storage exhausted");
+    if(governorEnabled && previous-start<3.)++skippedLowFrames;
     times.push_back((now - previous) * 1000);
     previous = now;
     return now - start >= 45;
@@ -54,13 +56,21 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
                   double shadowMs,const GpuTail& gpuTail, ViewMode mode) const {
     auto sorted = times;
     std::sort(sorted.begin(), sorted.end());
-    const size_t n = sorted.size(), tail = (n + 99) / 100;
+    const size_t n=sorted.size(), eligible=n-skippedLowFrames, tail=(eligible+99)/100;
+    double lowSum=0.;
+    if(skippedLowFrames && eligible){
+        std::vector<double> settled(times.begin()+skippedLowFrames,times.end());
+        std::partial_sort(settled.begin(),settled.begin()+tail,settled.end(),std::greater<double>());
+        lowSum=std::accumulate(settled.begin(),settled.begin()+tail,0.);
+    }else if(eligible)lowSum=std::accumulate(sorted.end()-tail,sorted.end(),0.);
     const auto temp = root / ("bench_result." + std::to_string(GetCurrentProcessId()) + ".tmp");
     std::ofstream out(temp);
     out.exceptions(std::ios::badbit | std::ios::failbit);
     out << std::fixed << std::setprecision(3) << "preset=" << presets[preset]
         << " avg_fps=" << 1000 * n / std::accumulate(sorted.begin(), sorted.end(), 0.)
-        << " low_1pct_fps=" << 1000 * tail / std::accumulate(sorted.end() - tail, sorted.end(), 0.)
+        << " low_1pct_fps=";
+    if(eligible)out<<1000*tail/lowSum;else out<<"unavailable";
+    out << " low_1pct_skipped_frames=" << skippedLowFrames
         << " p99_ms=" << sorted[n - 1 - n / 100]
         << " gpu_total_ms=" << std::accumulate(gpu.begin(), gpu.end(), 0.);
     // Each run locks one mode for the entire path. Include every rendering pass
@@ -88,6 +98,7 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
        <<" physics_ms="<<(physSteps?physicsSum/physSteps:0.)
        <<" active_bodies="<<(physSteps?double(activeSum)/physSteps:0.)<<" contacts="<<(physSteps?double(contactSum)/physSteps:0.)
        <<" max_penetration_m="<<maxPenetration<<" sleeping_bodies="<<sleeping;
+    if(governorEnabled)out<<" start_tier="<<startTier<<" start_render_scale="<<startScale<<" start_msaa="<<startSamples;
     if(clockSamples)out<<" gpu_clock_mhz="<<clockSum/clockSamples<<" gpu_max_clock_mhz="<<maxClock
         <<" gpu_temp_c="<<maxTemp<<" throttle_flags=0x"<<std::hex<<throttleFlags<<std::dec;
     out << " shadow_gpu_ms=" << shadowMs << " vram_MB=";

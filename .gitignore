@@ -9,3 +9,5 @@ imgui.ini
 __pycache__/
 
 /screenshots/
+/settings.json
+/settings.json.*.tmp

@@ -13,7 +13,7 @@ class Pipeline {
     Targets targets;
     Post post;
     Environment environment;
-    Governor governor;size_t lastSample=0;
+    Governor governor;
     PassTimers timers;
     Lighting rig;
     GLuint cull{}, depthProgram{}, tone{}, sky{}, vao{}, lightBuffer{}, tileBuffer{};
@@ -44,6 +44,9 @@ class Pipeline {
     std::array<double, 3> cpuSections{};
     double shadowRefreshMs() const { return refreshMs; }
     void finishDisplay(Telemetry &ui);
+    void loadGovernor(const std::filesystem::path &p, RenderSettings &s){governor.load(p,s);}
+    int sceneSamples(const RenderSettings &s) const { return governor.sceneSamples(s); }
+    void saveGovernor(const std::filesystem::path &p)const{governor.save(p);}
     void prepareBenchmark(){timers.prepareBenchmark();}
     const GpuTail& tailReport()const{return timers.tailReport();}
     auto mean() { return timers.mean(); }

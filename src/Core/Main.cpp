@@ -206,6 +206,14 @@ int main(int argc, char **argv) {
         auto requestedMode = initialMode;
         if(!benchmark && !capExplicit && preset==2)cap=90;
         telemetry.settings.governor=!benchmark||benchGovernor;
+        const auto settingsFile=root/"settings.json";
+        pipeline.loadGovernor(settingsFile,telemetry.settings);
+        if(telemetry.settings.governor){
+            bench.startTier=telemetry.settings.tier;
+            bench.startScale=telemetry.settings.renderScale;
+            bench.startSamples=pipeline.sceneSamples(telemetry.settings);
+            std::printf("governor_start tier=%d render_scale=%.2f msaa=%d\n", bench.startTier, bench.startScale, bench.startSamples);
+        }
         rs::GpuMonitor monitor(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
         telemetry.cap = cap;
         telemetry.vsync = sync;
@@ -421,6 +429,7 @@ int main(int argc, char **argv) {
                              ready && rendered > warmup, glfwGetWindowAttrib(w, GLFW_FOCUSED) != 0,
                              telemetry.lastSceneGpuMs());
         }
+        if(!errors.load())pipeline.saveGovernor(settingsFile);
         if (measuring)
             GetProcessIoCounters(GetCurrentProcess(), &ioEnd);
         std::printf("high_resolution_waitable=%d granted_1ms=%d\n", pacer.highResolutionTimer(),

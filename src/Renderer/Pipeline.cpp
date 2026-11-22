@@ -231,14 +231,18 @@ void Pipeline::captureProbe(Preview &preview, Telemetry &ui, int count) {
 void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::mat4 &v, glm::vec3 eye,
                       bool measure) {
     auto &s = ui.settings;
-    constexpr int samples[] = {1, 2, 2, 4}, res[] = {256, 512, 1024, 2048}, budget[] = {4, 12, 32, 64};
+    constexpr int res[] = {256, 512, 1024, 2048}, budget[] = {4, 12, 32, 64};
     int count = s.lighting ? std::min(budget[s.preset], rig.count) : 0;
     auto p = glm::perspectiveRH_ZO(glm::radians(62.f), float(w) / h, 150.f, .05f);
     int nativeW=w,nativeH=h;
-    governor.update(s,glfwGetTime(),std::accumulate(timers.latest.begin(),timers.latest.end(),0.),timers.sequence!=lastSample);
-    lastSample=timers.sequence;
+    governor.select(s);
+    auto quality=[&]{return loaded && s.governor?s.preset*(Governor::msaaTier+1)+s.tier:-1;};
+    if(s.governor && loaded){
+        double now=glfwGetTime();
+        timers.pollReady([&](int tag,double ms){if(tag==quality())governor.observe(s,now,ms);});
+    }
     w=std::max(1,int(std::round(w*s.renderScale)));h=std::max(1,int(std::round(h*s.renderScale)));
-    targets.resize(w, h, s.msaa ? samples[s.preset] : 1);
+    targets.resize(w, h, governor.sceneSamples(s));
     resizeShadows(res[s.preset]);
     dynamicFaces |= preview.consumeCasterChanges(rig);
     if(dynamicFaces & 128) shadowDirty=3;
@@ -248,7 +252,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         captureProbe(preview, ui, rig.count);
     }
     ui.beginScene();
-    timers.begin(measure,eye);
+    timers.begin(measure,eye,quality());
     const double cpuStart = measure ? glfwGetTime() : 0;
     // Geometry and lights in these levels are immutable after upload. Regenerate on
     // level replacement or resolution changes; all camera positions share the same maps.

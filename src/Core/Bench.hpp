@@ -18,6 +18,7 @@ struct GpuTail {
 };
 class Bench {
     std::vector<double> times;
+    size_t skippedLowFrames=0;
     double start = -1, previous = 0;
 
   public:
@@ -31,6 +32,8 @@ class Bench {
     size_t morphBytes=0, morphFrames=0;
     bool morphSequence=false;
     size_t physSteps=0,activeSum=0,contactSum=0;double physicsSum=0;float maxPenetration=0;unsigned sleeping=0;bool physSequence=false,governorEnabled=false;int peakTier=0;float minScale=1;
+    int startTier=0, startSamples=1;
+    float startScale=1.f;
     unsigned clockSamples=0,maxClock=0,maxTemp=0;unsigned long long clockSum=0,throttleFlags=0;
     double submitSeconds = 0, swapSeconds = 0;
     bool complete(double now);
