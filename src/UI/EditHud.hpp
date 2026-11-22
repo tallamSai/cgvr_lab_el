@@ -5,7 +5,7 @@ namespace rs {
 class GeometryLab;
 class EditHud {
     mutable int lastWidth = 0, lastHeight = 0, lastCount = 0;
-    mutable char previous[220]{};
+    mutable char previous[1024]{};
     unsigned vao{}, program{}, atlas{}, buffer{};
 
   public:

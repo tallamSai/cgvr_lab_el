@@ -261,7 +261,7 @@ int main(int argc, char **argv) {
                 telemetry.settings.wireWidth = std::min(4.f, telemetry.settings.wireWidth + .25f);
             if (input.pressed(rs::Action::Walk) && shortcuts)
                 camera.flying = !camera.flying;
-            if (input.pressed(rs::Action::Vsync) && shortcuts)
+            if (!lab.editing() && input.pressed(rs::Action::Vsync) && shortcuts)
                 telemetry.vsync = !telemetry.vsync;
             if (input.pressed(rs::Action::Cap) && shortcuts) {
                 constexpr int caps[] = {60, 90, 120, 144, 0};

@@ -49,6 +49,7 @@ class GeometryLab {
     glm::vec3 dragOrigin{},dragAxis{};
     float dragDistance=0,dragSize=0;
     bool handleDrag(Controls &,glm::vec3 eye,glm::vec3 dir,bool click,int height);
+    bool uniform=false, preserveVolume=false;
     int anchor=0;
     float step=.01f, wheelRemainder=0;
     bool brush = false;

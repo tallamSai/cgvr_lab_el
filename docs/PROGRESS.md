@@ -113,3 +113,4 @@
 - Precision 2. Enter accepts metres or cm, validates the range and rounds to the nearest millimetre. Escape cancels.
 - Precision 3. A cycles centre, min-face and max-face. A cyan cross projects the active anchor.
 - Precision 4. Face handles, signed gaps, tolerance colours and anchored world-distance dragging are connected to the edit HUD.
+- Precision 5. U and V select coupled axis scaling. The HUD shows both flags.

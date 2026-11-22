@@ -26,7 +26,7 @@ EditHud::~EditHud() {
 }
 void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) const {
     // Rectangles use negative IDs. Text uses one resident atlas and one instanced draw.
-    char label[220]{};
+    char label[1024]{};
     lab.hud(label, sizeof(label));
     if (lab.editing() || w != lastWidth || h != lastHeight || std::strcmp(label, previous) != 0) {
         glm::ivec4 glyph[2048];

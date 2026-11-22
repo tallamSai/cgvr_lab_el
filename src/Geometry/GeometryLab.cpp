@@ -74,6 +74,10 @@ glm::vec3 GeometryLab::anchorPoint() const{
 bool GeometryLab::resizeSelected(float metres){
     auto &o=objects[selected];
     auto d=o.shape.collider().dimensions();
+    float ratio=metres/d[axis];
+    if(ratio<=0)return false;
+    if(uniform)d*=ratio;
+    else if(preserveVolume)d*=1.f/std::sqrt(ratio);
     d[axis]=metres;
     auto fixed=anchorPoint();
     if(!o.shape.resize(d))return false;
@@ -121,6 +125,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     const float wheel = input.takeWheel();
     const bool axes[] = {input.pressed(Action::AxisX), input.pressed(Action::AxisY),
                          input.pressed(Action::AxisZ)};
+    bool toggleUniform=input.pressed(Action::Uniform);
     if (!interactive || !input.captured()) {
         selected = -1;dragSign=0;
         return;
@@ -160,6 +165,8 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
+    if(toggleUniform){uniform=!uniform;if(uniform)preserveVolume=false;}
+    if(input.pressed(Action::Vsync)){preserveVolume=!preserveVolume;if(preserveVolume)uniform=false;}
     if(input.pressed(Action::Left))anchor=(anchor+1)%3;
     step=input.shift()?.001f:input.ctrl()?.100f:.010f;
     if(!brush && handleDrag(input,eye,dir,dab,height))return;
@@ -268,9 +275,9 @@ void GeometryLab::hud(char *text, size_t length) const {
     auto required = s.spec.dimensions;
     std::snprintf(text, length,
                   "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   Brush "
-                  "%s   Step %.0f mm",
+                  "%s   Step %.0f mm\nAnchor %s  Uniform %s  Volume %s",
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
                   shapeNames[int(s.shape)], required.x, required.y, required.z,
-                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f);
+                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f,anchor==0?"centre":anchor==1?"min":"max",uniform?"on":"off",preserveVolume?"on":"off");
 }
 } // namespace rs
