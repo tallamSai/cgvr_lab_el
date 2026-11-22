@@ -82,3 +82,5 @@
 - Stage 2B.6 — F selects or exits an aimed object in captured input. C cycles frame cap. HUD shows actual dimensions, target shape, axis, brush and sigma; socket requirements are connected in step 7.
 
 - Stage 2B.7 — Sockets have data-driven target shape, dimensions and tolerances, a depth-tested translucent ghost and reversible green match feedback. Holding T while scrolling translates along the selected axis for placement testing before physics.
+
+- Stage 2B.8 — The chamber has a 0.4 m shrink socket, a 2.4 × 0.3 × 0.3 m bar socket and a 0.5 m sphere socket. Each starts beside its editable object. Four Stage 1 placeholders remain.
