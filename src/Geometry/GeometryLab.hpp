@@ -1,6 +1,6 @@
 #pragma once
 #include <glm/gtc/quaternion.hpp>
-#include "Geometry/MorphMesh.hpp"
+#include "Geometry/EditHistory.hpp"
 namespace rs {
 class Controls;
 class Preview;
@@ -25,6 +25,8 @@ class GeometryLab {
     size_t update(Preview &preview, float dt);
     void advance(float dt){for(auto &o:objects)o.shape.advance(dt);}
     std::vector<Editable>& editables(){return objects;}
+    void finishHistory(bool held);
+    void rejected(size_t index);
     int selectedIndex()const{return selected;}
     void scripted(double pathSeconds);
     const std::vector<Editable> &editables() const { return objects; }
@@ -40,6 +42,9 @@ class GeometryLab {
     void hud(char *text, size_t length) const;
 
   private:
+    std::vector<EditHistory> histories;
+    int transaction=-1,travelDirection=0,priorAnchor=0;
+    void beginEdit();
     std::vector<Socket> sockets;
     std::vector<Editable> objects;
     bool checkMatches = true;

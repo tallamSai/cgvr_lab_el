@@ -116,3 +116,4 @@
 - Precision 5. U and V select coupled axis scaling. The HUD shows both flags.
 - Precision 6. M plus wheel selects reproducible blend increments. Tapping M eases to a preset.
 - Precision 7. Added surface picking, radius, strength, displacement limit, mirror and push/pull/smooth/flatten.
+- Precision 8. Per-object history holds 128 edits. Ctrl+Z/Y restores parameters and sparse stroke deltas. Shift+Backspace targets the selected axis.

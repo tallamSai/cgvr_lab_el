@@ -52,7 +52,24 @@ void GeometryLab::load(Scene &scene) {
         node.meshes.push_back(object.mesh);
         scene.meshes.push_back(std::move(mesh));
         scene.nodes.push_back(std::move(node));
+        histories.emplace_back(object.shape.geometry().vertices.size());
         objects.push_back(std::move(object));
+    }
+}
+void GeometryLab::beginEdit(){
+    transaction=selected;
+    histories[selected].begin(objects[selected],anchor);
+}
+void GeometryLab::finishHistory(bool held){
+    if(transaction>=0 && (transaction!=selected || (!(held && (stroke || dragging())) && !objects[transaction].shape.animating()))){
+        histories[transaction].finish(objects[transaction],anchor);
+        transaction=-1;
+    }
+    travelDirection=0;
+}
+void GeometryLab::rejected(size_t index){
+    if(int(index)==selected && travelDirection){
+        histories[index].rejectTravel(travelDirection>0);anchor=priorAnchor;travelDirection=0;
     }
 }
 bool parseDimension(std::string_view text,float &out){
@@ -133,6 +150,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     }
     entry=input.typing?input.number:nullptr;
     if(editing() && input.confirmSize){
+        beginEdit();
         input.confirmSize=false;
         float metres;
         invalidEntry=!parseDimension(input.number,metres);
@@ -163,15 +181,29 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         return;
     if(!objects[selected].spec.modes.canInteract(mode)){selected=-1;return;}
     auto &o = objects[selected];
+    if(input.ctrl() && (axes[2] || axes[1])){
+        histories[selected].finish(o,anchor);transaction=-1;dragSign=0;stroke=false;morphHeld=false;
+        priorAnchor=anchor;
+        if(histories[selected].travel(o,anchor,axes[1]))travelDirection=axes[1]?1:-1;
+        return;
+    }
+    bool anchorKey=input.pressed(Action::Left);
+    if(wheel || dab || reset || anchorKey || cycle || morphHeld || dragging() || (brush && input.leftButton())){
+        if(transaction>=0 && !dragging() && !stroke && (wheel || reset || cycle || anchorKey))histories[selected].finish(o,anchor);
+        beginEdit();
+    }
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
     if(toggleUniform){uniform=!uniform;if(uniform)preserveVolume=false;}
     if(input.pressed(Action::Vsync)){preserveVolume=!preserveVolume;if(preserveVolume)uniform=false;}
-    if(input.pressed(Action::Left))anchor=(anchor+1)%3;
+    if(anchorKey)anchor=(anchor+1)%3;
     step=input.shift()?.001f:input.ctrl()?.100f:.010f;
+    if(!input.leftButton())stroke=false;
     if(!brush && handleDrag(input,eye,dir,dab,height))return;
     if (reset) {
+        if(input.shift()){resizeSelected(o.spec.size[axis]);return;}
+        anchor=0;uniform=preserveVolume=mirror=false;brushMode=BrushMode::Push;sigma=.14f;strength=.025f;maxDisplacement=.1f;
         o.shape.reset();
         o.position = o.spec.position;
         o.rotation = glm::quat(1,0,0,0);

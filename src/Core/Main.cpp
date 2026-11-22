@@ -370,6 +370,7 @@ int main(int argc, char **argv) {
             }
             lab.advance(float(elapsed));
             physics.synchronize(lab,measureMorph?0:-1);
+            lab.finishHistory(input.leftButton());
             const size_t uploaded=lab.update(preview,float(elapsed));
             if(measureMorph){
                 double cost=glfwGetTime()-startEdit;
