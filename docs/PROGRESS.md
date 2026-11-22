@@ -52,3 +52,5 @@
 - Stage 2A.1: entity metadata inherits across glTF children and can be overridden per placement. Static batching preserves flagged nodes. User AC baseline High 217 FPS / 4.5 ms GPU. Ultra 1% low 34 FPS and 47% over 12 ms in some views (volumetrics, opaque, resolve, SSR). Defer Ultra tuning to final optimisation.
 
 - Stage 2A.2: wireframe uses instanced scene geometry, screen-space edge widths, halos, per-mode highlights and open inspection covers. Brackets adjust width. Fly descent moved to left Ctrl because Q restores normal.
+
+- Stage 2A.3: thermal surfaces sample world-space temperature variation, feed HDR hot spots into the existing bloom, and display a 10–90 °C legend in Release and Debug.

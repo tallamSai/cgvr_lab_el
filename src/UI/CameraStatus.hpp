@@ -1,4 +1,5 @@
 #pragma once
+#include "Scene/ModeVisibility.hpp"
 #include <filesystem>
 namespace rs {
 class CameraStatus {
@@ -7,9 +8,9 @@ class CameraStatus {
     ~CameraStatus();
     CameraStatus(const CameraStatus &) = delete;
     CameraStatus &operator=(const CameraStatus &) = delete;
-    void draw(int width, int height, bool captured, bool flying) const;
+    void draw(int width, int height, bool captured, bool flying, ViewMode mode) const;
 
   private:
-    unsigned program{}, texture{}, vao{};
+    unsigned program{}, texture{}, thermalScale{}, vao{};
 };
 } // namespace rs

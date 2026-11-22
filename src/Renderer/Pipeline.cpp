@@ -259,7 +259,11 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     GLuint image = targets.hdr();
     if (s.mode == ViewMode::Normal && loaded && !s.shadowView && !ui.channel)
         image = post.apply(targets, s, rig, p, v, spotMatrix, w, h, timers);
-    else
+    else if (loaded && s.mode == ViewMode::Thermal) {
+        auto thermal = s;
+        thermal.gtao = thermal.contact = thermal.glass = thermal.fog = thermal.ssr = thermal.autoExposure = false;
+        image = post.apply(targets, thermal, rig, p, v, spotMatrix, w, h, timers);
+    } else
         for (int i = 5; i <= 12; ++i)
             timers.mark(i);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);

@@ -5,11 +5,10 @@
 #include <stdexcept>
 namespace rs {
 CameraStatus::CameraStatus(const std::filesystem::path &root) {
-    const auto image = readImage(root / "assets/ui/camera-status.png", true, false);
+    auto upload = [](const std::filesystem::path &file, unsigned &texture) {
+    const auto image = readImage(file, true, false);
     if (image.format != Pixels::Rgba)
         throw std::runtime_error("Expected RGBA camera status atlas");
-    program = loadProgram(root / "shaders/camera-status.vert", root / "shaders/camera-status.frag");
-    glCreateVertexArrays(1, &vao);
     glCreateTextures(GL_TEXTURE_2D, 1, &texture);
     glTextureStorage2D(texture, 1, GL_SRGB8_ALPHA8, image.width, image.height);
     glTextureSubImage2D(texture, 0, 0, 0, image.width, image.height, GL_RGBA, GL_UNSIGNED_BYTE,
@@ -18,13 +17,19 @@ CameraStatus::CameraStatus(const std::filesystem::path &root) {
     glTextureParameteri(texture, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTextureParameteri(texture, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTextureParameteri(texture, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    };
+    upload(root/"assets/ui/camera-status.png", texture);
+    upload(root/"assets/ui/thermal-scale.png", thermalScale);
+    program = loadProgram(root / "shaders/camera-status.vert", root / "shaders/camera-status.frag");
+    glCreateVertexArrays(1, &vao);
 }
 CameraStatus::~CameraStatus() {
     glDeleteTextures(1, &texture);
+    glDeleteTextures(1, &thermalScale);
     glDeleteVertexArrays(1, &vao);
     glDeleteProgram(program);
 }
-void CameraStatus::draw(int width, int height, bool captured, bool flying) const {
+void CameraStatus::draw(int width, int height, bool captured, bool flying, ViewMode mode) const {
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_FRAMEBUFFER_SRGB);
     glEnable(GL_BLEND);
@@ -36,6 +41,11 @@ void CameraStatus::draw(int width, int height, bool captured, bool flying) const
     glBindTextureUnit(0, texture);
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    if (mode == ViewMode::Thermal) {
+        glProgramUniform1i(program, 1, 4);
+        glBindTextureUnit(0, thermalScale);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
     glBindVertexArray(0);
     glUseProgram(0);
     glDisable(GL_BLEND);

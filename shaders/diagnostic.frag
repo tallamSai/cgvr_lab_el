@@ -9,7 +9,31 @@ layout(location=0) out vec4 color;
 layout(binding=0) uniform sampler2D baseMap;
 layout(location=8) uniform vec2 alphaMask;
 layout(location=9) uniform int uvSet;
+float hash3(vec3 p){
+    p=fract(p*.1031); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z);
+}
+float noise3(vec3 p){
+    vec3 cell=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    vec4 a=vec4(hash3(cell),hash3(cell+vec3(1,0,0)),hash3(cell+vec3(0,1,0)),hash3(cell+vec3(1,1,0)));
+    cell.z+=1.;
+    vec4 b=vec4(hash3(cell),hash3(cell+vec3(1,0,0)),hash3(cell+vec3(0,1,0)),hash3(cell+vec3(1,1,0)));
+    vec4 c=mix(a,b,f.z); return mix(mix(c.x,c.y,f.x),mix(c.z,c.w,f.x),f.y);
+}
+// Piecewise linear radiance, 10 to 90 C. The hottest interval exceeds the HDR bloom knee.
+vec3 iron(float temp){
+    const vec3 colors[6]=vec3[6](vec3(.001),vec3(.065,.004,.10),vec3(.51,.014,.025),
+        vec3(1.25,.20,.012),vec3(2.75,1.45,.09),vec3(4.5,4.1,3.2));
+    float t=clamp((temp-10.)/80.,0.,1.)*5.;
+    int i=min(4,int(t)); return mix(colors[i],colors[i+1],t-float(i));
+}
 void main(){
     if(alphaMask.x>=0. && alphaMask.y*(uvSet<0?1.:texture(baseMap,uv).a)<alphaMask.x) discard;
+    if(viewMode==2){
+        float heat=smoothstep(30.,85.,info.x);
+        float field=noise3(world*2.2+vec3(0.,-.23*eyeTime.w,0.));
+        float temp=info.x+(field-.5)*(3.+5.*heat)+heat*.65*sin(eyeTime.w*5.+world.y*2.);
+        float facing=abs(dot(normalize(n),normalize(eyeTime.xyz-world)));
+        color=vec4(iron(temp)*(.72+.28*facing),1); return;
+    }
     color=vec4(vec3(.015,.035,.065),1);
 }

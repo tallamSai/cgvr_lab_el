@@ -214,7 +214,7 @@ int main(int argc, char **argv) {
             // Tab and F11 are reserved window controls. Widgets own ordinary
             // shortcuts while editing; captured gameplay always owns look and movement.
             const bool shortcuts = !benchmark && (input.captured() || !telemetry.wantsKeyboard());
-            constexpr rs::Action viewActions[] = {rs::Action::Normal, rs::Action::Wire};
+            constexpr rs::Action viewActions[] = {rs::Action::Normal, rs::Action::Wire, rs::Action::Thermal};
             for (int i = 0; i < int(std::size(viewActions)); ++i)
                 if (input.pressed(viewActions[i]) && shortcuts) telemetry.settings.mode = rs::ViewMode(i);
             if (input.pressed(rs::Action::Thinner) && shortcuts)
@@ -288,7 +288,7 @@ int main(int argc, char **argv) {
             const double submitStart = onPath ? glfwGetTime() : 0;
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             const double overlayStart = profile ? glfwGetTime() : 0;
-            statusIndicator.draw(width, height, input.captured(), camera.flying);
+            statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
             if (!pathBench)
                 telemetry.overlay(!input.captured());
             if (ready)
