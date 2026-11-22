@@ -148,8 +148,18 @@ void MorphMesh::reset() {
     endDirty = original.size();
 }
 void MorphMesh::stretch(int axis, float metres) {
-    size[axis] = glm::clamp(size[axis] + metres, .10f, 4.f);
+    auto dimensions=bounds.dimensions();
+    dimensions[axis]=glm::clamp(dimensions[axis]+metres,.10f,4.f);
+    resize(dimensions);
+}
+bool MorphMesh::resize(glm::vec3 dimensions) {
+    auto old=bounds.dimensions();
+    for(int k=0;k<3;++k)
+        if(!std::isfinite(dimensions[k]) || dimensions[k]<.1f || dimensions[k]>4.f)return false;
+    if(old==dimensions)return false;
+    size *= dimensions / old;
     evaluate();
+    return true;
 }
 void MorphMesh::setShape(Shape shape) {
     bounds.shape = shape;

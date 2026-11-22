@@ -38,6 +38,8 @@ class GeometryLab {
     bool checkMatches = true;
     int scriptCycle = -1, lastDab = -1;
     int selected = -1, axis = 0;
+    bool resizeSelected(float metres);
+    float step=.01f, wheelRemainder=0;
     bool brush = false;
     float sigma = .14f;
 };

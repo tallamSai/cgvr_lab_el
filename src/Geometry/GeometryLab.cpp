@@ -53,6 +53,12 @@ void GeometryLab::load(Scene &scene) {
         objects.push_back(std::move(object));
     }
 }
+bool GeometryLab::resizeSelected(float metres){
+    auto &o=objects[selected];
+    auto d=o.shape.collider().dimensions();
+    d[axis]=metres;
+    return o.shape.resize(d);
+}
 void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode) {
     const bool toggle = input.pressed(Action::Edit), cycle = input.pressed(Action::Morph),
                tool = input.pressed(Action::Brush);
@@ -88,6 +94,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
+    step=input.shift()?.001f:input.ctrl()?.100f:.010f;
     if (reset) {
         o.shape.reset();
         o.position = o.spec.position;
@@ -107,8 +114,12 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         sigma = glm::clamp(sigma + .02f * wheel, .04f, .8f);
         if (dab)
             o.shape.brushRay(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir, sigma, .045f);
-    } else if (wheel != 0)
-        o.shape.stretch(axis, .05f * wheel);
+    } else if (wheel != 0) {
+        wheelRemainder+=wheel;
+        int ticks=int(wheelRemainder);
+        wheelRemainder-=ticks;
+        if(ticks)resizeSelected(glm::clamp(std::round(o.shape.collider().dimensions()[axis]*1000.f+ticks*step*1000.f)*.001f,.1f,4.f));
+    }
 }
 void GeometryLab::scripted(double seconds) {
     if (objects.empty())
@@ -187,10 +198,10 @@ void GeometryLab::hud(char *text, size_t length) const {
     const auto &s = sockets[o.socket];
     auto required = s.spec.dimensions;
     std::snprintf(text, length,
-                  "%s | %s\nCurrent  %.2f x %.2f x %.2f m\nNeed %s %.2f x %.2f x %.2f m  %s\nAxis %c   Brush "
-                  "%s   Sigma %.2f m",
+                  "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   Brush "
+                  "%s   Step %.0f mm",
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
                   shapeNames[int(s.shape)], required.x, required.y, required.z,
-                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", sigma);
+                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f);
 }
 } // namespace rs
