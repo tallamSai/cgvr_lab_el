@@ -11,6 +11,8 @@ struct ColliderDescription {
     glm::vec3 dimensions() const { return hi - lo; }
     float rayDistance(glm::vec3 origin, glm::vec3 direction) const;
 };
+enum class BrushMode {Push,Pull,Smooth,Flatten};
+struct SurfaceHit {glm::vec3 point{}, normal{};};
 class MorphMesh {
   public:
     explicit MorphMesh(glm::vec3 dimensions);
@@ -23,6 +25,8 @@ class MorphMesh {
     void setBlend(float value);
     void setShape(Shape shape);
     bool advance(float seconds);
+    bool pick(glm::vec3 origin,glm::vec3 direction,SurfaceHit &hit) const;
+    void sculpt(const SurfaceHit &,float radius,float strength,BrushMode,int mirrorAxis,float limit);
     bool brushRay(glm::vec3 origin, glm::vec3 direction, float sigma, float amount);
     const ColliderDescription &collider() const { return bounds; }
     Shape targetShape() const { return target; }

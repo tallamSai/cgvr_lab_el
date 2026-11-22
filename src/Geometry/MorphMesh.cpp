@@ -203,7 +203,7 @@ bool MorphMesh::advance(float seconds) {
     sampleBlend(glm::mix(startBlend,float(int(target)),phase*phase*(3.f-2.f*phase)));
     return true;
 }
-bool MorphMesh::brushRay(glm::vec3 origin, glm::vec3 dir, float sigma, float amount) {
+bool MorphMesh::pick(glm::vec3 origin, glm::vec3 dir,SurfaceHit &hit) const {
     // Exact closest two-sided triangle hit keeps the brush on curved and previously bulged surfaces.
     float nearest = 1e20f;
     glm::vec3 normal{};
@@ -224,19 +224,55 @@ bool MorphMesh::brushRay(glm::vec3 origin, glm::vec3 dir, float sigma, float amo
     }
     if (nearest == 1e20f)
         return false;
-    bounds.sculpted = true;
-    auto hit = origin + dir * nearest;
-    for (size_t i = 0; i < original.size(); ++i) {
-        auto d = mesh.vertices[i].position - hit;
-        float r2 = glm::dot(d, d) / (sigma * sigma);
-        if (r2 > 18.f)
-            continue;
-        auto shift = amount * std::exp(-.5f * r2) * normal;
-        offsets[i] += shift / size;
-        mesh.vertices[i].position += shift;
-        changed(i);
+    hit={origin+dir*nearest,normal};
+    return true;
+}
+void MorphMesh::sculpt(const SurfaceHit &hit,float radius,float strength,BrushMode mode,int mirrorAxis,float limit){
+    // Use a frozen displacement field for the entire dab so smoothing is independent of vertex order.
+    std::array<glm::vec3,6*faceSize> next;
+    glm::vec3 mirror(1);
+    if(mirrorAxis>=0)mirror[mirrorAxis]=-1;
+    for(size_t i=0;i<offsets.size();++i){
+        next[i]=offsets[i];
+        auto point=mesh.vertices[i].position;
+        glm::vec3 shift{};
+        float total=0;
+        for(int side=0;side<(mirrorAxis>=0?2:1);++side){
+            auto sign=side?mirror:glm::vec3(1);
+            auto delta=point-sign*hit.point,normal=sign*hit.normal;
+            float r2=glm::dot(delta,delta)/(radius*radius);
+            if(r2>=1)continue;
+            float w=(1-r2)*(1-r2);
+            glm::vec3 offset;
+            if(mode==BrushMode::Flatten)offset=-normal*glm::dot(delta,normal)*std::min(1.f,strength/radius);
+            else if(mode==BrushMode::Smooth){
+                int x=int(i)%row,y=int(i/row)%row;
+                auto avg=.25f*(offsets[i-(x>0)]+offsets[i+(x<cells)]+offsets[i-row*(y>0)]+offsets[i+row*(y<cells)]);
+                offset=(avg-offsets[i])*size*std::min(1.f,strength/radius);
+            }else offset=normal*(mode==BrushMode::Push?strength:-strength);
+            shift+=w*offset;total+=w;
+        }
+        if(total==0)continue;
+        auto d=offsets[i]*size+shift/std::max(1.f,total);
+        float len=glm::length(d);
+        next[i]=(len>limit?d*(limit/len):d)/size;
     }
-    rebuildFrames();
+    // One geometric edge may have three independent UV vertices. Weld its displacements.
+    for(const auto &seam:seams){
+        bool same=true;
+        for(int j=1;j<seam.count;++j)same &= next[seam.copy[j]]==next[seam.copy[0]];
+        if(same)continue;
+        glm::vec3 mean(0);for(int j=0;j<seam.count;++j)mean+=next[seam.copy[j]];
+        for(int j=0;j<seam.count;++j)next[seam.copy[j]]=mean/float(seam.count);
+    }
+    bounds.sculpted=false;
+    for(size_t i=0;i<offsets.size();++i){offsets[i]=next[i];bounds.sculpted|=next[i]!=glm::vec3(0);}
+    evaluate();
+}
+bool MorphMesh::brushRay(glm::vec3 origin,glm::vec3 dir,float sigma,float amount){
+    SurfaceHit hit;
+    if(!pick(origin,dir,hit))return false;
+    sculpt(hit,sigma,std::abs(amount),amount<0?BrushMode::Pull:BrushMode::Push,-1,.1f);
     return true;
 }
 } // namespace rs

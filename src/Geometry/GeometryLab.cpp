@@ -125,6 +125,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     const float wheel = input.takeWheel();
     const bool axes[] = {input.pressed(Action::AxisX), input.pressed(Action::AxisY),
                          input.pressed(Action::AxisZ)};
+    bool option=input.pressed(Action::ToolOption),flipMirror=input.pressed(Action::Mirror);
     bool toggleUniform=input.pressed(Action::Uniform);
     if (!interactive || !input.captured()) {
         selected = -1;dragSign=0;
@@ -193,9 +194,17 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         o.position[axis] += .05f * wheel;
         o.moved = true;
     } else if (brush) {
-        sigma = glm::clamp(sigma + .02f * wheel, .04f, .8f);
-        if (dab)
-            o.shape.brushRay(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir, sigma, .045f);
+        if(option)brushMode=BrushMode((int(brushMode)+1)%4);
+        if(flipMirror)mirror=!mirror;
+        if(input.ctrl())strength=glm::clamp(strength+.001f*wheel,.001f,.1f);
+        else if(input.shift())maxDisplacement=glm::clamp(maxDisplacement+.01f*wheel,.01f,.50f);
+        else sigma=glm::clamp(sigma+.01f*wheel,.01f,.80f);
+        hasHit=o.shape.pick(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir,hit);
+        if(!input.leftButton() || !hasHit)stroke=false;
+        if(hasHit && (dab || (input.leftButton() && (!stroke || glm::distance(lastDabPoint,hit.point)>.2f*sigma)))){
+            o.shape.sculpt(hit,sigma,strength,brushMode,mirror?axis:-1,maxDisplacement);
+            lastDabPoint=hit.point;stroke=true;
+        }
     } else if (wheel != 0) {
         wheelRemainder+=wheel;
         int ticks=int(wheelRemainder);

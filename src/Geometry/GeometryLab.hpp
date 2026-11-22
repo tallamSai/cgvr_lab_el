@@ -30,6 +30,9 @@ class GeometryLab {
     const std::vector<Editable> &editables() const { return objects; }
     const std::vector<Socket> &socketEntities() const { return sockets; }
     int axisIndex() const {return axis;}
+    bool brushHit() const {return brush && hasHit;}
+    const SurfaceHit &surfaceHit()const{return hit;}
+    float brushRadius()const{return sigma;}
     bool dragging() const {return dragSign!=0;}
     int anchorMode() const {return anchor;}
     glm::vec3 anchorPoint() const;
@@ -54,6 +57,11 @@ class GeometryLab {
     int anchor=0;
     float step=.01f, wheelRemainder=0;
     bool brush = false;
+    bool mirror=false,hasHit=false,stroke=false;
+    glm::vec3 lastDabPoint{};
+    SurfaceHit hit{};
+    BrushMode brushMode=BrushMode::Push;
+    float strength=.025f,maxDisplacement=.10f;
     float sigma = .14f;
 };
 } // namespace rs
