@@ -15,6 +15,7 @@ struct Vertex {
     glm::vec2 uv[2]{};
 };
 struct Mesh {
+    bool deformable=false;
     std::vector<Vertex> vertices;
     std::vector<uint32_t> indices;
     size_t material{};

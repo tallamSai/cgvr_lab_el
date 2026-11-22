@@ -4,6 +4,7 @@
 #include <array>
 namespace rs {
 class Telemetry;
+class MorphMesh;
 class Preview {
   public:
     explicit Preview(const fs::path &shaders);
@@ -15,6 +16,7 @@ class Preview {
     void setNodeLocal(size_t node, const glm::mat4 &local);
     unsigned consumeCasterChanges(const Lighting &rig);
     void upload(Scene scene);
+    size_t uploadDeformation(size_t meshIndex, MorphMesh &shape);
     void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats, ViewMode mode = ViewMode::Normal,
               glm::vec4 eyeTime = {}, int layer = 0) const;
 

@@ -74,3 +74,5 @@
 - Stage 2B.2 — Vertex-space edits support independent axis dimensions, smoothly retargetable shape weights and a Gaussian brush anchored to the nearest triangle hit.
 
 - Stage 2B.3 — Shading frames follow deformed grid derivatives. Seam blending tracks continuous shape weights; cylinder caps and cube faces retain hard edges, sphere seam normals agree.
+
+- Stage 2B.4 — Only editable vertex buffers allow dynamic updates. Upload submits the dirty span and returns its exact byte count; indices and VAOs stay resident.

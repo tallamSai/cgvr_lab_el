@@ -1,4 +1,5 @@
 #include "Renderer/Preview.hpp"
+#include "Geometry/MorphMesh.hpp"
 #include "Renderer/Program.hpp"
 #include "UI/Telemetry.hpp"
 #include <glad/gl.h>
@@ -132,7 +133,7 @@ void Preview::upload(Scene scene) {
         glCreateVertexArrays(1, &g.vao);
         glCreateBuffers(1, &g.vbo);
         glCreateBuffers(1, &g.ebo);
-        glNamedBufferStorage(g.vbo, src.vertices.size() * sizeof(Vertex), src.vertices.data(), 0);
+        glNamedBufferStorage(g.vbo, src.vertices.size() * sizeof(Vertex), src.vertices.data(), src.deformable ? GL_DYNAMIC_STORAGE_BIT : 0);
         glNamedBufferStorage(g.ebo, src.indices.size() * sizeof(uint32_t), src.indices.data(), 0);
         glVertexArrayVertexBuffer(g.vao, 0, g.vbo, 0, sizeof(Vertex));
         glVertexArrayElementBuffer(g.vao, g.ebo);
@@ -160,6 +161,15 @@ void Preview::upload(Scene scene) {
     visible.reserve(instances.size());
     matrices.allocate(std::max<size_t>(1, instances.size()) * sizeof(glm::mat4),
                       GL_SHADER_STORAGE_BUFFER_OFFSET_ALIGNMENT);
+}
+size_t Preview::uploadDeformation(size_t meshIndex, MorphMesh &shape) {
+    if(!shape.dirty()) return 0;
+    const auto &vertices=shape.geometry().vertices;
+    const auto bytes=(shape.endDirty-shape.firstDirty)*sizeof(Vertex);
+    glNamedBufferSubData(geometry.at(meshIndex).vbo, shape.firstDirty*sizeof(Vertex), bytes,
+                         vertices.data()+shape.firstDirty);
+    shape.uploaded();
+    return bytes;
 }
 void Preview::updateBounds(Instance &i) {
     auto &g = geometry[i.mesh];
