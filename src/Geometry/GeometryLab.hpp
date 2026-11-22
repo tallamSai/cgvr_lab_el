@@ -29,6 +29,9 @@ class GeometryLab {
     void scripted(double pathSeconds);
     const std::vector<Editable> &editables() const { return objects; }
     const std::vector<Socket> &socketEntities() const { return sockets; }
+    int axisIndex() const {return axis;}
+    int anchorMode() const {return anchor;}
+    glm::vec3 anchorPoint() const;
     bool editing() const { return selected >= 0; }
     void hud(char *text, size_t length) const;
 
@@ -41,6 +44,7 @@ class GeometryLab {
     const char *entry=nullptr;
     bool invalidEntry=false;
     bool resizeSelected(float metres);
+    int anchor=0;
     float step=.01f, wheelRemainder=0;
     bool brush = false;
     float sigma = .14f;

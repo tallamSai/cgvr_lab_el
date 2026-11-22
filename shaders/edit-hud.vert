@@ -7,6 +7,12 @@ void main(){
     vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1);
     vec2 size=id==-1?vec2(11,1):id==-2?vec2(1,11):id==-3?vec2(526,82):vec2(10,16);
     vec2 p=(vec2(g.xy)+corner*size)/viewport;
+    if(id<=-4){
+        ivec2 delta=ivec2(g.w<<16>>16,g.w>>16);
+        vec2 d=vec2(delta);
+        vec2 perp=vec2(-d.y,d.x)/max(length(d),1.);
+        p=(vec2(g.xy)+corner.x*d+(corner.y-.5)*2.*perp)/viewport;
+    }
     gl_Position=vec4(p.x*2.-1.,1.-2.*p.y,0,1);
     uv=(vec2(max(id,0)%16,max(id,0)/16)+corner)/vec2(16,6);
 }

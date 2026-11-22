@@ -111,3 +111,4 @@
   Verified Release/Debug builds, deterministic overload, stable save/reload, preset isolation, load-only MSAA, and benchmark cutoff arithmetic. One 3.6-second RTX 3060 Release smoke restored High at tier 11, 60%, 1× MSAA, captured a native 1920×1055 frame and exited with zero GL errors. Sustained 90 FPS and the effect on early spikes await the user's AC benchmark.
 - Precision 1. Local mesh bounds drive resize and the HUD shows the active millimetre step. Integration verification follows in step 14.
 - Precision 2. Enter accepts metres or cm, validates the range and rounds to the nearest millimetre. Escape cancels.
+- Precision 3. A cycles centre, min-face and max-face. A cyan cross projects the active anchor.

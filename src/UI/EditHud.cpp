@@ -24,16 +24,31 @@ EditHud::~EditHud() {
     glDeleteTextures(1, &atlas);
     glDeleteProgram(program);
 }
-void EditHud::draw(int w, int h, const GeometryLab &lab) const {
+void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) const {
     // Rectangles use negative IDs. Text uses one resident atlas and one instanced draw.
     char label[220]{};
     lab.hud(label, sizeof(label));
-    if (w != lastWidth || h != lastHeight || std::strcmp(label, previous) != 0) {
+    if (lab.editing() || w != lastWidth || h != lastHeight || std::strcmp(label, previous) != 0) {
         glm::ivec4 glyph[256];
         int count = 0;
         glyph[count++] = {w / 2 - 5, h / 2, -1, 0};
         glyph[count++] = {w / 2, h / 2 - 5, -2, 0};
         if (lab.editing()) {
+            const auto &o=lab.editables()[lab.selectedIndex()];
+            auto project=[&](glm::vec3 local){
+                auto c=vp*glm::vec4(o.position+o.rotation*local,1);
+                if(c.w<=.05f)return glm::vec2(-16000);
+                return glm::clamp(glm::vec2((c.x/c.w+1)*.5f*w,(1-c.y/c.w)*.5f*h),glm::vec2(-16000),glm::vec2(16000));
+            };
+            auto line=[&](glm::vec2 a,glm::vec2 b,int color){
+                if(a.x==-16000 || b.x==-16000 || count>=int(std::size(glyph)))return;
+                auto d=glm::ivec2(glm::round(b-a));
+                unsigned packed=(unsigned(d.x)&65535u)|(unsigned(d.y)<<16);
+                glyph[count++]={int(a.x),int(a.y),-4-color,int(packed)};
+            };
+            auto anchor=project(lab.anchorPoint());
+            line(anchor-glm::vec2(5,0),anchor+glm::vec2(5,0),3);
+            line(anchor-glm::vec2(0,5),anchor+glm::vec2(0,5),3);
             const int left = std::max(8, w - 542);
             glyph[count++] = {left, 16, -3, 0};
             int x = left + 10, y = 23;

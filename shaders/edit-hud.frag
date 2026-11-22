@@ -1,4 +1,4 @@
 #version 450 core
 layout(binding=0) uniform sampler2D atlas;
 in vec2 uv; flat in int id;layout(location=0) out vec4 color;
-void main(){color=id==-3?vec4(.035,.075,.09,.94):vec4(.85,.97,.97,id<0?.9:texture(atlas,uv).r);}
+void main(){color=id<=-4?(id==-4?vec4(.3,1,.4,1):id==-5?vec4(1,.68,.15,1):id==-6?vec4(1,.23,.2,1):vec4(.25,.9,1,1)):id==-3?vec4(.035,.075,.09,.94):vec4(.85,.97,.97,id<0?.9:texture(atlas,uv).r);}

@@ -64,11 +64,22 @@ bool parseDimension(std::string_view text,float &out){
     out=float(std::round(value*scale)/1000.);
     return true;
 }
+glm::vec3 GeometryLab::anchorPoint() const{
+    const auto &o=objects[selected];
+    const auto &b=o.shape.collider();
+    auto p=(b.lo+b.hi)*.5f;
+    if(anchor)p[axis]=anchor==1?b.lo[axis]:b.hi[axis];
+    return p;
+}
 bool GeometryLab::resizeSelected(float metres){
     auto &o=objects[selected];
     auto d=o.shape.collider().dimensions();
     d[axis]=metres;
-    return o.shape.resize(d);
+    auto fixed=anchorPoint();
+    if(!o.shape.resize(d))return false;
+    o.position+=o.rotation*(fixed-anchorPoint());
+    o.moved=true;
+    return true;
 }
 void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode) {
     const bool toggle = input.pressed(Action::Edit), cycle = input.pressed(Action::Morph),
@@ -107,6 +118,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
             }
         }
         brush = false;
+        input.pressed(Action::Left);
     }
     if (!editing())
         return;
@@ -115,6 +127,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
+    if(input.pressed(Action::Left))anchor=(anchor+1)%3;
     step=input.shift()?.001f:input.ctrl()?.100f:.010f;
     if (reset) {
         o.shape.reset();

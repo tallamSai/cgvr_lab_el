@@ -124,7 +124,7 @@ bool Controls::ctrl() const {return glfwGetKey(window,GLFW_KEY_LEFT_CONTROL)||gl
 bool Controls::alt() const {return glfwGetKey(window,GLFW_KEY_LEFT_ALT)||glfwGetKey(window,GLFW_KEY_RIGHT_ALT);}
 bool Controls::leftButton() const {return locked && glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS;}
 bool Controls::held(Action a) const {
-    return locked && !typing && glfwGetKey(window, keys[static_cast<size_t>(a)]) == GLFW_PRESS;
+    return locked && !typing && !(editContext && (a==Action::Left || a==Action::Down)) && glfwGetKey(window, keys[static_cast<size_t>(a)]) == GLFW_PRESS;
 }
 bool Controls::pressed(Action a) {
     auto &value = edge[static_cast<size_t>(a)];
