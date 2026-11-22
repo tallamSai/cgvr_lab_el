@@ -52,8 +52,8 @@ struct Node {
     glm::mat4 local{1}, world{1};
     std::vector<size_t> meshes;
 };
-struct SocketSpec {std::string name,shape;glm::vec3 position{},dimensions{},tolerance{.002f};};
-struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{};float density=160.f;ModeVisibility modes; };
+struct SocketSpec {std::string name,shape;glm::vec3 position{},dimensions{},tolerance{.002f};float blend=-1;};
+struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{};float density=160.f;ModeVisibility modes;float blend=0; };
 struct StaticCollider {std::string name;glm::vec3 center{},size{};std::vector<glm::vec3> hull;};
 struct Scene {
     std::vector<StaticCollider> colliders;

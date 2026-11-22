@@ -197,12 +197,18 @@
   "manipulables": [
     {"name":"TEST shrink cube","position":[0,1.45,2.15],"dimensions":[0.7,0.7,0.7],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST shrink socket"},
     {"name":"TEST stretch bar","position":[-2.4,1.20,2.70],"dimensions":[0.6,0.6,0.6],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST bar socket"},
-    {"name":"TEST sphere","position":[2.45,1.25,2.10],"dimensions":[0.5,0.5,0.5],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST sphere socket"}
+    {"name":"TEST sphere","position":[2.45,1.25,2.10],"dimensions":[0.5,0.5,0.5],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST sphere socket"},
+    {"name":"TEST precision cylinder","position":[-2.0,0.30,4.45],"dimensions":[0.30,0.60,0.30],"blend":2,"socket":"TEST cylinder socket"},
+    {"name":"TEST rounded cube","position":[0,0.20,3.75],"dimensions":[0.4,0.4,0.4],"blend":0.5,"socket":"TEST rounded socket"},
+    {"name":"TEST bridge beam","position":[2.0,0.10,4.45],"dimensions":[1.2,0.2,0.2],"socket":"TEST beam socket"}
   ],
   "sockets": [
     {"name":"TEST shrink socket","shape":"cube","dimensions":[0.4,0.4,0.4],"position":[0.9,1.45,2.15],"tolerance":0.002},
     {"name":"TEST bar socket","shape":"cube","dimensions":[2.4,0.3,0.3],"position":[-2.4,1.20,1.85],"tolerance":0.002},
-    {"name":"TEST sphere socket","shape":"sphere","dimensions":[0.5,0.5,0.5],"position":[3.2,1.25,2.10],"tolerance":0.002}
+    {"name":"TEST sphere socket","shape":"sphere","dimensions":[0.5,0.5,0.5],"position":[3.2,1.25,2.10],"tolerance":0.002},
+    {"name":"TEST cylinder socket","shape":"cylinder","position":[-2.6,0.30,4.45],"dimensions":[0.30,0.60,0.30]},
+    {"name":"TEST rounded socket","shape":"cube","blend":0.5,"position":[0.65,0.20,3.75],"dimensions":[0.4,0.4,0.4]},
+    {"name":"TEST beam socket","shape":"cube","position":[2.0,0.10,3.80],"dimensions":[1.2,0.2,0.2]}
   ],
   "strips": [
     {"name": "Ceiling emitter", "temperature": 29, "center": [-1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]},

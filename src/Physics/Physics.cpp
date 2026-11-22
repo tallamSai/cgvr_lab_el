@@ -421,11 +421,11 @@ void Physics::character(Camera &camera, const Controls &input, float dt, bool ju
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - characterStart).count();
 }
 void Physics::beginDropStudy(GeometryLab &lab) {
-    if (lab.editables().size() != 3)
+    if (lab.editables().size() < 3)
         throw std::runtime_error("--phys requires the three chamber tests");
     auto &bi = p->world.GetBodyInterface();
     int bar = -1;
-    for (size_t i = 0; i < p->bodies.size(); ++i) {
+    for (size_t i = 0; i < 3; ++i) {
         auto &o = lab.editables()[i];
         auto &b = p->bodies[i];
         o.shape.reset();

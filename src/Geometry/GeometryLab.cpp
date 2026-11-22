@@ -24,8 +24,8 @@ void GeometryLab::load(Scene &scene) {
         else if (spec.shape != "cube")
             throw std::runtime_error("Unknown socket shape: " + spec.shape);
         MorphMesh ghost(spec.dimensions);
-        ghost.setShape(target);
-        ghost.advance(1);
+        if(spec.blend!=-1 && !(spec.blend>=0 && spec.blend<=2))throw std::runtime_error("Invalid socket blend");
+        ghost.setBlend(spec.blend<0?float(int(target)):spec.blend);
         sockets.push_back({spec, target, scene.meshes.size()});
         Mesh mesh = ghost.geometry();
         mesh.material = 0;
@@ -33,6 +33,8 @@ void GeometryLab::load(Scene &scene) {
     }
     for (auto &spec : scene.editables) {
         Editable object{spec, MorphMesh(spec.size), scene.meshes.size(), scene.nodes.size()};
+        if(!(spec.blend>=0 && spec.blend<=2))throw std::runtime_error("Invalid editable blend");
+        object.shape.setBlend(spec.blend);
         auto it = std::find_if(sockets.begin(), sockets.end(),
                                [&](const auto &s) { return s.spec.name == spec.socket; });
         if (it == sockets.end())
@@ -216,7 +218,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         }
         snap=true;
         anchor=0;uniform=preserveVolume=mirror=false;brushMode=BrushMode::Push;sigma=.14f;strength=.025f;maxDisplacement=.1f;
-        o.shape.reset();
+        o.shape.reset();o.shape.setBlend(o.spec.blend);
         o.position = o.spec.position;
         o.rotation = glm::quat(1,0,0,0);
         o.moved = true;
@@ -304,7 +306,8 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         for (auto &o : objects) {
             if(&s!=&sockets[o.socket])continue;
             const auto &b = o.shape.collider();
-            if (b.transitioning || b.shape != s.shape ||
+            auto requiredBlend=s.spec.blend<0?float(int(s.shape)):s.spec.blend;
+            if (o.shape.animating() || std::abs(o.shape.blend()-requiredBlend)>.00001f ||
                 glm::any(glm::greaterThan(b.maxBrushOffset, s.spec.tolerance)))
                 continue;
             auto basis=glm::mat3_cast(o.rotation);auto local=b.dimensions();
@@ -338,7 +341,7 @@ void GeometryLab::hud(char *text, size_t length) const {
                   "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   Brush "
                   "%s   Step %.0f mm   Snap %s\nAnchor %s  Uniform %s  Volume %s\n%s -> %s %.0f%%",
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
-                  shapeNames[int(s.shape)], required.x, required.y, required.z,
+                  s.spec.blend>=0?"blend":shapeNames[int(s.shape)], required.x, required.y, required.z,
                   s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f,snap?"on":"off",anchor==0?"centre":anchor==1?"min":"max",uniform?"on":"off",preserveVolume?"on":"off",o.shape.blend()<=1?"Cube":"Sphere",o.shape.blend()<=1?"Sphere":"Cylinder",100*(o.shape.blend()<=1?o.shape.blend():o.shape.blend()-1));
     const char *brushNames[]={"push","pull","smooth","flatten"};
     auto used=std::strlen(text);
