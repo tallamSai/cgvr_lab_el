@@ -5,6 +5,7 @@
 #include "Core/Controls.hpp"
 #include "Core/FrameTrace.hpp"
 #include "Core/Bench.hpp"
+#include "Physics/Physics.hpp"
 #include "Core/GpuMonitor.hpp"
 #include "Levels/Level.hpp"
 #include "Renderer/Preview.hpp"
@@ -189,6 +190,7 @@ int main(int argc, char **argv) {
         rs::CameraStatus statusIndicator(root);
         rs::EditHud editHud(root);
         rs::GeometryLab lab;
+        rs::Physics physics;
         if (borderless)
             input.fullscreen();
         rs::Camera camera;
@@ -308,6 +310,7 @@ int main(int argc, char **argv) {
             camera.look(input.mouseDelta());
             while (accumulator >= tick) {
                 camera.step(input, static_cast<float>(tick));
+                if(ready)physics.step(float(tick));
                 accumulator -= tick;
             }
             const bool onPath = pathBench && ready && rendered >= warmup;
