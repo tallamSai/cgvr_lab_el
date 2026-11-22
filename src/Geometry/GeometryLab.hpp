@@ -52,7 +52,8 @@ class GeometryLab {
     int selected = -1, axis = 0;
     const char *entry=nullptr;
     bool invalidEntry=false;
-    bool resizeSelected(float metres);
+    bool resizeSelected(float metres,bool assist=true);
+    bool snap=true;
     int dragSign=0, dragAnchor=0;
     glm::vec3 dragOrigin{},dragAxis{};
     float dragDistance=0,dragSize=0;

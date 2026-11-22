@@ -88,9 +88,11 @@ glm::vec3 GeometryLab::anchorPoint() const{
     if(anchor)p[axis]=anchor==1?b.lo[axis]:b.hi[axis];
     return p;
 }
-bool GeometryLab::resizeSelected(float metres){
+bool GeometryLab::resizeSelected(float metres,bool assist){
     auto &o=objects[selected];
     auto d=o.shape.collider().dimensions();
+    const float required=sockets[o.socket].spec.dimensions[axis];
+    if(assist && snap && std::abs(metres-required)<=.005001f)metres=required;
     float ratio=metres/d[axis];
     if(ratio<=0)return false;
     if(uniform)d*=ratio;
@@ -131,7 +133,7 @@ bool GeometryLab::handleDrag(Controls &input,glm::vec3 eye,glm::vec3 dir,bool cl
     float metres=dragSize+(distance-dragDistance)*dragSign*(dragAnchor?1.f:2.f);
     if(!input.alt())metres=dragSize+std::round((metres-dragSize)/step)*step;
     int saved=anchor;anchor=dragAnchor;
-    resizeSelected(glm::clamp(metres,.1f,4.f));
+    resizeSelected(glm::clamp(metres,.1f,4.f),!input.alt());
     anchor=saved;
     return true;
 }
@@ -155,7 +157,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         float metres;
         invalidEntry=!parseDimension(input.number,metres);
         if(invalidEntry){input.typing=true;entry=input.number;}
-        else resizeSelected(metres);
+        else resizeSelected(metres,false);
         return;
     }
     if(input.typing)return;
@@ -195,6 +197,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
+    if(option && !brush)snap=!snap;
     if(toggleUniform){uniform=!uniform;if(uniform)preserveVolume=false;}
     if(input.pressed(Action::Vsync)){preserveVolume=!preserveVolume;if(preserveVolume)uniform=false;}
     if(anchorKey)anchor=(anchor+1)%3;
@@ -202,7 +205,11 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     if(!input.leftButton())stroke=false;
     if(!brush && handleDrag(input,eye,dir,dab,height))return;
     if (reset) {
-        if(input.shift()){resizeSelected(o.spec.size[axis]);return;}
+        if(input.shift()){
+            bool u=uniform,v=preserveVolume;uniform=preserveVolume=false;
+            resizeSelected(o.spec.size[axis],false);uniform=u;preserveVolume=v;return;
+        }
+        snap=true;
         anchor=0;uniform=preserveVolume=mirror=false;brushMode=BrushMode::Push;sigma=.14f;strength=.025f;maxDisplacement=.1f;
         o.shape.reset();
         o.position = o.spec.position;
@@ -290,6 +297,7 @@ size_t GeometryLab::update(Preview &preview, float dt) {
     for (auto &s : sockets) {
         s.matched = false;
         for (auto &o : objects) {
+            if(&s!=&sockets[o.socket])continue;
             const auto &b = o.shape.collider();
             if (b.transitioning || b.shape != s.shape ||
                 glm::any(glm::greaterThan(b.maxBrushOffset, s.spec.tolerance)))
@@ -297,7 +305,7 @@ size_t GeometryLab::update(Preview &preview, float dt) {
             auto basis=glm::mat3_cast(o.rotation);auto local=b.dimensions();
             auto worldSize=glm::abs(basis[0])*local.x+glm::abs(basis[1])*local.y+glm::abs(basis[2])*local.z;
             if(b.shape==Shape::Sphere && !b.sculpted && glm::length(local-glm::vec3(local.x))<.0001f)worldSize=local;
-            auto delta=glm::abs(worldSize-s.spec.dimensions);
+            auto delta=glm::abs(local-s.spec.dimensions);
             auto centers = glm::abs(o.position + o.rotation*((b.lo + b.hi) * .5f) - s.spec.position);
             if (glm::all(glm::lessThanEqual(delta, s.spec.tolerance)) &&
                 glm::all(glm::lessThanEqual(centers + worldSize * .5f,
@@ -323,9 +331,9 @@ void GeometryLab::hud(char *text, size_t length) const {
     auto required = s.spec.dimensions;
     std::snprintf(text, length,
                   "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   Brush "
-                  "%s   Step %.0f mm\nAnchor %s  Uniform %s  Volume %s\n%s -> %s %.0f%%",
+                  "%s   Step %.0f mm   Snap %s\nAnchor %s  Uniform %s  Volume %s\n%s -> %s %.0f%%",
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
                   shapeNames[int(s.shape)], required.x, required.y, required.z,
-                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f,anchor==0?"centre":anchor==1?"min":"max",uniform?"on":"off",preserveVolume?"on":"off",o.shape.blend()<=1?"Cube":"Sphere",o.shape.blend()<=1?"Sphere":"Cylinder",100*(o.shape.blend()<=1?o.shape.blend():o.shape.blend()-1));
+                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", step*1000.f,snap?"on":"off",anchor==0?"centre":anchor==1?"min":"max",uniform?"on":"off",preserveVolume?"on":"off",o.shape.blend()<=1?"Cube":"Sphere",o.shape.blend()<=1?"Sphere":"Cylinder",100*(o.shape.blend()<=1?o.shape.blend():o.shape.blend()-1));
 }
 } // namespace rs
