@@ -12,7 +12,7 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 - **W / S** move forward / backward. **A / D** strafe left / right. **Left Shift** increases movement speed from 2.4 to 7 metres per second. Diagonal movement is normalized.
 - **Left Ctrl / E** descend / ascend in **FLY**. **G** switches between **FLY** and **WALK**. Walk holds the current height and projects forward movement onto the horizontal plane.
 - **F11** toggles borderless fullscreen and restores the previous window placement.
-- **V** toggles VSync. **F** cycles the frame cap through 60, 90, 120, 144 and uncapped.
+- **V** toggles VSync. **C** cycles the frame cap through 60, 90, 120, 144 and uncapped.
 - **F12** saves a PNG under `"screenshots/"`. The capture line in the console includes camera position, yaw, pitch, capture state, raw registration and camera mode.
 - **Esc** exits. Switching applications releases capture immediately. Click the game and press **Tab** to recapture.
 
@@ -63,3 +63,16 @@ With the cursor free in Debug, expand **Renderer**. Toggle one control at a time
 The optional Windows regression check launches its own game window and needs foreground input. Run `python -B "tools/check_camera_input.py" Release` and repeat with `Debug --overlay-only` to exercise a focused ImGui editor. The check saves F12 frames in the normal screenshot directory and compares positions, orientation and input state.
 
 Hardware responsiveness, subjective image quality and external 1440p display presentation require a person at the target display. The stage report identifies the automated checks and measured settings.
+
+## Geometry editing
+
+Capture with **Tab**, aim the crosshair at a test object within 8 m and press **F** to edit. **F** exits. Releasing capture also exits. View keys **1–4**, **Q** and camera key **G** remain available.
+
+- **X / Y / Z** select a world axis. Scroll up/down to stretch/shrink by 0.05 m per wheel notch. Hold **T** while scrolling to translate along that axis by the same increment.
+- **M** cycles Cube → Sphere → Cylinder → Cube. **B** toggles the brush. With the brush on, the wheel adjusts Gaussian sigma and a left click bulges the surface under the crosshair. **Backspace** restores the original mesh and placement.
+- [ ] From spawn, edit the centre cube. Scroll down six notches on each axis for **0.40 × 0.40 × 0.40 m**. Select X and use T + 18 upward notches. Check the green ghost and **MATCHED**. Move it away and verify the match clears.
+- [ ] Edit the left cube. On X scroll up 36 notches, then down six on Y and six on Z. The HUD should read **2.40 × 0.30 × 0.30 m**. Move 17 notches along negative Z into the bar socket.
+- [ ] Edit the right cube. Press M once for a **0.50 m sphere**, then move 15 notches along positive X. Cycle to Cylinder and confirm the match clears. Inspect the smooth sidewall and hard cap in Normal and Wire.
+- [ ] Return the test object to the crosshair. Toggle B, try two sigma settings and click the surface. Inspect the displaced silhouette from another angle. A click into empty space should leave it unchanged. Reset mid-morph and check the original cube and dimensions.
+- [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only diamond against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
+- [ ] On AC, compare High runs with `--bench --preset High --mode 0` and with `--morph` added. `morph_cpu_ms` is mean CPU deformation plus upload submission per measured frame. `morph_active_ms` averages frames that upload vertices; `morph_max_ms` is the slowest update and `upload_bytes` is the run total.

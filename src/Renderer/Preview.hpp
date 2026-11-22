@@ -48,6 +48,8 @@ class Preview {
     bool castersChanged = false;
     std::vector<unsigned char> touched;
     std::vector<Instance> instances;
+    // Mode eligibility is immutable level data. Spatial culling remains per draw.
+    std::array<std::vector<size_t>,8> candidates;
     mutable std::vector<size_t> visible;
     mutable FrameStream matrices;
     void updateBounds(Instance &);

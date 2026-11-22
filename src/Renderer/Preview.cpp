@@ -159,6 +159,17 @@ void Preview::upload(Scene scene) {
     std::sort(instances.begin(), instances.end(), [&](const Instance &a, const Instance &b) {
         return std::tie(geometry[a.mesh].material, a.mesh) < std::tie(geometry[b.mesh].material, b.mesh);
     });
+    for(size_t k=0;k<instances.size();++k){
+        const auto &i=instances[k]; const auto &m=nodes[i.node].modes;
+        for(int mode=0;mode<5;++mode){
+            if(!m.visible(ViewMode(mode)))continue;
+            int list=mode;
+            if(mode==int(ViewMode::Xray) && (m.xrayHidden || m.xrayTransparent))
+                list=m.xrayHidden?6:5;
+            candidates[list].push_back(k);
+        }
+        if(m.visible(ViewMode::Normal) && !scene.meshes[i.mesh].deformable)candidates[7].push_back(k);
+    }
     touched.resize(nodes.size());
     visible.reserve(instances.size());
     matrices.allocate(std::max<size_t>(1, instances.size()) * sizeof(glm::mat4),
@@ -284,11 +295,9 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
     const glm::vec4 planes[] = {w + x, w - x, w + y, w - y, z, w - z};
     visible.clear();
     auto *stream = static_cast<std::byte *>(matrices.acquire(GL_SHADER_STORAGE_BUFFER, 4));
-    for (size_t k = 0; k < instances.size(); ++k) {
+    const int list=layer<0 ? 7 : layer>0 ? 4+layer : int(mode);
+    for (size_t k : candidates[list]) {
         const auto &i = instances[k];
-        const auto &policy = nodes[i.node].modes;
-        if (!policy.visible(mode)) continue;
-        if (mode == ViewMode::Xray && layer != (policy.xrayHidden ? 2 : policy.xrayTransparent ? 1 : 0)) continue;
         bool outside = false;
         for (auto plane : planes) {
             auto n = glm::vec3(plane);
@@ -323,6 +332,11 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
             else
                 glEnable(GL_CULL_FACE);
             if (diagnostic) {
+                if(mode==ViewMode::Thermal){
+                    const auto &ao=m.maps[Occlusion];
+                    glBindTextureUnit(1,ao.image<0?0:textures[ao.image]);glBindSampler(1,s.samplers[Occlusion]);
+                    glProgramUniform1i(shader,10,ao.image<0?-1:ao.uv);
+                }
                 const auto &base = m.maps[0];
                 glBindTextureUnit(0, base.image < 0 ? 0 : textures[base.image]);
                 glBindSampler(0, s.samplers[0]);

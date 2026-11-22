@@ -280,6 +280,7 @@ int main(int argc, char **argv) {
             if (!ready && loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                 auto scene = loading.get();
                 camera.previous = camera.current = scene.camera;
+                lab.load(scene);
                 size_t cooked = 0;
                 for (const auto &im : scene.images)
                     if (im.format != rs::Pixels::Rgba)
@@ -288,7 +289,6 @@ int main(int argc, char **argv) {
                             levelName.c_str(), scene.nodes.size(), scene.meshes.size(),
                             scene.materials.size(), scene.images.size(), cooked);
                 pipeline.load(scene.lighting, root);
-                lab.load(scene);
                 preview.upload(std::move(scene));
                 ready = true;
                 glfwSetWindowTitle(w, "REALITY SHIFT | Asset inspection");

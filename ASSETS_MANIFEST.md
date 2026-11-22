@@ -99,3 +99,5 @@ The data layouts are `"assets/levels/foundation.json"` and `"assets/levels/mater
 
 - `assets/inspection/test_{key,button,switch,cover,mount,marker}.glb` — original local meshes, project author REALITY SHIFT, project-owned, no external URL or third-party attribution. Used on the TEST entities in the foundation chamber. Dimensions are in metres. Untextured flat normals and metallic-roughness factors supply the materials.
 - `assets/ui/thermal-scale.png` and `assets/ui/depth-scale.png` — original local scale artwork, project author REALITY SHIFT, project-owned, no external URL or third-party attribution. Used by the thermal and depth HUD.
+
+- `assets/ui/edit-font.png` — original 5×7 pixel alphabet drawn for the edit panel. Project author REALITY SHIFT, CC0, no external source or attribution required.

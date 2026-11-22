@@ -2,6 +2,9 @@
 layout(location=0) in vec3 world;
 layout(location=1) in vec3 n;
 layout(location=2) in vec2 uv;
+layout(location=3) in vec4 bothUV;
+layout(location=10) uniform int aoUV;
+layout(binding=1) uniform sampler2D ambientOcclusion;
 layout(location=5) uniform vec4 info;
 layout(location=6) uniform vec4 eyeTime;
 layout(location=7) uniform int viewMode;
@@ -21,7 +24,7 @@ float noise3(vec3 p){
 }
 // Piecewise linear radiance, 10 to 90 C. The hottest interval exceeds the HDR bloom knee.
 vec3 iron(float temp){
-    const vec3 colors[6]=vec3[6](vec3(.001),vec3(.065,.004,.10),vec3(.51,.014,.025),
+    const vec3 colors[6]=vec3[6](vec3(.001),vec3(.128,.031,.165),vec3(.51,.014,.025),
         vec3(1.25,.20,.012),vec3(2.75,1.45,.09),vec3(4.5,4.1,3.2));
     float t=clamp((temp-10.)/80.,0.,1.)*5.;
     int i=min(4,int(t)); return mix(colors[i],colors[i+1],t-float(i));
@@ -35,6 +38,9 @@ void main(){
         float temp=materialOffset+info.x+(field-.5)*(3.+5.*heat)+heat*.65*sin(eyeTime.w*5.+world.y*2.);
         float facing=abs(dot(normalize(n),normalize(eyeTime.xyz-world)));
         float form=.65+.55*(.5+.5*dot(normalize(n),normalize(vec3(-.38,.82,.42))));
+        float ao=aoUV<0?1.:texture(ambientOcclusion,aoUV==0?bothUV.xy:bothUV.zw).r;
+        form*=mix(.67,1.,ao);
+        if(uvSet>=0)form*=.82+.28*dot(texture(baseMap,uv).rgb,vec3(.2126,.7152,.0722));
         color=vec4(iron(temp)*form + (1.-facing)*vec3(.009,.006,.015),1); return;
     }
     float facing=abs(dot(normalize(n),normalize(eyeTime.xyz-world)));
