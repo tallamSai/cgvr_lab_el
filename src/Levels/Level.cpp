@@ -145,7 +145,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         scene.nodes.push_back(std::move(node));
     }
     for(const auto &item:j.value("manipulables",nlohmann::json::array()))
-        scene.editables.push_back({item.at("name"),item.at("socket"),v(item.at("position")),v(item.at("dimensions"))});
+        scene.editables.push_back({item.at("name"),item.at("socket"),v(item.at("position")),v(item.at("dimensions")),item.value("density",160.f),modeFields(item,ModeVisibility{})});
     for(const auto &item:j.value("sockets",nlohmann::json::array())){
         const auto &tol=item.at("tolerance");
         auto tolerance=tol.is_number()?glm::vec3(tol.get<float>()):v(tol);

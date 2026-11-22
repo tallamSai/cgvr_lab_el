@@ -191,9 +191,9 @@
     {"name": "console", "center": [0, 0, 0], "points": [[-0.39, 0, -0.4], [-0.39, 0, 0.4], [0.39, 0, -0.4], [0.39, 0, 0.4], [-0.58, 1.45, -0.45], [-0.58, 1.45, 0.45], [0.58, 1.45, -0.45], [0.58, 1.45, 0.45]]}
   ],
   "manipulables": [
-    {"name":"TEST shrink cube","position":[0,1.45,2.15],"dimensions":[0.7,0.7,0.7],"socket":"TEST shrink socket"},
-    {"name":"TEST stretch bar","position":[-2.4,1.20,2.70],"dimensions":[0.6,0.6,0.6],"socket":"TEST bar socket"},
-    {"name":"TEST sphere","position":[2.45,1.25,2.10],"dimensions":[0.5,0.5,0.5],"socket":"TEST sphere socket"}
+    {"name":"TEST shrink cube","position":[0,1.45,2.15],"dimensions":[0.7,0.7,0.7],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST shrink socket"},
+    {"name":"TEST stretch bar","position":[-2.4,1.20,2.70],"dimensions":[0.6,0.6,0.6],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST bar socket"},
+    {"name":"TEST sphere","position":[2.45,1.25,2.10],"dimensions":[0.5,0.5,0.5],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST sphere socket"}
   ],
   "sockets": [
     {"name":"TEST shrink socket","shape":"cube","dimensions":[0.4,0.4,0.4],"position":[0.9,1.45,2.15],"tolerance":0.025},

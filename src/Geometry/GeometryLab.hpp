@@ -1,4 +1,5 @@
 #pragma once
+#include <glm/gtc/quaternion.hpp>
 #include "Geometry/MorphMesh.hpp"
 namespace rs {
 class Controls;
@@ -9,6 +10,7 @@ struct Editable {
     size_t mesh, node, socket = 0;
     bool moved = false;
     glm::vec3 position = spec.position;
+    glm::quat rotation{1,0,0,0};
 };
 struct Socket {
     SocketSpec spec;
@@ -21,6 +23,9 @@ class GeometryLab {
     void load(Scene &scene);
     void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive);
     size_t update(Preview &preview, float dt);
+    void advance(float dt){for(auto &o:objects)o.shape.advance(dt);}
+    std::vector<Editable>& editables(){return objects;}
+    int selectedIndex()const{return selected;}
     void scripted(double pathSeconds);
     const std::vector<Editable> &editables() const { return objects; }
     const std::vector<Socket> &socketEntities() const { return sockets; }

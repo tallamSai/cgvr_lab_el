@@ -8,6 +8,11 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <glm/gtc/quaternion.hpp>
 #include "Scene/Scene.hpp"
+#include "Geometry/GeometryLab.hpp"
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/Shape/CylinderShape.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include "Renderer/Program.hpp"
 #include "Levels/Level.hpp"
 #include <glad/gl.h>
@@ -35,7 +40,30 @@ Vec3 jv(glm::vec3 v){return {v.x,v.y,v.z};}
 glm::vec3 gv(Vec3Arg v){return {v.GetX(),v.GetY(),v.GetZ()};}
 glm::quat gq(QuatArg q){return {q.GetW(),q.GetX(),q.GetY(),q.GetZ()};}
 struct Pose {glm::vec3 pos{};glm::quat rot{1,0,0,0};};
-struct Dynamic {BodyID id;Pose previous,current;};
+struct Dynamic {BodyID id;Pose previous,current;MorphMesh accepted;bool kinematic=false;};
+RefConst<JPH::Shape> collisionShape(const Editable &o){
+    auto &b=o.shape.collider();auto h=.5f*b.dimensions();
+    Ref<ConvexShape> result;
+    if(!b.sculpted && !b.transitioning){
+        if(b.shape==rs::Shape::Cube)result=new BoxShape(jv(h),std::min(.015f,.3f*std::min({h.x,h.y,h.z})));
+        else if(b.shape==rs::Shape::Sphere && glm::length(h-glm::vec3(h.x))<.0001f)result=new SphereShape(h.x);
+        else if(b.shape==rs::Shape::Cylinder && std::abs(h.x-h.z)<.0001f)result=new CylinderShape(h.y,h.x,.01f);
+    }
+    if(result){result->SetDensity(o.spec.density);return result.GetPtr();}
+    // Deterministic support samples, including exact extrema on each coordinate axis.
+    Array<Vec3> points;points.reserve(64);
+    for(int i=0;i<64;++i){
+        glm::vec3 d{};
+        if(i<6)d[i/2]=i%2?-1.f:1.f;
+        else{float y=1.f-2.f*(i-5.5f)/58.f,r=std::sqrt(std::max(0.f,1-y*y));d={r*std::cos(i*2.399963f),y,r*std::sin(i*2.399963f)};}
+        float best=-FLT_MAX;glm::vec3 support{};
+        for(auto &v:o.shape.geometry().vertices){float dot=glm::dot(v.position,d);if(dot>best){best=dot;support=v.position;}}
+        points.push_back(jv(support));
+    }
+    ConvexHullShapeSettings hull(points,.008f);hull.mDensity=o.spec.density;
+    auto built=hull.Create();if(built.HasError())return nullptr;return built.Get();
+}
+Quat jq(glm::quat q){return {q.x,q.y,q.z,q.w};}
 }
 struct Physics::Impl {
     GLuint vao{},vbo{},shader{};int lineCount=0;
@@ -55,7 +83,7 @@ struct Physics::Impl {
 };
 Physics::Physics(){RegisterDefaultAllocator();Factory::sInstance=new Factory;RegisterTypes();p=std::make_unique<Impl>();}
 Physics::~Physics(){p.reset();UnregisterTypes();delete Factory::sInstance;Factory::sInstance=nullptr;}
-void Physics::load(const Scene &scene){
+void Physics::load(const Scene &scene,GeometryLab &lab){
     std::vector<glm::vec3> lines;
     auto &bi=p->world.GetBodyInterface();
     for(auto &c:scene.colliders){
@@ -78,6 +106,13 @@ void Physics::load(const Scene &scene){
         while((n=shape->GetTrianglesNext(context,32,vertices)))for(int k=0;k<n;++k)
             for(int j:{0,1,1,2,2,0}){auto pt=vertices[3*k+j];lines.emplace_back(pt.x,pt.y,pt.z);}
     }
+    for(auto &o:lab.editables()){
+        auto shape=collisionShape(o);BodyCreationSettings cfg(shape,jv(o.position),jq(o.rotation),EMotionType::Dynamic,1);
+        cfg.mFriction=.7f;cfg.mRestitution=.02f;cfg.mMotionQuality=EMotionQuality::LinearCast;
+        auto id=bi.CreateAndAddBody(cfg,EActivation::Activate);
+        if(id.IsInvalid())throw std::runtime_error("Cannot create editable body");
+        Pose pose{o.position,o.rotation};p->bodies.push_back({id,pose,pose,o.shape});
+    }
     p->world.OptimizeBroadPhase();
     auto dir=resourceRoot()/"shaders";
     p->shader=loadProgram(dir/"collider.vert",dir/"collider.frag");
@@ -90,6 +125,40 @@ void Physics::load(const Scene &scene){
 void Physics::debugDraw(const glm::mat4 &vp)const{
     glUseProgram(p->shader);glProgramUniformMatrix4fv(p->shader,0,1,GL_FALSE,glm::value_ptr(vp));
     glBindVertexArray(p->vao);glDrawArrays(GL_LINES,0,p->lineCount);
+}
+void Physics::interpolate(GeometryLab &lab,float alpha){
+    for(size_t i=0;i<p->bodies.size();++i){
+        auto &b=p->bodies[i];if(b.kinematic)continue;auto &o=lab.editables()[i];
+        auto pos=glm::mix(b.previous.pos,b.current.pos,alpha);
+        auto rot=glm::slerp(b.previous.rot,b.current.rot,alpha);
+        if(pos!=o.position||rot!=o.rotation){o.position=pos;o.rotation=rot;o.moved=true;}
+    }
+}
+void Physics::synchronize(GeometryLab &lab,int scripted){
+    auto &bi=p->world.GetBodyInterface();
+    for(size_t i=0;i<p->bodies.size();++i){
+        auto &b=p->bodies[i];auto &o=lab.editables()[i];
+        bool edit=int(i)==lab.selectedIndex()||int(i)==scripted;
+        if(edit!=b.kinematic){
+            bi.SetMotionType(b.id,edit?EMotionType::Kinematic:EMotionType::Dynamic,EActivation::Activate);
+            bi.SetLinearAndAngularVelocity(b.id,Vec3::sZero(),Vec3::sZero());
+            b.kinematic=edit;
+            if(edit)o.moved=true;
+        }
+        if(!o.shape.dirty() && !(edit && o.moved))continue;
+        auto shape=o.shape.dirty()?collisionShape(o):bi.GetShape(b.id);
+        bool blocked=!shape;
+        if(shape){
+            auto transform=RMat44::sRotationTranslation(jq(o.rotation),jv(o.position)).PreTranslated(shape->GetCenterOfMass());
+            ClosestHitCollisionCollector<CollideShapeCollector> hits;
+            p->world.GetNarrowPhaseQuery().CollideShape(shape,Vec3::sReplicate(1),transform,{},RVec3::sZero(),hits,{},SpecifiedObjectLayerFilter(0));
+            blocked=hits.HadHit() && hits.mHit.mPenetrationDepth>.004f;
+        }
+        if(blocked){o.shape=b.accepted;o.shape.uploaded();o.position=b.current.pos;o.rotation=b.current.rot;o.moved=true;continue;}
+        if(o.shape.dirty()){bi.SetShape(b.id,shape,true,EActivation::Activate);b.accepted=o.shape;b.accepted.uploaded();}
+        if(edit){bi.SetPositionAndRotationWhenChanged(b.id,jv(o.position),jq(o.rotation),EActivation::Activate);
+            b.previous=b.current={o.position,o.rotation};}
+    }
 }
 void Physics::character(Camera &camera,const Controls &input,float dt,bool jump){
     if(camera.flying){

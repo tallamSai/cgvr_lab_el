@@ -288,8 +288,8 @@ int main(int argc, char **argv) {
             if (!ready && loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                 auto scene = loading.get();
                 camera.previous = camera.current = scene.camera;
-                physics.load(scene);
                 lab.load(scene);
+                physics.load(scene,lab);
                 size_t cooked = 0;
                 for (const auto &im : scene.images)
                     if (im.format != rs::Pixels::Rgba)
@@ -332,6 +332,7 @@ int main(int argc, char **argv) {
             }
             const double submitStart = onPath ? glfwGetTime() : 0;
             glm::vec3 aim(-view[0][2],-view[1][2],-view[2][2]);
+            physics.interpolate(lab,float(accumulator/tick));
             lab.controls(input,eye,aim,!benchmark && ready);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
@@ -339,6 +340,8 @@ int main(int argc, char **argv) {
                 if(morphStart<0)morphStart=now;
                 lab.scripted(now-morphStart);
             }
+            lab.advance(float(elapsed));
+            physics.synchronize(lab,measureMorph?0:-1);
             const size_t uploaded=lab.update(preview,float(elapsed));
             if(measureMorph){
                 double cost=glfwGetTime()-startEdit;

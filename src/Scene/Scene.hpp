@@ -53,7 +53,7 @@ struct Node {
     std::vector<size_t> meshes;
 };
 struct SocketSpec {std::string name,shape;glm::vec3 position{},dimensions{},tolerance{};};
-struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{}; };
+struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{};float density=160.f;ModeVisibility modes; };
 struct StaticCollider {std::string name;glm::vec3 center{},size{};std::vector<glm::vec3> hull;};
 struct Scene {
     std::vector<StaticCollider> colliders;

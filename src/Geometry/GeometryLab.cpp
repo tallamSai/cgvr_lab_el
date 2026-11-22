@@ -46,7 +46,7 @@ void GeometryLab::load(Scene &scene) {
         Node node;
         node.name = spec.name;
         node.local = node.world = glm::translate(glm::mat4(1), spec.position);
-        node.modes.interactable.fill(true);
+        node.modes=spec.modes;
         node.meshes.push_back(object.mesh);
         scene.meshes.push_back(std::move(mesh));
         scene.nodes.push_back(std::move(node));
@@ -72,7 +72,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         float best = 8.f;
         for (int i = 0; i < int(objects.size()); ++i) {
             auto &o = objects[i];
-            float t = o.shape.collider().rayDistance(eye - o.position, dir);
+            float t = o.shape.collider().rayDistance(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir);
             if (t >= 0 && t < best) {
                 best = t;
                 selected = i;
@@ -103,7 +103,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     } else if (brush) {
         sigma = glm::clamp(sigma + .02f * wheel, .04f, .8f);
         if (dab)
-            o.shape.brushRay(eye - o.position, dir, sigma, .045f);
+            o.shape.brushRay(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir, sigma, .045f);
     } else if (wheel != 0)
         o.shape.stretch(axis, .05f * wheel);
 }
@@ -137,9 +137,9 @@ void GeometryLab::scripted(double seconds) {
 size_t GeometryLab::update(Preview &preview, float dt) {
     size_t bytes = 0;
     for (auto &o : objects) {
-        o.shape.advance(dt);
+        (void)dt;
         if (o.moved) {
-            preview.setNodeLocal(o.node, glm::translate(glm::mat4(1), o.position));
+            preview.setNodeLocal(o.node, glm::translate(glm::mat4(1), o.position)*glm::mat4_cast(o.rotation));
             o.moved = false;
             checkMatches = true;
         }
@@ -157,10 +157,13 @@ size_t GeometryLab::update(Preview &preview, float dt) {
             if (b.transitioning || b.shape != s.shape ||
                 glm::any(glm::greaterThan(b.maxBrushOffset, s.spec.tolerance)))
                 continue;
-            auto delta = glm::abs(b.dimensions() - s.spec.dimensions);
-            auto centers = glm::abs(o.position + (b.lo + b.hi) * .5f - s.spec.position);
+            auto basis=glm::mat3_cast(o.rotation);auto local=b.dimensions();
+            auto worldSize=glm::abs(basis[0])*local.x+glm::abs(basis[1])*local.y+glm::abs(basis[2])*local.z;
+            if(b.shape==Shape::Sphere && !b.sculpted && glm::length(local-glm::vec3(local.x))<.0001f)worldSize=local;
+            auto delta=glm::abs(worldSize-s.spec.dimensions);
+            auto centers = glm::abs(o.position + o.rotation*((b.lo + b.hi) * .5f) - s.spec.position);
             if (glm::all(glm::lessThanEqual(delta, s.spec.tolerance)) &&
-                glm::all(glm::lessThanEqual(centers + b.dimensions() * .5f,
+                glm::all(glm::lessThanEqual(centers + worldSize * .5f,
                                             s.spec.dimensions * .5f + s.spec.tolerance))) {
                 s.matched = true;
                 break;
