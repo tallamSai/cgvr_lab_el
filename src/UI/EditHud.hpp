@@ -1,0 +1,12 @@
+#pragma once
+#include <filesystem>
+namespace rs {
+class GeometryLab;
+class EditHud {
+    unsigned vao{},program{},atlas{},buffer{};
+public:
+    explicit EditHud(const std::filesystem::path &root);
+    ~EditHud();
+    void draw(int width,int height,const GeometryLab &lab) const;
+};
+}

@@ -1,5 +1,7 @@
 #include "UI/Telemetry.hpp"
 #include "UI/CameraStatus.hpp"
+#include "UI/EditHud.hpp"
+#include "Geometry/GeometryLab.hpp"
 #include "Core/Controls.hpp"
 #include "Core/FrameTrace.hpp"
 #include "Core/Bench.hpp"
@@ -178,6 +180,8 @@ int main(int argc, char **argv) {
         glfwSetWindowTitle(w, "REALITY SHIFT | Loading inspection assets");
         rs::Controls input(w);
         rs::CameraStatus statusIndicator(root);
+        rs::EditHud editHud(root);
+        rs::GeometryLab lab;
         if (borderless)
             input.fullscreen();
         rs::Camera camera;
@@ -279,6 +283,7 @@ int main(int argc, char **argv) {
                             levelName.c_str(), scene.nodes.size(), scene.meshes.size(),
                             scene.materials.size(), scene.images.size(), cooked);
                 pipeline.load(scene.lighting, root);
+                lab.load(scene);
                 preview.upload(std::move(scene));
                 ready = true;
                 glfwSetWindowTitle(w, "REALITY SHIFT | Asset inspection");
@@ -305,9 +310,13 @@ int main(int argc, char **argv) {
                 nextPowerCheck = now + 1.;
             }
             const double submitStart = onPath ? glfwGetTime() : 0;
+            glm::vec3 aim(-view[0][2],-view[1][2],-view[2][2]);
+            lab.controls(input,eye,aim,!benchmark && ready);
+            lab.update(preview,float(elapsed));
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             const double overlayStart = profile ? glfwGetTime() : 0;
             statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
+            if(input.captured() && !benchmark)editHud.draw(width,height,lab);
             pipeline.finishDisplay(telemetry);
             if (!pathBench)
                 telemetry.overlay(!input.captured());

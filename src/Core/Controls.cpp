@@ -13,8 +13,9 @@ namespace rs {
 namespace {
 constexpr std::array keys{GLFW_KEY_W, GLFW_KEY_S,          GLFW_KEY_A,   GLFW_KEY_D,   GLFW_KEY_E,
                           GLFW_KEY_LEFT_CONTROL, GLFW_KEY_LEFT_SHIFT, GLFW_KEY_TAB, GLFW_KEY_F11, GLFW_KEY_ESCAPE,
-                          GLFW_KEY_G, GLFW_KEY_V,          GLFW_KEY_F, GLFW_KEY_Q, GLFW_KEY_1, GLFW_KEY_2, GLFW_KEY_3, GLFW_KEY_4,
-                          GLFW_KEY_LEFT_BRACKET, GLFW_KEY_RIGHT_BRACKET};
+                          GLFW_KEY_G, GLFW_KEY_V,          GLFW_KEY_C, GLFW_KEY_Q, GLFW_KEY_1, GLFW_KEY_2, GLFW_KEY_3, GLFW_KEY_4,
+                          GLFW_KEY_LEFT_BRACKET, GLFW_KEY_RIGHT_BRACKET, GLFW_KEY_F, GLFW_KEY_X, GLFW_KEY_Y, GLFW_KEY_Z,
+                          GLFW_KEY_M, GLFW_KEY_B, GLFW_KEY_BACKSPACE};
 static_assert(keys.size() == static_cast<size_t>(Action::Count));
 Controls &controls(GLFWwindow *w) { return *static_cast<Controls *>(glfwGetWindowUserPointer(w)); }
 // glfwRawMouseMotionSupported() reports platform capability. Verify the actual
@@ -50,6 +51,12 @@ Controls::Controls(GLFWwindow *w) : window(w) {
                 std::fill(input.edge.begin()+int(Action::Normal), input.edge.begin()+int(Action::Depth)+1, false);
             input.edge[index] = true;
         }
+    });
+    glfwSetScrollCallback(w, [](GLFWwindow *w,double,double y){
+        auto &c=controls(w); if(c.locked)c.wheel+=float(y);
+    });
+    glfwSetMouseButtonCallback(w, [](GLFWwindow *w,int button,int state,int){
+        auto &c=controls(w); if(c.locked && button==GLFW_MOUSE_BUTTON_LEFT && state==GLFW_PRESS)c.dab=true;
     });
     glfwSetCursorPosCallback(w, [](GLFWwindow *w, double x, double y) {
         auto &input = controls(w);

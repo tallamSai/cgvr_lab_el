@@ -17,7 +17,7 @@ enum class Action {
     Walk,
     Vsync,
     Cap,
-    Normal, Wire, Thermal, Xray, Depth, Thinner, Thicker,
+    Normal, Wire, Thermal, Xray, Depth, Thinner, Thicker, Edit, AxisX, AxisY, AxisZ, Morph, Brush, Reset,
     Count
 };
 class Controls {
@@ -26,12 +26,15 @@ class Controls {
     bool held(Action action) const;
     bool pressed(Action action);
     glm::vec2 mouseDelta();
+    float takeWheel() { float n=wheel; wheel=0; return n; }
+    bool brushPressed() {bool b=dab;dab=false;return b;}
     void capture(bool enable);
     void fullscreen();
     bool captured() const { return locked; }
     bool rawActive() const { return raw; }
 
   private:
+    float wheel=0; bool dab=false;
     GLFWwindow *window;
     std::array<bool, static_cast<size_t>(Action::Count)> edge{};
     glm::dvec2 cursor{}, delta{};

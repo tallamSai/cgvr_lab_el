@@ -144,6 +144,8 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         scene.meshes.push_back(std::move(m));
         scene.nodes.push_back(std::move(node));
     }
+    for(const auto &item:j.value("manipulables",nlohmann::json::array()))
+        scene.editables.push_back({item.at("name"),item.at("socket"),v(item.at("position")),v(item.at("dimensions"))});
     return scene;
 }
 } // namespace rs

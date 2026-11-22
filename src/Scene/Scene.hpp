@@ -52,7 +52,9 @@ struct Node {
     glm::mat4 local{1}, world{1};
     std::vector<size_t> meshes;
 };
+struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{}; };
 struct Scene {
+    std::vector<EditableSpec> editables;
     Lighting lighting;
     std::vector<Mesh> meshes;
     std::vector<Node> nodes;

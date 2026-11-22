@@ -78,3 +78,5 @@
 - Stage 2B.4 — Only editable vertex buffers allow dynamic updates. Upload submits the dirty span and returns its exact byte count; indices and VAOs stay resident.
 
 - Stage 2B.5 — Collider data exposes current local AABB, dimensions, shape, transition and sculpt flags. Upload refreshes instance bounds and invalidates affected shadow maps using old and new bounds.
+
+- Stage 2B.6 — F selects or exits an aimed object in captured input. C cycles frame cap. HUD shows actual dimensions, target shape, axis, brush and sigma; socket requirements are connected in step 7.
