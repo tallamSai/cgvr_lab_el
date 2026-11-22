@@ -330,9 +330,6 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glDisable(GL_FRAMEBUFFER_SRGB);
-    timers.mark(13);
-    timers.end();
-    ui.endScene();
     if (shadowPending) {
         GLint ready = 0;
         glGetQueryObjectiv(shadowQuery, GL_QUERY_RESULT_AVAILABLE, &ready);
@@ -347,5 +344,11 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         cpuSections = {afterShadow - cpuStart, afterOpaque - afterShadow, glfwGetTime() - afterOpaque};
     s.gpu = timers.latest;
     s.gpu[0] = s.shadows ? refreshMs : 0;
+}
+void Pipeline::finishDisplay(Telemetry &ui) {
+    // Include the player HUD/legend in mode GPU cost. Debug widgets and readback follow.
+    timers.mark(13);
+    timers.end();
+    ui.endScene();
 }
 } // namespace rs

@@ -308,6 +308,7 @@ int main(int argc, char **argv) {
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             const double overlayStart = profile ? glfwGetTime() : 0;
             statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
+            pipeline.finishDisplay(telemetry);
             if (!pathBench)
                 telemetry.overlay(!input.captured());
             if (ready)

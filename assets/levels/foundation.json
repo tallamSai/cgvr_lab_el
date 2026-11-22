@@ -172,7 +172,7 @@
   ],
   "glass": {"center":[1.25,1.10,1.05],"yaw":-8,"width":1.65,"height":2.2,"thickness":0.06,"roughness":0.16},
   "strips": [
-    {"name": "Ceiling emitter", "center": [-1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]},
-    {"name": "Ceiling emitter", "center": [1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]}
+    {"name": "Ceiling emitter", "temperature": 29, "center": [-1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]},
+    {"name": "Ceiling emitter", "temperature": 29, "center": [1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]}
   ]
 }

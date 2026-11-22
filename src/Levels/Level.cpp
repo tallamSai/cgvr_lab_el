@@ -139,6 +139,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         m.indices = {0, 1, 2, 2, 1, 3};
         Node node;
         node.name = strip.at("name");
+        node.modes = modeFields(strip, {});
         node.meshes.push_back(scene.meshes.size());
         scene.meshes.push_back(std::move(m));
         scene.nodes.push_back(std::move(node));

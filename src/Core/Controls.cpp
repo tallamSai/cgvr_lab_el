@@ -43,8 +43,13 @@ Controls::Controls(GLFWwindow *w) : window(w) {
             return;
         const auto index = it - keys.begin();
         auto &input = controls(w);
-        if (state == GLFW_PRESS)
+        if (state == GLFW_PRESS) {
+            // Several presses can arrive in one glfwPollEvents batch. Keep the last
+            // view request in arrival order, independent of its numeric hotkey.
+            if (index >= int(Action::Normal) && index <= int(Action::Depth))
+                std::fill(input.edge.begin()+int(Action::Normal), input.edge.begin()+int(Action::Depth)+1, false);
             input.edge[index] = true;
+        }
     });
     glfwSetCursorPosCallback(w, [](GLFWwindow *w, double x, double y) {
         auto &input = controls(w);

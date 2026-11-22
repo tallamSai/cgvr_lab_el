@@ -64,3 +64,5 @@
 - Stage 2A.7: added a ring-and-bit key inside the cabinet, a wire-only button behind its inspection cover, a depth-only marker and wall switches at 35/55/80 °C. All are labelled TEST in level data; the original four placeholders are preserved.
 
 - Stage 2A.8: F12 writes project-root screenshots with mode and timestamp. --mode 0–4 selects a fixed benchmark view. The summary names it and reports its mean full-frame GPU time; the previous pass breakdown remains available.
+
+- Stage 2A.9: updated MANUAL_TEST.md with controls, fixture locations and per-mode checks. Release and Debug built. Release hotkeys produced five mode-named PNGs at a fixed pose with zero GL errors. A second short cabinet check showed the locker occluding the key and the key visible from the aisle, then rapid inputs returned to Normal. Synthetic checks passed for all exclusive visibility/interaction combinations and the benchmark mode/time fields. View GPU timing includes the HUD. AC targets, transition frame spikes and runtime allocation counts await measurement.

@@ -40,6 +40,7 @@ class Pipeline {
     void render(Preview &, Telemetry &, int w, int h, const glm::mat4 &view, glm::vec3 eye, bool measure);
     std::array<double, 3> cpuSections{};
     double shadowRefreshMs() const { return refreshMs; }
+    void finishDisplay(Telemetry &ui);
     void prepareBenchmark(){timers.prepareBenchmark();}
     const GpuTail& tailReport()const{return timers.tailReport();}
     auto mean() { return timers.mean(); }
