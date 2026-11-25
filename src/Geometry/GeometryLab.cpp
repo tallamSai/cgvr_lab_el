@@ -75,7 +75,7 @@ void GeometryLab::rejected(size_t index){
         histories[index].rejectTravel(travelDirection>0);anchor=priorAnchor;travelDirection=0;
     }
 }
-bool parseDimension(std::string_view text,float &out){
+static bool parseDimension(std::string_view text,float &out){
     double scale=1000.,value=0.;
     if(text.size()>=2 && text.substr(text.size()-2)=="cm"){text.remove_suffix(2);scale=10.;}
     auto end=text.data()+text.size();
@@ -83,6 +83,12 @@ bool parseDimension(std::string_view text,float &out){
     if(parsed.ec!=std::errc{} || parsed.ptr!=end || !std::isfinite(value) || value*scale<100. || value*scale>4000.)return false;
     out=float(std::round(value*scale)/1000.);
     return true;
+}
+bool GeometryLab::enterSize(const char *text){
+    float metres;
+    if(!parseDimension(text,metres))return false;
+    auto current=objects[selected].shape.collider().dimensions()[axis];
+    return std::abs(current-metres)<.000001f || resizeSelected(metres,false);
 }
 glm::vec3 GeometryLab::anchorPoint() const{
     const auto &o=objects[selected];
@@ -152,23 +158,21 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     bool option=input.pressed(Action::ToolOption),flipMirror=input.pressed(Action::Mirror);
     bool toggleUniform=input.pressed(Action::Uniform);
     if (!interactive || !input.captured()) {
-        selected = -1;dragSign=0;
+        selected = -1;dragSign=0;stroke=morphHeld=false;wheelRemainder=0;
         return;
     }
     entry=input.typing?input.number:nullptr;
     if(editing() && input.confirmSize){
         beginEdit();
         input.confirmSize=false;
-        float metres;
-        invalidEntry=!parseDimension(input.number,metres);
+        invalidEntry=!enterSize(input.number);
         if(invalidEntry){input.typing=true;entry=input.number;}
-        else resizeSelected(metres,false);
         return;
     }
     if(input.typing)return;
     if (toggle) {
         if (editing()) {
-            selected = -1;dragSign=0;
+            selected = -1;dragSign=0;stroke=morphHeld=false;wheelRemainder=0;
             return;
         }
         float best = 8.f;
@@ -181,7 +185,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
                 selected = i;
             }
         }
-        brush = false;
+        brush=stroke=morphHeld=false;dragSign=0;wheelRemainder=0;invalidEntry=false;
         input.pressed(Action::Left);
     }
     if (!editing())
@@ -207,7 +211,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     if(option && !brush)snap=!snap;
     if(toggleUniform){uniform=!uniform;if(uniform)preserveVolume=false;}
     if(input.pressed(Action::Vsync)){preserveVolume=!preserveVolume;if(preserveVolume)uniform=false;}
-    if(anchorKey)anchor=(anchor+1)%3;
+    if(anchorKey)cycleAnchor();
     step=input.shift()?.001f:input.ctrl()?.100f:.010f;
     if(!input.leftButton())stroke=false;
     if(!brush && handleDrag(input,eye,dir,dab,height))return;
@@ -216,7 +220,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
             bool u=uniform,v=preserveVolume;uniform=preserveVolume=false;
             resizeSelected(o.spec.size[axis],false);uniform=u;preserveVolume=v;return;
         }
-        snap=true;
+        snap=true;ruler=help=false;axis=0;stroke=morphHeld=false;dragSign=0;wheelRemainder=0;
         anchor=0;uniform=preserveVolume=mirror=false;brushMode=BrushMode::Push;sigma=.14f;strength=.025f;maxDisplacement=.1f;
         o.shape.reset();o.shape.setBlend(o.spec.blend);
         o.position = o.spec.position;
@@ -234,8 +238,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         if(!morphScrolled)o.shape.cycle();
         morphHeld=false;
     }
-    if (tool)
-        brush = !brush;
+    if (tool){brush=!brush;stroke=false;hasHit=false;}
     if (input.held(Action::Translate) && wheel != 0) {
         o.position[axis] += .05f * wheel;
         o.moved = true;
@@ -246,7 +249,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         else if(input.shift())maxDisplacement=glm::clamp(maxDisplacement+.01f*wheel,.01f,.50f);
         else sigma=glm::clamp(sigma+.01f*wheel,.01f,.80f);
         hasHit=o.shape.pick(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir,hit);
-        if(!input.leftButton() || !hasHit)stroke=false;
+        if(!input.leftButton())stroke=false;
         if(hasHit && (dab || (input.leftButton() && (!stroke || glm::distance(lastDabPoint,hit.point)>.2f*sigma)))){
             o.shape.sculpt(hit,sigma,strength,brushMode,mirror?axis:-1,maxDisplacement);
             lastDabPoint=hit.point;stroke=true;
@@ -310,14 +313,24 @@ size_t GeometryLab::update(Preview &preview, float dt) {
             if (o.shape.animating() || std::abs(o.shape.blend()-requiredBlend)>.00001f ||
                 glm::any(glm::greaterThan(b.maxBrushOffset, s.spec.tolerance)))
                 continue;
-            auto basis=glm::mat3_cast(o.rotation);auto local=b.dimensions();
-            auto worldSize=glm::abs(basis[0])*local.x+glm::abs(basis[1])*local.y+glm::abs(basis[2])*local.z;
-            if(b.shape==Shape::Sphere && !b.sculpted && glm::length(local-glm::vec3(local.x))<.0001f)worldSize=local;
-            auto delta=glm::abs(local-s.spec.dimensions);
-            auto centers = glm::abs(o.position + o.rotation*((b.lo + b.hi) * .5f) - s.spec.position);
-            if (glm::all(glm::lessThanEqual(delta, s.spec.tolerance)) &&
-                glm::all(glm::lessThanEqual(centers + worldSize * .5f,
-                                            s.spec.dimensions * .5f + s.spec.tolerance))) {
+            const auto &required=s.spec.dimensions;
+            const auto tolerance=s.spec.tolerance+glm::vec3(.000001f);
+            if(glm::any(glm::greaterThan(glm::abs(b.dimensions()-required),tolerance)))continue;
+            // The HUD measures local extents. For insertion test the transformed
+            // geometry against the socket, including the orientation of rounded shapes.
+            auto offset=o.position-s.spec.position;
+            auto limit=required*.5f+tolerance;
+            bool fits;
+            if(o.shape.blend()==1.f && !b.sculpted && glm::length(b.dimensions()-glm::vec3(b.dimensions().x))<.00001f)
+                fits=glm::all(glm::lessThanEqual(glm::abs(offset)+b.dimensions()*.5f,limit));
+            else{
+                auto basis=glm::mat3_cast(o.rotation);
+                const auto &vertices=o.shape.geometry().vertices;
+                fits=std::all_of(vertices.begin(),vertices.end(),[&](const Vertex &v){
+                    return glm::all(glm::lessThanEqual(glm::abs(offset+basis*v.position),limit));
+                });
+            }
+            if(fits){
                 s.matched = true;
                 break;
             }

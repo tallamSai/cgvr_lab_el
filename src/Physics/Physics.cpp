@@ -56,7 +56,7 @@ struct Dynamic {
     BodyID id;
     Pose previous, current;
     MorphMesh accepted;
-    bool kinematic = false;
+    bool kinematic = false, previewShape=false;
 };
 RefConst<JPH::Shape> meshHull(const Array<Vec3> &points,float density,int depth=0){
     ConvexHullShapeSettings hull(points,0.f);
@@ -170,9 +170,9 @@ struct Physics::Impl {
     }
     ~Impl() {
         player = nullptr;
-        glDeleteVertexArrays(1, &vao);
-        glDeleteBuffers(1, &vbo);
-        glDeleteProgram(shader);
+        if(vao)glDeleteVertexArrays(1, &vao);
+        if(vbo)glDeleteBuffers(1, &vbo);
+        if(shader)glDeleteProgram(shader);
         auto &bi = world.GetBodyInterface();
         for (auto &b : bodies) {
             bi.RemoveBody(b.id);
@@ -196,7 +196,11 @@ Physics::~Physics() {
     delete Factory::sInstance;
     Factory::sInstance = nullptr;
 }
-void Physics::load(const Scene &scene, GeometryLab &lab) {
+glm::vec3 Physics::collisionDimensions(size_t index) const{
+    const auto box=p->world.GetBodyInterface().GetShape(p->bodies.at(index).id)->GetLocalBounds();
+    return gv(box.mMax-box.mMin);
+}
+void Physics::load(const Scene &scene, GeometryLab &lab,bool debugDrawing) {
     std::vector<glm::vec3> lines;
     auto &bi = p->world.GetBodyInterface();
     for (auto &c : scene.colliders) {
@@ -218,6 +222,7 @@ void Physics::load(const Scene &scene, GeometryLab &lab) {
         if (id.IsInvalid())
             throw std::runtime_error("Cannot create " + c.name);
         p->statics.push_back(id);
+        if(!debugDrawing)continue;
         JPH::Shape::GetTrianglesContext context;
         shape->GetTrianglesStart(context, AABox::sBiggest(), jv(c.center) + shape->GetCenterOfMass(),
                                  Quat::sIdentity(), Vec3::sReplicate(1));
@@ -232,6 +237,7 @@ void Physics::load(const Scene &scene, GeometryLab &lab) {
     }
     for (auto &o : lab.editables()) {
         auto shape = collisionShape(o);
+        if(!shape)throw std::runtime_error("Could not create collider for "+o.spec.name);
         BodyCreationSettings cfg(shape, jv(o.position), jq(o.rotation), EMotionType::Dynamic, 1);
         cfg.mAllowSleeping = true;
         cfg.mAngularDamping = .12f;
@@ -245,6 +251,7 @@ void Physics::load(const Scene &scene, GeometryLab &lab) {
         p->bodies.push_back({id, pose, pose, o.shape});
     }
     p->world.OptimizeBroadPhase();
+    if(!debugDrawing)return;
     auto dir = resourceRoot() / "shaders";
     p->shader = loadProgram(dir / "collider.vert", dir / "collider.frag");
     glCreateVertexArrays(1, &p->vao);
@@ -286,6 +293,12 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
         auto &b = p->bodies[i];
         auto &o = lab.editables()[i];
         bool edit = int(i) == lab.selectedIndex() || int(i) == scripted;
+        const bool finishing=b.previewShape;
+        // A drag/stroke is one transaction. Keep the last accepted solid in Jolt until
+        // release; repeated render previews must not cook or allocate physics shapes.
+        bool preview=lab.previewing(i) || o.shape.animating();
+        edit|=preview;
+
         if (edit != b.kinematic) {
             bi.SetMotionType(b.id, edit ? EMotionType::Kinematic : EMotionType::Dynamic,
                              EActivation::Activate);
@@ -294,9 +307,15 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
             if (edit)
                 o.moved = true;
         }
-        if (!o.shape.dirty() && !(edit && o.moved))
+        if(preview){
+            b.previewShape|=o.shape.dirty() || o.moved;
             continue;
-        auto shape = o.shape.dirty() ? collisionShape(o) : bi.GetShape(b.id);
+        }
+        b.previewShape=false;
+        bool rebuild=o.shape.dirty() || finishing;
+        if (!rebuild && !(edit && o.moved))
+            continue;
+        auto shape = rebuild ? collisionShape(o) : bi.GetShape(b.id);
         bool blocked = !shape;
         if (shape) {
             auto transform = RMat44::sRotationTranslation(jq(o.rotation), jv(o.position))
@@ -310,18 +329,19 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
         if (blocked) {
             lab.rejected(i);
             o.shape = b.accepted;
-            o.shape.uploaded();
+            if(finishing){o.shape.firstDirty=0;o.shape.endDirty=o.shape.geometry().vertices.size();}
+            else o.shape.uploaded();
             o.position = b.current.pos;
             o.rotation = b.current.rot;
             o.moved = true;
             continue;
         }
-        if (o.shape.dirty()) {
+        if (rebuild) {
             bi.SetShape(b.id, shape, true, EActivation::Activate);
             b.accepted = o.shape;
             b.accepted.uploaded();
         }
-        if (edit) {
+        if (edit || finishing) {
             bi.SetPositionAndRotationWhenChanged(b.id, jv(o.position), jq(o.rotation), EActivation::Activate);
             b.previous = b.current = {o.position, o.rotation};
         }

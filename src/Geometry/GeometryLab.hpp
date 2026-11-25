@@ -20,10 +20,15 @@ struct Socket {
 };
 class GeometryLab {
   public:
+    static int editTest();
     void load(Scene &scene);
     void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode,int height);
     size_t update(Preview &preview, float dt);
-    void advance(float dt){for(auto &o:objects)o.shape.advance(dt);}
+    void advance(float dt){
+        for(size_t i=0;i<objects.size();++i)
+            if(int(i)!=selected || travelDirection==0)objects[i].shape.advance(dt);
+    }
+    bool previewing(size_t i)const{return int(i)==selected && (dragging() || stroke);}
     std::vector<Editable>& editables(){return objects;}
     void finishHistory(bool held);
     void rejected(size_t index);
@@ -53,6 +58,8 @@ class GeometryLab {
     int selected = -1, axis = 0;
     const char *entry=nullptr;
     bool invalidEntry=false;
+    void cycleAnchor(){anchor=(anchor+1)%3;}
+    bool enterSize(const char *text);
     bool resizeSelected(float metres,bool assist=true);
     bool snap=true,ruler=false,help=false;
     int dragSign=0, dragAnchor=0;

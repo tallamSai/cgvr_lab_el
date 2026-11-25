@@ -51,7 +51,7 @@ class MorphMesh {
     Mesh mesh;
     std::vector<Vertex> original;
     std::vector<std::array<glm::vec3, 3>> targets;
-    glm::vec3 initialSize, size, weights{1, 0, 0}, startWeights{1, 0, 0};
+    glm::vec3 initialSize, size, weights{1, 0, 0};
     Shape target = Shape::Cube;
     float phase = 1.f,blendValue=0,startBlend=0;
     void sampleBlend(float value);

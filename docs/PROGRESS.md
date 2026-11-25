@@ -122,3 +122,4 @@
 - Precision 11. Analytic primitives use sharp box/cylinder boundaries. Dense convex hulls split through their interior at the Jolt point limit.
 - Precision 12. The native HUD shows signed axis gaps, fit, brush settings, anchors, scaling and snap. H expands the key list.
 - Precision 13. Six TEST bodies now include the cylinder, half-rounded cube and beam. Socket ghosts and matching share their authored blend values.
+- Precision 14. Release and Debug passed all five --edit-test groups, including local and collider bounds within 0.5 mm and byte-for-byte vertex restoration across the sequence. One 2.67 s RTX 3060 smoke with the test camera at cube height confirmed 40cm keyboard entry, capture, ruler and help, with zero GL errors. The screenshot exposed missing punctuation in the font and labels under the help panel. Both corrections built. Final label placement still needs a visual check.

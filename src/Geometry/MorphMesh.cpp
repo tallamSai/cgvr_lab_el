@@ -158,7 +158,7 @@ void MorphMesh::reset() {
     bounds = {Shape::Cube, -initialSize * .5f, initialSize * .5f, false, false};
     size = initialSize;
     blendValue=startBlend=0;
-    weights = startWeights = {1, 0, 0};
+    weights = {1, 0, 0};
     target = Shape::Cube;
     phase = 1;
     firstDirty = 0;

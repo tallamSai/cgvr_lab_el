@@ -43,12 +43,12 @@ Controls::Controls(GLFWwindow *w) : window(w) {
         auto &c=controls(w);
         if(c.locked && c.editContext && (key==GLFW_KEY_ENTER || key==GLFW_KEY_KP_ENTER)){
             if(state==GLFW_PRESS){
-                if(c.typing){c.confirmSize=true;c.typing=false;}
+                if(c.typing && key!=GLFW_KEY_TAB && key!=GLFW_KEY_F11){c.confirmSize=true;c.typing=false;}
                 else {c.number[0]=0;c.typing=true;}
             }
             return;
         }
-        if(c.typing){
+        if(c.typing && key!=GLFW_KEY_TAB && key!=GLFW_KEY_F11){
             if(key==GLFW_KEY_ESCAPE && state==GLFW_PRESS)c.typing=false;
             if(key==GLFW_KEY_BACKSPACE && state!=GLFW_RELEASE && c.number[0])c.number[std::strlen(c.number)-1]=0;
             return;

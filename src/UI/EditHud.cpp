@@ -50,6 +50,9 @@ void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) con
             const auto &b=o.shape.collider();
             const auto &socket=lab.socketEntities()[o.socket].spec;
             auto dimensions=b.dimensions(),centre=.5f*(b.lo+b.hi);
+            const int left=std::max(8,w-542);
+            const int panelHeight=16+18*(1+int(std::count(label,label+std::strlen(label),'\n')));
+            std::array<glm::ivec2,3> labelPositions{};
             for(int k=0;k<3;++k){
                 auto lo=centre,hi=centre;lo[k]=b.lo[k];hi[k]=b.hi[k];
                 auto a=project(lo),z=project(hi);
@@ -62,7 +65,16 @@ void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) con
                 }
                 char dimension[60];
                 std::snprintf(dimension,sizeof(dimension),"%c %.3f/%.3f (%+.0fmm)","XYZ"[k],dimensions[k],socket.dimensions[k],1000.f*gap);
-                int x=int(z.x)+6,y=int(z.y)+16*(k-1);
+                if(z.x==-16000)continue;
+                int width=10*int(std::strlen(dimension));
+                int x=glm::clamp(int(z.x)+6,4,std::max(4,w-width-4));
+                int y=glm::clamp(int(z.y)+16*(k-1),4,std::max(4,h-20));
+                if(y<panelHeight+16 && x+width>left)x=std::max(4,left-width-4);
+                for(int other=0;other<k;++other){
+                    auto pos=labelPositions[other];
+                    if(std::abs(x-pos.x)<width && std::abs(y-pos.y)<17)y=pos.y+18;
+                }
+                labelPositions[k]={x,y};
                 for(const char *c=dimension;*c;++c,x+=10)glyph[count++]={x,y,*c-32,color+1};
             }
             if(lab.rulerEnabled()){
@@ -93,8 +105,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab,const glm::mat4 &vp) con
             auto anchor=project(lab.anchorPoint());
             line(anchor-glm::vec2(5,0),anchor+glm::vec2(5,0),3);
             line(anchor-glm::vec2(0,5),anchor+glm::vec2(0,5),3);
-            const int left = std::max(8, w - 542);
-            glyph[count++] = {left, 16, -3, 16+18*(1+int(std::count(label,label+std::strlen(label),'\n')))};
+            glyph[count++] = {left, 16, -3, panelHeight};
             int x = left + 10, y = 23;
             for (char c : label) {
                 if (!c)
