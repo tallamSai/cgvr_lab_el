@@ -68,12 +68,23 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 
 Capture with **Tab**, aim the crosshair at a test object within 8 m and press **F** to edit. **F** exits. Releasing capture also exits. View keys **1–4**, **Q** and camera key **G** remain available.
 
-- **X / Y / Z** select a world axis. Scroll up/down to stretch/shrink by 0.05 m per wheel notch. Hold **T** while scrolling to translate along that axis by the same increment.
-- **M** cycles Cube → Sphere → Cylinder → Cube. **B** toggles the brush. With the brush on, the wheel adjusts Gaussian sigma and a left click bulges the surface under the crosshair. **Backspace** restores the original mesh and placement.
-- [ ] From spawn, look down at the settled centre cube, enter edit and press Backspace to restore its starting pose. Scroll down six notches on each axis for **0.40 × 0.40 × 0.40 m**. Select X and use T + 18 upward notches. Check the green ghost and **MATCHED**. Move it away and verify the match clears.
-- [ ] Edit the left cube and press Backspace to restore its starting pose. On X scroll up 36 notches, then down six on Y and six on Z. The HUD should read **2.40 × 0.30 × 0.30 m**. Move 17 notches along negative Z into the bar socket.
-- [ ] Edit the right cube and press Backspace to restore its starting pose. Press M once for a **0.50 m sphere**, then move 15 notches along positive X. Cycle to Cylinder and confirm the match clears. Inspect the smooth sidewall and hard cap in Normal and Wire.
-- [ ] Return the test object to the crosshair. Toggle B, try two sigma settings and click the surface. Inspect the displaced silhouette from another angle. A click into empty space should leave it unchanged. Reset mid-morph and check the original cube and dimensions.
+- **X / Y / Z** select a local measurement axis. Wheel changes its size by 10 mm per notch. Hold **Shift** for 1 mm or **Ctrl** for 100 mm. **T + wheel** moves the object by 50 mm along the corresponding world axis.
+- **Enter** opens numeric input. Type metres (e.g. 0.400) or centimetres (40cm). **Enter** applies the size to the nearest mm. **Esc** cancels. The allowed range is 0.100 to 4.000 m per axis.
+- **A** cycles centre, min-face and max-face anchors. The cyan cross marks the anchor. Aim at a face handle from an oblique angle, hold the left mouse button and move the crosshair. Camera sensitivity is 40% during the drag. Dragging the anchored face pins the opposite face. **Alt** bypasses wheel-step snapping and snap assist while dragging.
+- **U** toggles uniform scaling. **V** toggles volume preservation. Activating either turns the other off. While editing, A and V control the editor. **N** toggles 5 mm snap assist when the brush is off. Numeric entry always uses the typed size.
+- Tap **M** to cycle Cube, Sphere and Cylinder. Hold **M + wheel** to blend forward or backward by 5 percentage points. Hold **Shift** as well for 1 point.
+- **B** toggles the brush. Aim the ring and hold the **left mouse button** for a stroke. **N** cycles push, pull, smooth and flatten while brushing. Wheel changes radius by 1 cm. **Ctrl + wheel** adjusts strength by 1 mm and **Shift + wheel** adjusts the displacement limit by 1 cm (initially 10 cm). **J** mirrors the brush across the selected local axis.
+- **Ctrl+Z / Ctrl+Y** undo and redo on the selected object. One drag or stroke counts as one edit. **Backspace** restores the authored shape and placement. **Shift+Backspace** resets only the selected dimension. **L** toggles 10 cm ruler ticks. **H** toggles edit help.
+
+### Precision checklist
+
+- [ ] Select the centre cube and press Backspace. Enter 40cm on X, Y and Z. Look for **0.400 × 0.400 × 0.400 m**, zero gaps and **SIZE MATCHED**. On X, hold T and scroll up 18 notches. The socket should turn green and show **MATCHED**. Move it away and confirm that the socket reopens.
+- [ ] With N assist off, try ordinary, Shift and Ctrl wheel increments. Confirm the HUD step and actual dimension change. With assist on, approach the target from 4 mm away. Try typing an off-target size and cancelling with Esc.
+- [ ] Try each anchor on a rotated object. Drag a side handle while watching the fixed point and the ruler. Verify that the ruler ticks remain 10 cm apart. Green indicates socket tolerance (2 mm by default), amber indicates a gap within 20 mm, and red indicates a larger gap.
+- [ ] Use U to double all three dimensions. Undo. Use V to double X and verify Y and Z each shrink by a factor of approximately 0.707. Shift+Backspace should affect only the selected axis.
+- [ ] Inspect the six TEST bodies and their sockets. Check the 0.300 m diameter, 0.600 m tall cylinder, the 0.400 m rounded cube at 50% Cube to Sphere and the 1.200 × 0.200 × 0.200 m beam. On the original bar, enter 2.400, 0.300 and 0.300 m, then move 17 notches toward negative Z from its reset position.
+- [ ] Try a held brush stroke with each N mode and J symmetry. Undo once and redo once. Press F to leave edit mode after a committed change and check the body lands on its new collider. Check the help text, signs, units and handle labels with H both off and on.
+- [ ] From the project folder run `& ".\build\Release\RealityShift.exe" --edit-test`. Expect five PASS lines and exit code 0. This check runs without a GPU window.
 - [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only diamond against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
 - [ ] On AC, compare High runs with `--bench --preset High --mode 0` and with `--morph` added. `morph_cpu_ms` is mean CPU deformation plus upload submission per measured frame. `morph_active_ms` averages frames that upload vertices; `morph_max_ms` is the slowest update and `upload_bytes` is the run total.
 
