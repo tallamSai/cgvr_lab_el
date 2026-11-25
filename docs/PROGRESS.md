@@ -109,18 +109,3 @@
 
 - Step 0, governor startup (complete). Stable tier and scale are saved per preset on clean exit to settings.json. Clear overload triggers a step down on six of eight completed same-tier GPU timings over 115% of budget. The floor is 60%. Saved tier 11 lowers MSAA at the next launch. Governor benches exclude the first three path seconds only from the 1% low and report the starting settings.
   Verified Release/Debug builds, deterministic overload, stable save/reload, preset isolation, load-only MSAA, and benchmark cutoff arithmetic. One 3.6-second RTX 3060 Release smoke restored High at tier 11, 60%, 1× MSAA, captured a native 1920×1055 frame and exited with zero GL errors. Sustained 90 FPS and the effect on early spikes await the user's AC benchmark.
-- Precision 1. Local mesh bounds drive resize and the HUD shows the active millimetre step. Integration verification follows in step 14.
-- Precision 2. Enter accepts metres or cm, validates the range and rounds to the nearest millimetre. Escape cancels.
-- Precision 3. A cycles centre, min-face and max-face. A cyan cross projects the active anchor.
-- Precision 4. Face handles, signed gaps, tolerance colours and anchored world-distance dragging are connected to the edit HUD.
-- Precision 5. U and V select coupled axis scaling. The HUD shows both flags.
-- Precision 6. M plus wheel selects reproducible blend increments. Tapping M eases to a preset.
-- Precision 7. Added surface picking, radius, strength, displacement limit, mirror and push/pull/smooth/flatten.
-- Precision 8. Per-object history holds 128 edits. Ctrl+Z/Y restores parameters and sparse stroke deltas. Shift+Backspace targets the selected axis.
-- Precision 9. N outside the brush toggles 5 mm snap assist. Numeric entry and Alt-drag bypass assist. Socket tolerance defaults to 2 mm.
-- Precision 10. L toggles edge rulers on the selected object.
-- Precision 11. Analytic primitives use sharp box/cylinder boundaries. Dense convex hulls split through their interior at the Jolt point limit.
-- Precision 12. The native HUD shows signed axis gaps, fit, brush settings, anchors, scaling and snap. H expands the key list.
-- Precision 13. Six TEST bodies now include the cylinder, half-rounded cube and beam. Socket ghosts and matching share their authored blend values.
-- Precision 14. Release and Debug passed all five --edit-test groups, including local and collider bounds within 0.5 mm and byte-for-byte vertex restoration across the sequence. One 2.67 s RTX 3060 smoke with the test camera at cube height confirmed 40cm keyboard entry, capture, ruler and help, with zero GL errors. The screenshot exposed missing punctuation in the font and labels under the help panel. Both corrections built. Final label placement still needs a visual check.
-- Precision 15. Updated MANUAL_TEST.md with controls, tolerance colours, six TEST bodies and precision checks. Implementation commits are the numbered sequence from 8e0703a through 9cb6adc. Pending user checks are hand-drag feel, final HUD layout, all-mode High GPU times and the 0.3 ms edit CPU target. Editor previews use preallocated storage. Committing a changed Jolt shape can allocate.

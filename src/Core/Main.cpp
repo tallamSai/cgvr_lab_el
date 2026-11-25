@@ -35,7 +35,6 @@ static void GLAPIENTRY debugMessage(GLenum, GLenum type, GLuint, GLenum severity
         std::fprintf(stderr, "OpenGL: %s\n", msg);
 }
 int main(int argc, char **argv) {
-    if(argc==2 && std::strcmp(argv[1],"--edit-test")==0)return rs::GeometryLab::editTest();
     glfwSetErrorCallback([](int code, const char *msg) { std::fprintf(stderr, "GLFW %d: %s\n", code, msg); });
     if (!glfwInit())
         return 1;
@@ -242,7 +241,6 @@ int main(int argc, char **argv) {
                 GetProcessIoCounters(GetCurrentProcess(), &ioBegin);
                 reportedInterval = getInterval ? getInterval() : -1;
             }
-            input.editContext=lab.editing();
             glfwPollEvents();
             if (input.pressed(rs::Action::Quit))
                 break;
@@ -262,7 +260,7 @@ int main(int argc, char **argv) {
                 telemetry.settings.wireWidth = std::min(4.f, telemetry.settings.wireWidth + .25f);
             if (input.pressed(rs::Action::Walk) && shortcuts)
                 camera.flying = !camera.flying;
-            if (!lab.editing() && input.pressed(rs::Action::Vsync) && shortcuts)
+            if (input.pressed(rs::Action::Vsync) && shortcuts)
                 telemetry.vsync = !telemetry.vsync;
             if (input.pressed(rs::Action::Cap) && shortcuts) {
                 constexpr int caps[] = {60, 90, 120, 144, 0};
@@ -321,7 +319,7 @@ int main(int argc, char **argv) {
                 telemetry.sample(elapsed);
             // Limit recovery after a breakpoint or window drag to eight physics steps.
             accumulator = std::min(accumulator + elapsed, 8 * tick);
-            camera.look(input.mouseDelta()*(lab.dragging()?.4f:1.f));
+            camera.look(input.mouseDelta());
             const bool onPath=pathBench && ready && rendered>=warmup;
             if(onPath && physBench && !dropStarted){physics.beginDropStudy(lab);dropStarted=true;}
             while (accumulator >= tick) {
@@ -360,7 +358,7 @@ int main(int argc, char **argv) {
             physics.interpolate(lab,float(accumulator/tick));
             bool dab=input.brushPressed(),carryKey=input.pressed(rs::Action::Carry);
             bool wasHeld=physics.holding();
-            lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode,height);
+            lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode);
             physics.carry(lab,telemetry.settings.mode,eye,aim,ready&&!benchmark&&input.captured(),carryKey,dab&&wasHeld);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
@@ -371,7 +369,6 @@ int main(int argc, char **argv) {
             }
             lab.advance(float(elapsed));
             physics.synchronize(lab,measureMorph?0:-1);
-            lab.finishHistory(input.leftButton());
             const size_t uploaded=lab.update(preview,float(elapsed));
             if(measureMorph){
                 double cost=glfwGetTime()-startEdit;
@@ -384,7 +381,7 @@ int main(int argc, char **argv) {
             const double overlayStart = profile ? glfwGetTime() : 0;
             if(ready && telemetry.settings.colliders)physics.debugDraw(glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view);
             statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
-            if(input.captured() && !benchmark)editHud.draw(width,height,lab,glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view);
+            if(input.captured() && !benchmark)editHud.draw(width,height,lab);
             pipeline.finishDisplay(telemetry);
             if (!pathBench)
                 telemetry.overlay(!input.captured());

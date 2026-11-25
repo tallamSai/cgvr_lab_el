@@ -1,16 +1,15 @@
 #pragma once
 #include <filesystem>
-#include <glm/glm.hpp>
 namespace rs {
 class GeometryLab;
 class EditHud {
     mutable int lastWidth = 0, lastHeight = 0, lastCount = 0;
-    mutable char previous[1024]{};
+    mutable char previous[220]{};
     unsigned vao{}, program{}, atlas{}, buffer{};
 
   public:
     explicit EditHud(const std::filesystem::path &root);
     ~EditHud();
-    void draw(int width, int height, const GeometryLab &lab, const glm::mat4 &vp) const;
+    void draw(int width, int height, const GeometryLab &lab) const;
 };
 } // namespace rs

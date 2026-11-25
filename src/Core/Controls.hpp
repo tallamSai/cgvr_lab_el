@@ -17,18 +17,12 @@ enum class Action {
     Walk,
     Vsync,
     Cap,
-    Normal, Wire, Thermal, Xray, Depth, Thinner, Thicker, Edit, AxisX, AxisY, AxisZ, Morph, Brush, Reset, Translate, Jump, Carry, Uniform, ToolOption, Mirror, Ruler, EditHelp,
+    Normal, Wire, Thermal, Xray, Depth, Thinner, Thicker, Edit, AxisX, AxisY, AxisZ, Morph, Brush, Reset, Translate, Jump, Carry,
     Count
 };
 class Controls {
   public:
     explicit Controls(GLFWwindow *window);
-    bool editContext=false, typing=false, confirmSize=false;
-    char number[32]{};
-    bool shift() const;
-    bool ctrl() const;
-    bool alt() const;
-    bool leftButton() const;
     bool held(Action action) const;
     bool pressed(Action action);
     glm::vec2 mouseDelta();

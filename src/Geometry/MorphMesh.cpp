@@ -67,7 +67,6 @@ MorphMesh::MorphMesh(glm::vec3 size) : initialSize(size), size(size) {
     bounds.hi = size * .5f;
     original = mesh.vertices;
     offsets.resize(original.size(), glm::vec3(0));
-    reset();
     uploaded();
 }
 void MorphMesh::changed(size_t i) {
@@ -77,26 +76,11 @@ void MorphMesh::changed(size_t i) {
 void MorphMesh::evaluate() {
     for (size_t i = 0; i < original.size(); ++i) {
         const auto &t = targets[i];
-        glm::vec3 surface;
-        if(blendValue==std::floor(blendValue))surface=t[int(blendValue)];
-        else if(blendValue<1){
-            // A radial Lp ball tends to a cube as p approaches infinity and is a sphere at p=2.
-            auto d=t[0]*2.f;float p=2.f/blendValue;
-            float norm=std::pow(std::pow(std::abs(d.x),p)+std::pow(std::abs(d.y),p)+std::pow(std::abs(d.z),p),1.f/p);
-            surface=t[0]/norm;
-        }else{
-            float f=blendValue-1.f,p=2.f/(1.f-f);
-            auto d=glm::mix(t[0],t[2],f)*2.f;
-            float r=glm::length(glm::vec2(d.x,d.z)),h=std::abs(d.y),m=std::max(r,h);
-            // Normalize before exponentiation to stay finite near flat cylinder caps.
-            float norm=m*std::pow(std::pow(r/m,p)+std::pow(h/m,p),1.f/p);
-            surface=.5f*d/norm;
-        }
-        glm::vec3 p = size * (surface + offsets[i]);
+        glm::vec3 p = size * (weights.x * t[0] + weights.y * t[1] + weights.z * t[2] + offsets[i]);
         if (p != mesh.vertices[i].position) {
+            mesh.vertices[i].position = p;
             changed(i);
         }
-        mesh.vertices[i].position = p;
     }
     rebuildFrames();
 }
@@ -157,51 +141,21 @@ void MorphMesh::reset() {
     std::fill(offsets.begin(), offsets.end(), glm::vec3(0));
     bounds = {Shape::Cube, -initialSize * .5f, initialSize * .5f, false, false};
     size = initialSize;
-    blendValue=startBlend=0;
-    weights = {1, 0, 0};
+    weights = startWeights = {1, 0, 0};
     target = Shape::Cube;
     phase = 1;
     firstDirty = 0;
     endDirty = original.size();
-    evaluate();
-}
-void MorphMesh::restore(const Parameters &p,const glm::vec3 *displacement){
-    std::copy_n(displacement,offsets.size(),offsets.begin());
-    bounds.sculpted=std::any_of(offsets.begin(),offsets.end(),[](auto d){return d!=glm::vec3(0);});
-    size=p.size;startBlend=p.startBlend;phase=p.phase;target=p.target;
-    firstDirty=0;endDirty=offsets.size();
-    sampleBlend(p.blend);
 }
 void MorphMesh::stretch(int axis, float metres) {
-    auto dimensions=bounds.dimensions();
-    dimensions[axis]=glm::clamp(dimensions[axis]+metres,.10f,4.f);
-    resize(dimensions);
-}
-bool MorphMesh::resize(glm::vec3 dimensions) {
-    auto old=bounds.dimensions();
-    for(int k=0;k<3;++k)
-        if(!std::isfinite(dimensions[k]) || dimensions[k]<.1f || dimensions[k]>4.f)return false;
-    if(old==dimensions)return false;
-    size *= dimensions / old;
+    size[axis] = glm::clamp(size[axis] + metres, .10f, 4.f);
     evaluate();
-    return true;
-}
-void MorphMesh::sampleBlend(float value){
-    blendValue=glm::clamp(value,0.f,2.f);
-    weights={std::max(1.f-blendValue,0.f),1.f-std::abs(blendValue-1.f),std::max(blendValue-1.f,0.f)};
-    bounds.shape=Shape(int(std::round(blendValue)));
-    bounds.transitioning=animating() || blendValue!=std::round(blendValue);
-    evaluate();
-}
-void MorphMesh::setBlend(float value){
-    phase=1;target=Shape(int(std::round(glm::clamp(value,0.f,2.f))));
-    sampleBlend(value);
 }
 void MorphMesh::setShape(Shape shape) {
     bounds.shape = shape;
     bounds.transitioning = true;
     target = shape;
-    startBlend=blendValue;
+    startWeights = weights;
     phase = 0;
 }
 void MorphMesh::cycle() { setShape(Shape((int(target) + 1) % 3)); }
@@ -209,10 +163,14 @@ bool MorphMesh::advance(float seconds) {
     if (!animating())
         return false;
     phase = std::min(1.f, phase + seconds / .48f);
-    sampleBlend(glm::mix(startBlend,float(int(target)),phase*phase*(3.f-2.f*phase)));
+    auto end = glm::vec3(0);
+    end[int(target)] = 1;
+    weights = glm::mix(startWeights, end, phase * phase * (3.f - 2.f * phase));
+    bounds.transitioning = animating();
+    evaluate();
     return true;
 }
-bool MorphMesh::pick(glm::vec3 origin, glm::vec3 dir,SurfaceHit &hit) const {
+bool MorphMesh::brushRay(glm::vec3 origin, glm::vec3 dir, float sigma, float amount) {
     // Exact closest two-sided triangle hit keeps the brush on curved and previously bulged surfaces.
     float nearest = 1e20f;
     glm::vec3 normal{};
@@ -233,55 +191,19 @@ bool MorphMesh::pick(glm::vec3 origin, glm::vec3 dir,SurfaceHit &hit) const {
     }
     if (nearest == 1e20f)
         return false;
-    hit={origin+dir*nearest,normal};
-    return true;
-}
-void MorphMesh::sculpt(const SurfaceHit &hit,float radius,float strength,BrushMode mode,int mirrorAxis,float limit){
-    // Use a frozen displacement field for the entire dab so smoothing is independent of vertex order.
-    std::array<glm::vec3,6*faceSize> next;
-    glm::vec3 mirror(1);
-    if(mirrorAxis>=0)mirror[mirrorAxis]=-1;
-    for(size_t i=0;i<offsets.size();++i){
-        next[i]=offsets[i];
-        auto point=mesh.vertices[i].position;
-        glm::vec3 shift{};
-        float total=0;
-        for(int side=0;side<(mirrorAxis>=0?2:1);++side){
-            auto sign=side?mirror:glm::vec3(1);
-            auto delta=point-sign*hit.point,normal=sign*hit.normal;
-            float r2=glm::dot(delta,delta)/(radius*radius);
-            if(r2>=1)continue;
-            float w=(1-r2)*(1-r2);
-            glm::vec3 offset;
-            if(mode==BrushMode::Flatten)offset=-normal*glm::dot(delta,normal)*std::min(1.f,strength/radius);
-            else if(mode==BrushMode::Smooth){
-                int x=int(i)%row,y=int(i/row)%row;
-                auto avg=.25f*(offsets[i-(x>0)]+offsets[i+(x<cells)]+offsets[i-row*(y>0)]+offsets[i+row*(y<cells)]);
-                offset=(avg-offsets[i])*size*std::min(1.f,strength/radius);
-            }else offset=normal*(mode==BrushMode::Push?strength:-strength);
-            shift+=w*offset;total+=w;
-        }
-        if(total==0)continue;
-        auto d=offsets[i]*size+shift/std::max(1.f,total);
-        float len=glm::length(d);
-        next[i]=(len>limit?d*(limit/len):d)/size;
+    bounds.sculpted = true;
+    auto hit = origin + dir * nearest;
+    for (size_t i = 0; i < original.size(); ++i) {
+        auto d = mesh.vertices[i].position - hit;
+        float r2 = glm::dot(d, d) / (sigma * sigma);
+        if (r2 > 18.f)
+            continue;
+        auto shift = amount * std::exp(-.5f * r2) * normal;
+        offsets[i] += shift / size;
+        mesh.vertices[i].position += shift;
+        changed(i);
     }
-    // One geometric edge may have three independent UV vertices. Weld its displacements.
-    for(const auto &seam:seams){
-        bool same=true;
-        for(int j=1;j<seam.count;++j)same &= next[seam.copy[j]]==next[seam.copy[0]];
-        if(same)continue;
-        glm::vec3 mean(0);for(int j=0;j<seam.count;++j)mean+=next[seam.copy[j]];
-        for(int j=0;j<seam.count;++j)next[seam.copy[j]]=mean/float(seam.count);
-    }
-    bounds.sculpted=false;
-    for(size_t i=0;i<offsets.size();++i){offsets[i]=next[i];bounds.sculpted|=next[i]!=glm::vec3(0);}
-    evaluate();
-}
-bool MorphMesh::brushRay(glm::vec3 origin,glm::vec3 dir,float sigma,float amount){
-    SurfaceHit hit;
-    if(!pick(origin,dir,hit))return false;
-    sculpt(hit,sigma,std::abs(amount),amount<0?BrushMode::Pull:BrushMode::Push,-1,.1f);
+    rebuildFrames();
     return true;
 }
 } // namespace rs
