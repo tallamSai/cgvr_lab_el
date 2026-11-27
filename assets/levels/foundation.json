@@ -14,7 +14,8 @@
     {"id":"energy_cell","name":"Field cell","position":[3.65,0.24,-2],"temperature":59,"visibleIn":["thermal","xray"],"xrayReveal":true,"lodRadius":0.45},
     {"id":"pass_key","name":"Archive pass key","position":[-4.94,0.545,3.11],"xrayHidden":true,"lodRadius":0.2,"temperature":20},
     {"id":"portal","name":"Transit aperture","position":[5,0,7],"temperature":27,"lodRadius":1.65},
-    {"id":"container","name":"Sealed transfer case","position":[3.65,0,-2],"temperature":18,"controls":[{"point":[0,0.263,0.384],"depthOnly":true,"interactable":{"depth":true},"signal":"@release"}]}
+    {"id":"container","name":"Sealed transfer case","position":[3.65,0,-2],"temperature":18,"controls":[{"point":[0,0.263,0.384],"depthOnly":true,"interactable":{"depth":true},"signal":"@release"}]},
+    {"id":"stabilizer","name":"Phase stabilizer","position":[3.18,0,6.6],"wireOnly":true,"temperature":22}
   ],
   "models": [
     {
@@ -158,7 +159,8 @@
   "sockets": [
     {"name":"TEST shrink socket","shape":"cube","dimensions":[0.4,0.4,0.4],"position":[0.9,1.45,2.15],"tolerance":0.002},
     {"name":"TEST bar socket","shape":"cube","dimensions":[2.4,0.3,0.3],"position":[-2.4,1.20,1.85],"tolerance":0.002},
-    {"name":"TEST sphere socket","shape":"sphere","dimensions":[0.5,0.5,0.5],"position":[5,1.2975,4],"tolerance":0.002}
+    {"name":"TEST sphere socket","shape":"sphere","dimensions":[0.5,0.5,0.5],"position":[5,1.2975,4],"tolerance":0.002},
+    {"name":"Stabilizer socket","shape":"cylinder","position":[3.18,0.4,6.6],"dimensions":[0.5,0.5,0.5],"wireOnly":true,"acceptAny":true}
   ],
   "strips": [
     {"name": "Ceiling emitter", "temperature": 29, "center": [-1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]},

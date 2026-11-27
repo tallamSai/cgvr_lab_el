@@ -133,3 +133,4 @@
 - G5C 9. Replace the test key with a bevelled bow and warded bit and apply cell visibility choice.
 - G5C 10. Build a walk-through portal casting with switched emissive annulus.
 - G5C 11. Fit sealed transfer case with depth-only release and IR inspection window.
+- G5C 12. Add a wire-only cylinder receiver and bind its seated state to the portal.

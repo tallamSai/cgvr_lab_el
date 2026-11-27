@@ -56,7 +56,7 @@ struct Node {
     glm::mat4 local{1}, world{1};
     std::vector<size_t> meshes;
 };
-struct SocketSpec {std::string name,shape;glm::vec3 position{},dimensions{},tolerance{};};
+struct SocketSpec {std::string name,shape;glm::vec3 position{},dimensions{},tolerance{.002f};ModeVisibility modes{};bool acceptAny=false;};
 struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{};float density=160.f;ModeVisibility modes; };
 struct PropJoint {int signal=-1;glm::vec3 pivot{},axis{0,1,0};float angle=0,phase=0;};
 struct PropNode {size_t node;glm::mat4 rest;int joint=-1,signal=-1;bool when=true;};

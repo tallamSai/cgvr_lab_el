@@ -1,0 +1,33 @@
+{
+  "id": "stabilizer",
+  "units": "metres",
+  "parts": {
+    "housing": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "colliders": [
+    {
+      "center": [
+        0,
+        0.075,
+        0
+      ],
+      "size": [
+        0.68,
+        0.15,
+        0.65
+      ],
+      "part": "housing"
+    }
+  ],
+  "triangles": [
+    1144,
+    696,
+    152
+  ]
+}

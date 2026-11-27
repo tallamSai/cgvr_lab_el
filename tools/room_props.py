@@ -326,3 +326,11 @@ def container(m):
     m.group('depth access',depthOnly=True,interactable={'depth':True})
     m.ring([0,.263,.355],.059,.034,.026,'steel','z',16)
     m.ring([0,.263,.373],.033,0,.021,'amber','z',12)
+
+@recipe
+def stabilizer(m):
+    m.box([0,.075,0],[.68,.15,.65],'petrol',solid=True)
+    m.ring([0,.158,0],.307,.256,.096,'steel',sides=24)
+    for x,z in [(.236,.235),(-.236,.235),(.236,-.235),(-.236,-.235)]:
+        m.ring([x,.151,z],.038,.014,.026,'bronze',sides=10,detail=1)
+    m.box([0,.091,.333],[.19,.033,.016],'ice')

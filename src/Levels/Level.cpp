@@ -208,7 +208,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         auto tol = item.value("tolerance", nlohmann::json(.002f));
         auto tolerance=tol.is_number()?glm::vec3(tol.get<float>()):v(tol);
         if(glm::any(glm::lessThan(tolerance,glm::vec3(0))))throw std::runtime_error("Negative socket tolerance");
-        scene.sockets.push_back({item.at("name"),item.at("shape"),v(item.at("position")),v(item.at("dimensions")),tolerance});
+        scene.sockets.push_back({item.at("name"),item.at("shape"),v(item.at("position")),v(item.at("dimensions")),tolerance,modeFields(item,{}),item.value("acceptAny",false)});
     }
     for(const auto &item:j.value("colliders",nlohmann::json::array())){
         StaticCollider c;c.name=item.at("name");c.center=v(item.at("center"));

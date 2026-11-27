@@ -17,8 +17,8 @@ class Preview {
     void setNodeLocal(size_t node, const glm::mat4 &local);
     unsigned consumeCasterChanges(const Lighting &rig);
     void upload(Scene scene);
-    void socketState(size_t mesh,glm::vec3 position,bool matched);
-    void drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telemetry &stats,int width,int height) const;
+    void socketState(size_t mesh,glm::vec3 position,bool matched,ModeVisibility modes);
+    void drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telemetry &stats,int width,int height,ViewMode mode) const;
     size_t uploadDeformation(size_t meshIndex, MorphMesh &shape);
     void draw(const glm::mat4 &viewProjection, int channel, Telemetry &stats, ViewMode mode = ViewMode::Normal,
               glm::vec4 eyeTime = {}, int layer = 0) const;
@@ -55,7 +55,7 @@ class Preview {
     mutable std::vector<size_t> visible;
     mutable FrameStream matrices;
     void updateBounds(Instance &);
-    struct Ghost {size_t mesh;glm::vec3 position;bool matched;};
+    struct Ghost {size_t mesh;glm::vec3 position;bool matched;ModeVisibility modes;};
     std::vector<Ghost> ghosts;
     unsigned ghostProgram{},program{}, wireProgram{}, diagnosticProgram{};
 };

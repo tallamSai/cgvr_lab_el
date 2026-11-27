@@ -355,7 +355,7 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         bool fits = false;
         s.matched = false;
         for (auto &o : objects) {
-            if (&s != &sockets[o.socket])
+            if (!s.spec.acceptAny && &s != &sockets[o.socket])
                 continue;
             const auto &b = o.shape.collider();
             fits |= glm::all(glm::lessThanEqual(glm::abs(b.dimensions() - s.spec.dimensions),
@@ -379,7 +379,7 @@ size_t GeometryLab::update(Preview &preview, float dt) {
             onDimensionsMatched(s.spec);
         s.dimensionsMatched = fits;
         for(size_t k=0;k<props.names.size();++k)if(props.names[k]==s.spec.name)props.signals[k]=s.matched;
-        preview.socketState(s.mesh, s.spec.position, fits);
+        preview.socketState(s.mesh, s.spec.position, fits,s.spec.modes);
     }
     checkMatches = false;
     return bytes;
