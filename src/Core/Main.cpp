@@ -358,7 +358,7 @@ int main(int argc, char **argv) {
             physics.interpolate(lab,float(accumulator/tick));
             bool dab=input.brushPressed(),carryKey=input.pressed(rs::Action::Carry);
             bool wasHeld=physics.holding();
-            lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode);
+            lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode,height,62.f);
             physics.carry(lab,telemetry.settings.mode,eye,aim,ready&&!benchmark&&input.captured(),carryKey,dab&&wasHeld);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
@@ -381,7 +381,7 @@ int main(int argc, char **argv) {
             const double overlayStart = profile ? glfwGetTime() : 0;
             if(ready && telemetry.settings.colliders)physics.debugDraw(glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view);
             statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
-            if(ready && !benchmark)editHud.draw(width,height,lab,input.captured(),physics.holding(),glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view);
+            if(ready && !benchmark)editHud.draw(width,height,lab,input.captured(),physics.holding(),glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view,eye);
             pipeline.finishDisplay(telemetry);
             if (!pathBench)
                 telemetry.overlay(!input.captured());

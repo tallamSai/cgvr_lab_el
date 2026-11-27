@@ -111,3 +111,4 @@
   Verified Release/Debug builds, deterministic overload, stable save/reload, preset isolation, load-only MSAA, and benchmark cutoff arithmetic. One 3.6-second RTX 3060 Release smoke restored High at tier 11, 60%, 1× MSAA, captured a native 1920×1055 frame and exited with zero GL errors. Sustained 90 FPS and the effect on early spikes await the user's AC benchmark.
 - B2-Lite 0. Verified main at 74cd8e7 with a clean working tree. B2 ends at 81feb27 in history. Its revert restores the a00ab8e tree, including the original MorphMesh editor.
 - B2-Lite 1. Add contextual edit hints and one-screen help.
+- B2-Lite 2. Implement local face drags and centre resizing with precision snapping.

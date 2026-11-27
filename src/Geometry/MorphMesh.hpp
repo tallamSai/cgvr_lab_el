@@ -16,6 +16,7 @@ class MorphMesh {
     explicit MorphMesh(glm::vec3 dimensions);
     const Mesh &geometry() const { return mesh; }
     void reset();
+    bool resize(glm::vec3 dimensions);
     void stretch(int axis, float metres);
     void cycle();
     void setShape(Shape shape);

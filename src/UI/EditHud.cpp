@@ -24,7 +24,7 @@ EditHud::~EditHud() {
     glDeleteTextures(1, &atlas);
     glDeleteProgram(program);
 }
-void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding,const glm::mat4 &vp) const {
+void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding,const glm::mat4 &vp,glm::vec3 eye) const {
     glm::ivec4 glyph[1024];
     int count=0;
     auto label=[&](int left,int top,const char *s,int color=0){
@@ -39,11 +39,28 @@ void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding
     };
     if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};
     const char *hint=!captured?"Tab capture mouse":holding?"E drop   Click throw":!lab.editing()?"Aim at an object   H help":
-        lab.brushing()?"Click bulge   Wheel radius   B resize   F done":"Wheel resize   X Y Z axis   M shape   F done   H help";
+        lab.brushing()?"Click bulge   Wheel radius   B resize   F done":"Drag handle   Wheel resize   F done   H help";
     int hintWidth=int(std::strlen(hint))*10+20;
     panel(std::max(0,(w-hintWidth)/2),h-45,hintWidth,28);
     label(std::max(0,(w-hintWidth)/2)+10,h-39,hint);
     if(lab.editing()){
+        const auto &o=lab.editables()[lab.selectedIndex()];
+        auto project=[&](glm::vec3 local){
+            auto clip=vp*glm::vec4(o.position+o.rotation*local,1);
+            if(clip.w<=.05f)return glm::vec2(-16000);
+            return glm::clamp(glm::vec2((1+clip.x/clip.w)*w*.5f,(1-clip.y/clip.w)*h*.5f),glm::vec2(-16000),glm::vec2(16000));
+        };
+        auto line=[&](glm::vec2 a,glm::vec2 b,int color){
+            if(a.x==-16000 || b.x==-16000)return;
+            auto d=glm::ivec2(glm::round(b-a));
+            glyph[count++]={int(a.x),int(a.y),-4-color,int((unsigned(d.y)<<16)|(unsigned(d.x)&65535u))};
+        };
+        for(int k=0;k<3;++k){
+            auto point=project(lab.face(k,lab.faceSign(k,eye)));
+            line(project(lab.face(k,0)),point,k);
+            line(point-glm::vec2(5,0),point+glm::vec2(5,0),k);
+            line(point-glm::vec2(0,5),point+glm::vec2(0,5),k);
+        }
         char details[256]{};lab.hud(details,sizeof(details));
         int left=std::max(0,w-535);panel(left,14,526,84);label(left+8,20,details);
     }

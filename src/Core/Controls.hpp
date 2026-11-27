@@ -23,6 +23,10 @@ enum class Action {
 class Controls {
   public:
     explicit Controls(GLFWwindow *window);
+    bool shift()const;
+    bool ctrl()const;
+    bool alt()const;
+    bool leftButton()const;
     bool held(Action action) const;
     bool pressed(Action action);
     glm::vec2 mouseDelta();

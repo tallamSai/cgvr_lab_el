@@ -98,6 +98,10 @@ void Controls::capture(bool enable) {
     glfwGetCursorPos(window, &cursor.x, &cursor.y);
     baseline = true;
 }
+bool Controls::shift() const {return glfwGetKey(window,GLFW_KEY_LEFT_SHIFT)||glfwGetKey(window,GLFW_KEY_RIGHT_SHIFT);}
+bool Controls::ctrl() const {return glfwGetKey(window,GLFW_KEY_LEFT_CONTROL)||glfwGetKey(window,GLFW_KEY_RIGHT_CONTROL);}
+bool Controls::alt() const {return glfwGetKey(window,GLFW_KEY_LEFT_ALT)||glfwGetKey(window,GLFW_KEY_RIGHT_ALT);}
+bool Controls::leftButton() const {return locked && glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS;}
 bool Controls::held(Action a) const {
     return locked && glfwGetKey(window, keys[static_cast<size_t>(a)]) == GLFW_PRESS;
 }
