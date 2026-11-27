@@ -17,12 +17,13 @@ enum class Action {
     Walk,
     Vsync,
     Cap,
-    Normal, Wire, Thermal, Xray, Depth, Thinner, Thicker, Edit, AxisX, AxisY, AxisZ, Morph, Brush, Reset, Translate, Jump, Carry, Help,
+    Normal, Wire, Thermal, Xray, Depth, Thinner, Thicker, Edit, AxisX, AxisY, AxisZ, Morph, Brush, Reset, Translate, Jump, Carry, Help, MenuUp, MenuDown, MenuLeft, MenuRight, Confirm,
     Count
 };
 class Controls {
   public:
     explicit Controls(GLFWwindow *window);
+    void discardEdges(){edge.fill(false);wheel=0;dab=false;delta={};}
     bool editContext=false,typing=false,confirmSize=false;
     char number[32]{};
     bool shift()const;

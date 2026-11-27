@@ -6,6 +6,7 @@ struct RenderSettings {
     double physicsMs=0;unsigned activeBodies=0,contacts=0;
     bool colliders=false,headBob=false;
     bool governor=true, thermalSlow=false;
+    float fov=62.f;
     int tier=0;float renderScale=1.f, budgetMs=1000.f/90.f;
 
     ViewMode mode = ViewMode::Normal;

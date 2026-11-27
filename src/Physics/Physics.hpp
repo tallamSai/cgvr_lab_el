@@ -18,6 +18,7 @@ class Physics {
     void interpolate(GeometryLab &lab, float alpha);
     void synchronize(GeometryLab &lab, int scripted = -1);
     void debugDraw(const glm::mat4 &vp) const;
+    void aim(GeometryLab &,ViewMode,glm::vec3 eye,glm::vec3 dir) const;
     void carry(GeometryLab &, ViewMode, glm::vec3 eye, glm::vec3 direction, bool enabled, bool toggle,
                bool toss);
     bool holding() const;

@@ -349,6 +349,31 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
     }
 }
 bool Physics::holding() const { return p->held >= 0; }
+void Physics::aim(GeometryLab &lab,ViewMode mode,glm::vec3 eye,glm::vec3 dir) const{
+    lab.aimed=lab.pressTarget=-1;lab.canLift=false;
+    auto side=glm::normalize(glm::cross(dir,glm::vec3(0,1,0))),up=glm::cross(side,dir);
+    IgnoreSingleBodyFilter ignore(p->player?p->player->GetInnerBodyID():BodyID{});
+    auto &bi=p->world.GetBodyInterface();
+    for(int ray=0;ray<9;++ray){
+        float angle=(ray-1)*.78539816f;
+        auto aim=ray?glm::normalize(dir+.06f*(side*std::cos(angle)+up*std::sin(angle))):dir;
+        RayCastResult hit;
+        bool found=p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye),jv(2.5f*aim)),hit,{},{},ignore);
+        float reach=found?hit.mFraction*2.5f:2.5f;
+        for(int i=0;i<int(lab.buttons.size());++i){
+            const auto &button=lab.buttons[i];auto offset=button.position-eye;
+            float d=glm::dot(offset,aim);
+            if(d>0 && glm::length(offset)<=2.5f && d<=reach+.02f && glm::length(offset-aim*d)<.09f && button.modes.canInteract(mode)){
+                lab.pressTarget=i;return;
+            }
+        }
+        if(found)for(int i=0;i<int(p->bodies.size());++i){
+            if(hit.mBodyID==p->bodies[i].id && lab.editables()[i].spec.modes.canInteract(mode)){
+                lab.aimed=i;lab.canLift=bi.GetShape(hit.mBodyID)->GetMassProperties().mMass<=45;return;
+            }
+        }
+    }
+}
 void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir, bool enabled, bool toggle,
                     bool toss) {
     p->eye = eye;
@@ -367,23 +392,11 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
     }
     if (!toggle)
         return;
-    RayCastResult hit;
-    IgnoreSingleBodyFilter ignore(p->player ? p->player->GetInnerBodyID() : BodyID{});
-    if (!p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye), jv(dir * 3.f)), hit, {}, {}, ignore))
-        return;
-    for (size_t i = 0; i < p->bodies.size(); ++i) {
-        auto &o = lab.editables()[i];
-        auto id = p->bodies[i].id;
-        if (id != hit.mBodyID || !o.spec.modes.canInteract(mode))
-            continue;
-        float mass = bi.GetShape(id)->GetMassProperties().mMass;
-        if (mass > 45.f)
-            return;
-        p->held = int(i);
-        p->heldMass = mass;
-        p->stuck = 0;
-        bi.ActivateBody(id);
-        return;
+    if(lab.pressTarget>=0){lab.buttons[lab.pressTarget].pressed=!lab.buttons[lab.pressTarget].pressed;return;}
+    if(lab.aimed>=0 && lab.canLift){
+        p->held=lab.aimed;auto id=p->bodies[p->held].id;
+        p->heldMass=bi.GetShape(id)->GetMassProperties().mMass;
+        p->stuck=0;bi.ActivateBody(id);
     }
 }
 void Physics::character(Camera &camera, const Controls &input, float dt, bool jump, bool bob) {

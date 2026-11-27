@@ -62,6 +62,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         const auto first = scene.nodes.size();
         loader.append(scene, assets / fs::u8path(item.at("file").get<std::string>()), placement(item),
                       item.at("name"));
+        scene.nodes[first].pressable=item.value("pressable",false);
         const auto end = scene.nodes.size();
         const auto modes = modeFields(item, {});
         for (auto i = first; i < end; ++i) {

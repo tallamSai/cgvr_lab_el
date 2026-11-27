@@ -3,6 +3,7 @@
 #include "UI/EditHud.hpp"
 #include "Geometry/GeometryLab.hpp"
 #include "Core/Controls.hpp"
+#include "Core/PlayOptions.hpp"
 #include "Core/FrameTrace.hpp"
 #include "Core/Bench.hpp"
 #include "Physics/Physics.hpp"
@@ -207,6 +208,12 @@ int main(int argc, char **argv) {
         if(!benchmark && !capExplicit && preset==2)cap=90;
         telemetry.settings.governor=!benchmark||benchGovernor;
         const auto settingsFile=root/"settings.json";
+        rs::PlayOptions play;
+        if(!benchmark){
+            play.cap=cap;play.load(settingsFile);
+            if(capExplicit)play.cap=cap;else cap=play.cap;
+            telemetry.settings.fov=play.fov;telemetry.settings.governor=play.automatic;
+        }
         pipeline.loadGovernor(settingsFile,telemetry.settings);
         if(telemetry.settings.governor){
             bench.startTier=telemetry.settings.tier;
@@ -241,17 +248,36 @@ int main(int argc, char **argv) {
                 GetProcessIoCounters(GetCurrentProcess(), &ioBegin);
                 reportedInterval = getInterval ? getInterval() : -1;
             }
-            input.editContext=lab.editing();
+            input.editContext=lab.editing() && !play.paused;
             glfwPollEvents();
-            if (input.pressed(rs::Action::Quit))
-                break;
-            if (!benchmark && input.pressed(rs::Action::Mouse))
+            bool escape=input.pressed(rs::Action::Quit);
+            if(escape && benchmark)break;
+            auto togglePause=[&]{
+                play.paused=!play.paused;
+                if(play.paused){
+                    play.recapture=input.captured();play.row=0;
+                    play.cap=telemetry.cap;play.automatic=telemetry.settings.governor;
+                }
+                input.capture(!play.paused && play.recapture);
+                input.discardEdges();
+            };
+            if(escape)togglePause();
+            bool up=input.pressed(rs::Action::MenuUp),down=input.pressed(rs::Action::MenuDown);
+            bool left=input.pressed(rs::Action::MenuLeft),right=input.pressed(rs::Action::MenuRight),enter=input.pressed(rs::Action::Confirm);
+            if(play.paused){
+                play.row=(play.row+int(down)-int(up)+8)%8;
+                if(enter && play.row==7)break;
+                if(enter && play.row==0)togglePause();
+                else if(left || right || enter)play.adjust(left?-1:1);
+                telemetry.settings.fov=play.fov;telemetry.settings.governor=play.automatic;telemetry.cap=play.cap;
+            }
+            if (input.pressed(rs::Action::Mouse) && !benchmark && !play.paused)
                 input.capture(!input.captured());
             if (!benchmark && input.pressed(rs::Action::Fullscreen))
                 input.fullscreen();
             // Tab and F11 are reserved window controls. Widgets own ordinary
             // shortcuts while editing; captured gameplay always owns look and movement.
-            const bool shortcuts = !benchmark && (input.captured() || !telemetry.wantsKeyboard());
+            const bool shortcuts = !play.paused && !benchmark && (input.captured() || !telemetry.wantsKeyboard());
             constexpr rs::Action viewActions[] = {rs::Action::Normal, rs::Action::Wire, rs::Action::Thermal, rs::Action::Xray, rs::Action::Depth};
             for (int i = 0; i < int(std::size(viewActions)); ++i)
                 if (input.pressed(viewActions[i]) && shortcuts) requestedMode = rs::ViewMode(i);
@@ -319,8 +345,9 @@ int main(int argc, char **argv) {
             if (ready && rendered >= warmup && rendered > 0)
                 telemetry.sample(elapsed);
             // Limit recovery after a breakpoint or window drag to eight physics steps.
-            accumulator = std::min(accumulator + elapsed, 8 * tick);
-            camera.look(input.mouseDelta());
+            if(!play.paused)accumulator = std::min(accumulator + elapsed, 8 * tick);
+            auto mouse=input.mouseDelta();
+            if(!play.paused)camera.look(mouse*glm::vec2(play.sensitivity,play.sensitivity*(play.invert?-1.f:1.f)));
             const bool onPath=pathBench && ready && rendered>=warmup;
             if(onPath && physBench && !dropStarted){physics.beginDropStudy(lab);dropStarted=true;}
             while (accumulator >= tick) {
@@ -359,8 +386,10 @@ int main(int argc, char **argv) {
             physics.interpolate(lab,float(accumulator/tick));
             bool dab=input.brushPressed(),carryKey=input.pressed(rs::Action::Carry);
             bool wasHeld=physics.holding();
-            lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode,height,62.f);
-            physics.carry(lab,telemetry.settings.mode,eye,aim,ready&&!benchmark&&input.captured(),carryKey,dab&&wasHeld);
+            if(ready && !benchmark && input.captured() && !lab.editing() && !wasHeld)physics.aim(lab,telemetry.settings.mode,eye,aim);
+            else lab.aimed=lab.pressTarget=-1;
+            if(!play.paused)lab.controls(input,eye,aim,!benchmark && ready,dab&&!wasHeld,telemetry.settings.mode,height,telemetry.settings.fov);
+            if(!play.paused)physics.carry(lab,telemetry.settings.mode,eye,aim,ready&&!benchmark&&input.captured(),carryKey,dab&&wasHeld);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
             if(measureMorph){
@@ -368,9 +397,9 @@ int main(int argc, char **argv) {
                     morphStart=now;lab.editables()[0].position=lab.editables()[0].spec.position;lab.editables()[0].moved=true;}
                 lab.scripted(now-morphStart);
             }
-            lab.advance(float(elapsed));
+            if(!play.paused)lab.advance(float(elapsed));
             physics.synchronize(lab,measureMorph?0:-1);
-            lab.finishEdit(input.leftButton() || input.rightButton());
+            if(!play.paused)lab.finishEdit(input.leftButton() || input.rightButton());
             const size_t uploaded=lab.update(preview,float(elapsed));
             if(measureMorph){
                 double cost=glfwGetTime()-startEdit;
@@ -381,11 +410,15 @@ int main(int argc, char **argv) {
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             if(onPath){bench.peakTier=std::max(bench.peakTier,telemetry.settings.tier);bench.minScale=std::min(bench.minScale,telemetry.settings.renderScale);}
             const double overlayStart = profile ? glfwGetTime() : 0;
-            if(ready && telemetry.settings.colliders)physics.debugDraw(glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view);
+            if(ready && telemetry.settings.colliders)physics.debugDraw(glm::perspectiveRH_ZO(glm::radians(telemetry.settings.fov),float(width)/height,150.f,.05f)*view);
             statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
-            if(ready && !benchmark)editHud.draw(width,height,lab,input.captured(),physics.holding(),glm::perspectiveRH_ZO(glm::radians(62.f),float(width)/height,150.f,.05f)*view,eye);
+            if(ready && !benchmark && !play.paused && input.captured()){
+                play.offer(lab.editing()?1:physics.holding()?2:0,now);
+            }
+            if(now>=play.hintEnd)play.hint=-1;
+            if(ready && !benchmark)editHud.draw(width,height,lab,input.captured(),physics.holding(),glm::perspectiveRH_ZO(glm::radians(telemetry.settings.fov),float(width)/height,150.f,.05f)*view,eye,play);
             pipeline.finishDisplay(telemetry);
-            if (!pathBench)
+            if (!pathBench && !play.paused)
                 telemetry.overlay(!input.captured());
             if (ready)
                 ++rendered;
@@ -431,6 +464,7 @@ int main(int argc, char **argv) {
                              ready && rendered > warmup, glfwGetWindowAttrib(w, GLFW_FOCUSED) != 0,
                              telemetry.lastSceneGpuMs());
         }
+        if(!benchmark && !errors.load()){play.cap=telemetry.cap;play.automatic=telemetry.settings.governor;play.save(settingsFile);}
         if(!errors.load())pipeline.saveGovernor(settingsFile);
         if (measuring)
             GetProcessIoCounters(GetCurrentProcess(), &ioEnd);

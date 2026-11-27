@@ -45,6 +45,7 @@ struct Material {
     bool doubleSided = false;
 };
 struct Node {
+    bool pressable=false;
     ModeVisibility modes;
     bool staticBatch = false;
     std::string name;

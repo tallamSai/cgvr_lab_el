@@ -11,6 +11,7 @@ namespace rs {
 void GeometryLab::load(Scene &scene) {
     // The renderer may already have presented idle frames during async import.
     checkMatches = true;
+    for(const auto &n:scene.nodes)if(n.pressable)buttons.push_back({glm::vec3(n.world[3]),n.modes});
     for (const auto &spec : scene.sockets) {
         if (std::any_of(sockets.begin(), sockets.end(),
                         [&](const Socket &s) { return s.spec.name == spec.name; }))
@@ -155,16 +156,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
             selected = -1;morphHeld=false;dragSign=0;wheelResidual=0;
             return;
         }
-        float best = 8.f;
-        for (int i = 0; i < int(objects.size()); ++i) {
-            auto &o = objects[i];
-            if(!o.spec.modes.canInteract(mode))continue;
-            float t = o.shape.collider().rayDistance(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir);
-            if (t >= 0 && t < best) {
-                best = t;
-                selected = i;
-            }
-        }
+        selected=aimed;
         brush = stroke = false;
     }
     if (!editing())

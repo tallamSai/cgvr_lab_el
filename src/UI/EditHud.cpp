@@ -1,4 +1,5 @@
 #include "UI/EditHud.hpp"
+#include "Core/PlayOptions.hpp"
 #include "Assets/Images.hpp"
 #include "Geometry/GeometryLab.hpp"
 #include "Renderer/Program.hpp"
@@ -24,7 +25,7 @@ EditHud::~EditHud() {
     glDeleteTextures(1, &atlas);
     glDeleteProgram(program);
 }
-void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding,const glm::mat4 &vp,glm::vec3 eye) const {
+void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding,const glm::mat4 &vp,glm::vec3 eye,const PlayOptions &play) const {
     glm::ivec4 glyph[1024];
     int count=0;
     auto label=[&](int left,int top,const char *s,int color=0){
@@ -37,8 +38,27 @@ void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding
     auto panel=[&](int x,int y,int width,int height){
         glyph[count++]={x,y,-3,(width<<16)|height};
     };
-    if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};
-    const char *hint=!captured?"Tab capture mouse":holding?"E drop   Click throw":!lab.editing()?"Aim at an object   H help":
+    if(play.paused){
+        int x=std::max(0,(w-440)/2),y=std::max(0,(h-252)/2);
+        panel(x,y,440,252);label(x+16,y+12,"Paused");
+        for(int i=0;i<8;++i){
+            char value[24]{},item[80];
+            if(i==1)std::snprintf(value,sizeof(value),"%.1fx",play.sensitivity);
+            if(i==3)std::snprintf(value,sizeof(value),"%.0f",play.fov);
+            if(i==5){if(play.cap)std::snprintf(value,sizeof(value),"%d",play.cap);else std::snprintf(value,sizeof(value),"Uncapped");}
+            const char *v=i==2?(play.invert?"On":"Off"):i==4?(play.automatic?"On":"Off"):i==6?(play.hints?"On":"Off"):value;
+            std::snprintf(item,sizeof(item),"%c %s  %s",play.row==i?'>':' ',PlayOptions::labels[i],v);
+            label(x+16,y+40+20*i,item,i==play.row?1:0);
+        }
+        label(x+16,y+215,"Arrows select or adjust   Enter apply");
+    }else{
+    bool usable=captured && (lab.aimed>=0 || lab.pressTarget>=0) && !holding && !lab.editing();
+    if(usable){
+        glyph[count++]={w/2-8,h/2-8,-8,0};
+        const char *prompt=lab.pressTarget>=0?"Press":lab.canLift?"Pick up":"Edit";
+        label(w/2-int(std::strlen(prompt))*5,h/2+12,prompt);
+    }else if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};
+    const char *hint=!captured?"Tab capture mouse":holding?"E drop   Click throw":lab.pressTarget>=0?(lab.buttons[lab.pressTarget].pressed?"Pressed   E release":"E press"):!lab.editing()?(lab.aimed>=0?(lab.canLift?"F edit   E pick up":"F edit"):"Aim at an object   H help"):
         lab.brushing()?"Left push   Right pull   Wheel radius   B resize   F done":"Drag handle   Wheel resize   F done   H help";
     int hintWidth=int(std::strlen(hint))*10+20;
     panel(std::max(0,(w-hintWidth)/2),h-45,hintWidth,28);
@@ -84,8 +104,14 @@ void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding
         int left=std::max(0,w-535);panel(left,14,526,84);label(left+8,20,details);
     }
     if(lab.help){
-        const char *help="H close help\nWASD move   G fly or walk   Space jump\nTab capture mouse   E pick up or drop\n1 wire   2 thermal   3 x-ray   4 depth   Q normal\nAim and press F to edit. F again to finish.\nX Y Z select axis   Wheel resize   T wheel move\nEnter exact size in m or cm   M shape   B brush\nBackspace restores the starting shape and position";
-        panel(10,16,516,158);label(20,22,help);
+        const char *help="H close help\nWASD move   G fly or walk   Space jump\nTab capture mouse   E pick up or drop\n1 wire   2 thermal   3 x-ray   4 depth   Q normal\nAim and press F to edit. F again to finish.\nX Y Z select axis   Wheel resize   T wheel move\nShift 1 mm   Ctrl 10 cm   Alt free resize\nEnter exact size in m or cm   M cycle shape\nM wheel blend   Shift finer   B brush\nLeft push   Right pull   Brush wheel radius\nCtrl Z undo   Ctrl Y redo   Esc pause\nBackspace restores the starting shape and position";
+        panel(10,16,516,214);label(20,22,help);
+    }
+    if(play.hints && play.hint>=0){
+        const char *tips[]={"1 to 4 change view   Q returns to normal","Drag a face to match the ghost. F when done.","Carry to the ghost. E to set down."};
+        auto tip=tips[play.hint];int width=int(std::strlen(tip))*10+20;
+        panel(std::max(0,(w-width)/2),h-80,width,28);label(std::max(0,(w-width)/2)+10,h-74,tip);
+    }
     }
     glNamedBufferSubData(buffer,0,count*sizeof(glyph[0]),glyph);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 7, buffer);

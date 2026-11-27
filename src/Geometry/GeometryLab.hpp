@@ -34,6 +34,10 @@ class GeometryLab {
     const std::vector<Socket> &socketEntities() const { return sockets; }
     bool editing() const { return selected >= 0; }
     void (*onDimensionsMatched)(const SocketSpec &)=nullptr;
+    int aimed=-1,pressTarget=-1;
+    bool canLift=false;
+    struct PressTarget {glm::vec3 position;ModeVisibility modes;bool pressed=false;};
+    std::vector<PressTarget> buttons;
     bool help=false;
     SurfaceHit hit{};
     bool hasHit=false;

@@ -233,7 +233,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     auto &s = ui.settings;
     constexpr int res[] = {256, 512, 1024, 2048}, budget[] = {4, 12, 32, 64};
     int count = s.lighting ? std::min(budget[s.preset], rig.count) : 0;
-    auto p = glm::perspectiveRH_ZO(glm::radians(62.f), float(w) / h, 150.f, .05f);
+    auto p = glm::perspectiveRH_ZO(glm::radians(s.fov), float(w) / h, 150.f, .05f);
     int nativeW=w,nativeH=h;
     governor.select(s);
     auto quality=[&]{return loaded && s.governor?s.preset*(Governor::msaaTier+1)+s.tier:-1;};
