@@ -29,6 +29,7 @@ class GeometryLab {
     void rejected(size_t index);
     bool previewing(size_t index) const { return int(index) == selected && (stroke || dragSign); }
     void advance(float dt) {
+        for(auto &j:props.joints)j.phase=glm::clamp(j.phase+(props.signals[j.signal]?dt:-dt)*2.2f,0.f,1.f);
         for (size_t i = 0; i < objects.size(); ++i)
             if (!travel || int(i) != selected)
                 objects[i].shape.advance(dt);
@@ -46,8 +47,11 @@ class GeometryLab {
         glm::vec3 position;
         ModeVisibility modes;
         bool pressed = false;
+        int propControl=-1;
     };
     std::vector<PressTarget> buttons;
+    PropRig props;
+    void press(size_t index);
     bool help = false;
     SurfaceHit hit{};
     bool hasHit = false;

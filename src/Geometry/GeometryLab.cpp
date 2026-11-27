@@ -8,7 +8,22 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <stdexcept>
 namespace rs {
+void GeometryLab::press(size_t index){
+    auto &button=buttons.at(index);auto id=button.propControl;
+    if(id<0){button.pressed=!button.pressed;return;}
+    auto &ctrl=props.controls[id];
+    if(ctrl.order){
+        if(props.nextSwitch>3)return;
+        if(ctrl.order==props.nextSwitch){button.pressed=true;++props.nextSwitch;}
+        else{props.nextSwitch=1;for(auto &b:buttons)if(b.propControl>=0 && props.controls[b.propControl].order)b.pressed=false;}
+        props.signals[ctrl.signal]=props.nextSwitch==4;
+    }else{props.signals[ctrl.signal]^=1;button.pressed=props.signals[ctrl.signal]!=0;}
+}
 void GeometryLab::load(Scene &scene) {
+    props=scene.props;
+    for(int i=0;i<int(props.controls.size());++i){
+        const auto &c=props.controls[i];buttons.push_back({c.point,c.modes,false,i});
+    }
     // The renderer may already have presented idle frames during async import.
     checkMatches = true;
     for (const auto &n : scene.nodes)
@@ -322,6 +337,18 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         if (uploaded)
             checkMatches = true;
     }
+    for(auto &part:props.nodes){
+        if(part.joint>=0){
+            auto &j=props.joints[part.joint];float t=j.phase;
+            preview.setNodeLocal(part.node,glm::rotate(part.rest,j.angle*t*t*(3-2*t),j.axis));
+        }
+        if(part.signal>=0)preview.setEnabled(part.node,bool(props.signals[part.signal])==part.when);
+    }
+    for(auto &b:buttons)if(b.propControl>=0){
+        const auto &c=props.controls[b.propControl];if(c.joint<0)continue;
+        const auto &j=props.joints[c.joint];float t=j.phase;
+        b.position=j.pivot+glm::angleAxis(j.angle*t*t*(3-2*t),j.axis)*(c.point-j.pivot);
+    }
     if (!checkMatches)
         return bytes;
     for (auto &s : sockets) {
@@ -351,6 +378,7 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         if (fits && !s.dimensionsMatched && onDimensionsMatched)
             onDimensionsMatched(s.spec);
         s.dimensionsMatched = fits;
+        for(size_t k=0;k<props.names.size();++k)if(props.names[k]==s.spec.name)props.signals[k]=s.matched;
         preview.socketState(s.mesh, s.spec.position, fits);
     }
     checkMatches = false;

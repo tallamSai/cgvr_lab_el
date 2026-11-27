@@ -172,6 +172,8 @@ struct Physics::Impl {
     glm::vec3 holdTarget{}, eye{};
     std::vector<Dynamic> bodies;
     std::vector<BodyID> statics;
+    struct HingeBody {BodyID body;int joint;glm::vec3 center;float phase=0;};
+    std::vector<HingeBody> hinges;
     Impl() {
         world.Init(2048, 0, 4096, 2048, layers, layers, layers);
         auto solver = world.GetPhysicsSettings();
@@ -225,7 +227,7 @@ void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
     for (auto &c : scene.colliders) {
         RefConst<JPH::Shape> shape;
         if (c.hull.empty())
-            shape = new BoxShape(jv(c.size * .5f), .01f);
+            shape = new BoxShape(jv(c.size * .5f), std::min(.006f,.24f*std::min({c.size.x,c.size.y,c.size.z})));
         else {
             Array<Vec3> points;
             for (auto pt : c.hull)
@@ -241,6 +243,7 @@ void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
         if (id.IsInvalid())
             throw std::runtime_error("Cannot create " + c.name);
         p->statics.push_back(id);
+        if(c.joint>=0)p->hinges.push_back({id,c.joint,c.center});
         if (!debugDrawing)
             continue;
         JPH::Shape::GetTrianglesContext context;
@@ -308,6 +311,12 @@ void Physics::interpolate(GeometryLab &lab, float alpha) {
     }
 }
 void Physics::synchronize(GeometryLab &lab, int scripted) {
+    for(auto &h:p->hinges){
+        const auto &j=lab.props.joints[h.joint];float t=j.phase;
+        if(h.phase==t)continue;
+        h.phase=t;auto q=glm::angleAxis(j.angle*t*t*(3-2*t),j.axis);
+        p->world.GetBodyInterface().SetPositionAndRotationWhenChanged(h.body,jv(j.pivot+q*(h.center-j.pivot)),jq(q),EActivation::Activate);
+    }
     auto &bi = p->world.GetBodyInterface();
     for (size_t i = 0; i < p->bodies.size(); ++i) {
         auto &b = p->bodies[i];
@@ -431,7 +440,7 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
     if (!toggle)
         return;
     if (lab.pressTarget >= 0) {
-        lab.buttons[lab.pressTarget].pressed = !lab.buttons[lab.pressTarget].pressed;
+        lab.press(lab.pressTarget);
         return;
     }
     if (lab.aimed >= 0 && lab.canLift) {

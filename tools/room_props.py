@@ -1,0 +1,163 @@
+"""Author lab hardware in metres. Run with a prop id or 'all' to reproduce its GLBs."""
+from collections import defaultdict
+from pathlib import Path
+import argparse
+import json
+import math
+import struct
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'assets/props'
+PALETTE = {
+    'enamel': ([.53,.60,.57],.44,.49), 'petrol': ([.075,.23,.24],.53,.43),
+    'rubber': ([.045,.054,.055],.02,.77), 'steel': ([.65,.69,.67],.88,.33),
+    'bronze': ([.75,.41,.12],.78,.39), 'oxide': ([.55,.13,.055],.4,.52),
+    'ink': ([.072,.085,.09],.58,.46), 'amber': ([.94,.37,.035],.33,.39),
+    'red': ([.90,.025,.012],.12,.28), 'green': ([.04,.89,.38],.1,.25),
+    'ice': ([.04,.70,.87],.13,.22), 'ceramic': ([.87,.81,.65],.12,.46)
+}
+EMISSION = {'red':[1,.008,.003],'green':[.015,1,.13],'ice':[.015,.66,1]}
+RECIPES={}
+def recipe(f):
+    RECIPES[f.__name__]=f
+    return f
+class Model:
+    def __init__(self,lod):
+        self.lod=lod
+        self.parts=defaultdict(lambda:defaultdict(list))
+        self.groups={}
+        self.colliders=[]
+        self.group('housing')
+    def group(self,name,pivot=(0,0,0),**metadata):
+        self.current=name
+        self.groups[name]=dict(pivot=list(pivot),**metadata)
+    def collider(self,c,s,group=None):
+        self.colliders.append(dict(center=c,size=s,part=group or self.current))
+    def face(self,pts,mat):
+        pts=np.array(pts,float)
+        n=np.cross(pts[1]-pts[0],pts[2]-pts[0]);length=np.linalg.norm(n)
+        if length<1e-10:return
+        n/=length
+        drop=np.argmax(abs(n));axes=[i for i in range(3) if i!=drop]
+        # World-space metre projection preserves grain scale across the sheet bends.
+        uv=pts[:,axes]*1.43+[.137,.281]
+        if n[drop]<0:uv[:,0]*=-1
+        dst=self.parts[self.current][mat]
+        for i in range(1,len(pts)-1):
+            for k in (0,i,i+1):dst.append([*pts[k],*n,*uv[k]])
+    def box(self,c,s,mat='enamel',b=.005,solid=False,detail=2):
+        if solid:self.collider(c,s)
+        if self.lod>detail:return
+        x,y,z=np.array(s)*.5;b=min(b,x*.4,y*.4,z*.4)
+        cut=b if self.lod<2 else b*.75
+        poly=[(-x+cut,-y),(x-cut,-y),(x,-y+cut),(x,y-cut),(x-cut,y),(-x+cut,y),(-x,y-cut),(-x,-y+cut)]
+        self.plate(c,poly,2*z,mat,b)
+    def plate(self,c,poly,thick,mat,b=.005):
+        poly=np.asarray(poly,float);edges=np.roll(poly,-1,axis=0)-poly
+        edges/=np.linalg.norm(edges,axis=1)[:,None];inside=np.stack([-edges[:,1],edges[:,0]],axis=1)
+        prev=np.roll(inside,1,axis=0)
+        inset=poly+b*(inside+prev)/(1+(inside*prev).sum(axis=1))[:,None]
+        rings=[(inset,-thick*.5),(poly,-thick*.5+b),(poly,thick*.5-b),(inset,thick*.5)]
+        if self.lod==2:rings=[(poly,-thick*.5),(poly,thick*.5)]
+        p=[np.column_stack((ring,np.full(len(ring),z)))+c for ring,z in rings]
+        self.face(p[0][::-1],mat);self.face(p[-1],mat)
+        for j in range(len(p)-1):
+            for i in range(len(poly)):
+                k=(i+1)%len(poly)
+                self.face([p[j][i],p[j][k],p[j+1][k],p[j+1][i]],mat)
+    def turn(self,c,profile,mat='steel',axis='y',sides=24,detail=2):
+        """Closed surface of revolution, profile runs up the outside and back down the bore."""
+        if self.lod>detail:return
+        n=max(6,sides//(1<<self.lod))
+        def point(i,r,z):
+            t=math.tau*i/n;a=r*math.cos(t);b=r*math.sin(t)
+            return np.asarray(c)+{'y':(a,z,-b),'z':(a,b,z),'x':(z,a,b)}[axis]
+        for k,(ra,za) in enumerate(profile):
+            rb,zb=profile[(k+1)%len(profile)]
+            for i in range(n):
+                face=[point(i,ra,za),point(i+1,ra,za),point(i+1,rb,zb),point(i,rb,zb)]
+                if ra==0:face.pop(0)
+                if rb==0:face.pop(-1)
+                if len(face)>2:self.face(face,mat)
+    def ring(self,c,r,inner,height,mat='steel',axis='y',sides=24,detail=2):
+        b=min(.005,height*.22,(r-inner)*.22);h=height*.5
+        profile=[(r-b,-h),(r,-h+b),(r,h-b),(r-b,h)]
+        if inner:profile += [(inner+b,h),(inner,h-b),(inner,-h+b),(inner+b,-h)]
+        else:profile += [(0,h),(0,-h)]
+        self.turn(c,profile,mat,axis,sides,detail)
+    def bolts(self,c,dx,dy):
+        for x in (-dx,dx):
+            for y in (-dy,dy):self.ring([c[0]+x,c[1]+y,c[2]],.012,.004,.009,'steel','z',8,0)
+    def vent(self,c,width,count,spacing):
+        self.box(c,[width+.04,count*spacing+.035,.022],'rubber')
+        for i in range(count):
+            self.box([c[0],c[1]+(i-(count-1)/2)*spacing,c[2]+.019],[width,.014,.031],'steel',detail=1)
+    def handle(self,c,length):
+        for dy in [-length/2,length/2]:self.box([c[0],c[1]+dy,c[2]+.025],[.035,.035,.060],'steel')
+        self.box([c[0],c[1],c[2]+.058],[.038,length+.035,.038],'rubber')
+
+def write_glb(name,m):
+    buf=bytearray();views=[];acc=[];meshes=[];nodes=[]
+    used=list(dict.fromkeys(mat for part in m.parts.values() for mat in part))
+    surfaces=['Metal009_Color.jpg','Metal009_NormalGL.jpg','Metal009_ORM.png']
+    def accessor(array):
+        array=np.array(array,'<f4');start=len(buf);buf.extend(array.tobytes())
+        views.append(dict(buffer=0,byteOffset=start,byteLength=array.nbytes,target=34962))
+        acc.append(dict(bufferView=len(views)-1,componentType=5126,count=len(array),
+                        type='VEC'+str(array.shape[1]),min=array.min(axis=0).tolist(),max=array.max(axis=0).tolist()))
+        return len(acc)-1
+    for part,mats in m.parts.items():
+        pivot=m.groups[part]['pivot'];prims=[]
+        for mat,verts in mats.items():
+            v=np.array(verts);v[:,:3]-=pivot
+            prims.append(dict(attributes=dict(POSITION=accessor(v[:,:3]),NORMAL=accessor(v[:,3:6]),
+                             TEXCOORD_0=accessor(v[:,6:])),material=used.index(mat)))
+        nodes.append(dict(name=part,mesh=len(meshes),translation=pivot));meshes.append(dict(primitives=prims))
+    materials=[]
+    for mat in used:
+        color,metal,rough=PALETTE[mat]
+        materials.append(dict(name=mat,pbrMetallicRoughness=dict(baseColorFactor=color+[1],
+            metallicFactor=metal,roughnessFactor=rough,baseColorTexture={'index':0},metallicRoughnessTexture={'index':2}),
+            normalTexture=dict(index=1,scale=.21),occlusionTexture=dict(index=2,strength=.52),emissiveFactor=EMISSION.get(mat,[0,0,0])))
+    g=dict(asset=dict(version='2.0',generator='Reality Shift workshop'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],
+        nodes=nodes,meshes=meshes,materials=materials,images=[dict(uri='../surfaces/Metal009/'+v) for v in surfaces],
+        textures=[dict(source=i) for i in range(3)],buffers=[dict(byteLength=len(buf))],bufferViews=views,accessors=acc)
+    j=json.dumps(g,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
+    data=struct.pack('<4sII',b'glTF',2,28+len(j)+len(buf))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(buf),b'BIN\0')+buf
+    (OUT/f'{name}.{m.lod}.glb').write_bytes(data)
+    return sum(len(v)//3 for group in m.parts.values() for v in group.values())
+
+def build(name):
+    OUT.mkdir(exist_ok=True)
+    counts=[]
+    for lod in range(3):
+        m=Model(lod);RECIPES[name](m);counts.append(write_glb(name,m))
+        if lod==0:
+            detail=m
+    desc=dict(id=name,units='metres',parts=detail.groups,colliders=detail.colliders,triangles=counts)
+    (OUT/f'{name}.json').write_text(json.dumps(desc,indent=2)+'\n')
+    print(name,*counts)
+
+@recipe
+def security_door(m):
+    for x in [-1.35,1.35]:
+        m.box([x,1.47,0],[.23,2.94,.36],'petrol',solid=True)
+        m.box([x,1.48,.187],[.125,2.55,.025],'steel')
+    m.box([0,2.83,0],[2.52,.22,.36],'petrol',solid=True)
+    m.group('leaf',[-1.232,0,.09],drive='door_open',angle=-84)
+    m.box([0,1.36,.025],[2.46,2.70,.13],'enamel',solid=True)
+    for side in [-1,1]:
+        m.box([0,.48,side*.083+.025],[2.27,.76,.032],'ink')
+        m.box([-.35,1.66,side*.09+.025],[1.49,1.39,.036],'petrol')
+        m.box([-.35,1.94,side*.116+.025],[1.21,.075,.022],'ceramic',detail=1)
+    for y in [.38,1.35,2.31]:m.ring([-1.23,y,.095],.042,0,.19,'steel','y',12)
+    m.group('reader')
+    m.box([1.36,1.27,.22],[.218,.41,.094],'ink')
+    for x in [-.05,0,.05]:
+        for y in [-.065,0,.065]:m.box([1.36+x,1.24+y,.273],[.035,.04,.013],'ceramic',detail=1)
+    m.ring([1.36,1.12,.276],.027,.009,.015,'bronze','z',12)
+    m.group('locked',signal='door_open',when=False)
+    m.box([1.36,1.421,.273],[.132,.033,.013],'red')
+    m.group('unlocked',signal='door_open',when=True)
+    m.box([1.36,1.421,.273],[.132,.033,.013],'green')

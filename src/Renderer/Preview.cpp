@@ -228,6 +228,11 @@ void Preview::updateBounds(Instance &i) {
                glm::abs(glm::vec3(m[2])) * half.z;
     i.flipped = glm::determinant(glm::mat3(m)) < 0;
 }
+void Preview::setEnabled(size_t node,bool enabled){
+    if(nodes[node].enabled==enabled)return;
+    nodes[node].enabled=enabled;
+    for(auto &i:instances)if(i.node==node){i.oldCenter=i.center;i.oldExtent=i.extent;i.moved=true;castersChanged=true;}
+}
 void Preview::setNodeLocal(size_t index, const glm::mat4 &local) {
     auto &root = nodes.at(index);
     if (root.staticBatch)
@@ -320,6 +325,13 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
     const int list=layer<0 ? 7 : layer>0 ? 4+layer : int(mode);
     for (size_t k : candidates[list]) {
         const auto &i = instances[k];
+        const auto &node=nodes[i.node];
+        if(!node.enabled)continue;
+        if(node.lod>=0){
+            float distance=glm::distance(glm::vec3(eyeTime),node.lodOrigin);
+            int desired=distance<node.lodRadius*4?0:distance<node.lodRadius*9?1:2;
+            if(node.lod!=(layer<0?1:desired))continue;
+        }
         bool outside = false;
         for (auto plane : planes) {
             auto n = glm::vec3(plane);
@@ -411,6 +423,7 @@ void Preview::shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange
     glm::vec4 planes[]={w+x,w-x,w+y,w-y,z,w-z};
     for(size_t id:casterLists[dynamic]){
         const auto &inst=instances[id];
+        if(!nodes[inst.node].enabled || (nodes[inst.node].lod>=0 && nodes[inst.node].lod!=1))continue;
         const auto &g=geometry[inst.mesh];
         bool outside=false;
         for(auto p:planes)if(glm::dot(glm::vec3(p),inst.center)+p.w+glm::dot(glm::abs(glm::vec3(p)),inst.extent)<0){outside=true;break;}

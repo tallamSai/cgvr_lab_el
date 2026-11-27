@@ -1,4 +1,5 @@
 #include "Levels/Level.hpp"
+#include <map>
 #include "Assets/Import.hpp"
 #include <nlohmann/json.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -83,6 +84,50 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
                 }
                 scene.nodes.push_back(std::move(n));
             }
+        }
+    }
+    // Prop geometry, joints, control points and collision volumes share the authored metre origin.
+    for(const auto &item:j.value("props",nlohmann::json::array())){
+        const std::string id=item.at("id"),name=item.at("name");
+        const auto origin=v(item.at("position"));
+        nlohmann::json desc;std::ifstream(assets/"props"/(id+".json"))>>desc;
+        auto slot=[&](std::string key){
+            if(!key.empty() && key.front()=='@')key=name+key;
+            return scene.props.slot(key);
+        };
+        std::map<std::string,int> joints;
+        for(const auto &[part,fields]:desc.at("parts").items()){
+            if(!fields.contains("drive"))continue;
+            joints[part]=int(scene.props.joints.size());
+            scene.props.joints.push_back({slot(fields.at("drive")),origin+v(fields.at("pivot")),
+                fields.contains("axis")?v(fields["axis"]):glm::vec3(0,1,0),glm::radians(fields.at("angle").get<float>())});
+        }
+        auto policy=modeFields(item,{});
+        for(int lod=0;lod<3;++lod){
+            size_t first=scene.nodes.size();
+            loader.append(scene,assets/"props"/(id+"."+std::to_string(lod)+".glb"),glm::translate(glm::mat4(1),origin),name);
+            for(size_t n=first;n<scene.nodes.size();++n){
+                auto &node=scene.nodes[n];node.lod=lod;node.lodOrigin=origin;
+                node.lodRadius=item.value("lodRadius",1.f);node.modes=policy;
+                if(!desc.at("parts").contains(node.name))continue;
+                const auto &part=desc.at("parts").at(node.name);
+                node.modes=modeFields(part,policy);
+                int signal=slot(part.value("signal",std::string{})),joint=joints.count(node.name)?joints.at(node.name):-1;
+                bool when=part.value("when",true);
+                node.enabled=signal<0 || !when;
+                if(signal>=0 || joint>=0)scene.props.nodes.push_back({n,node.local,joint,signal,when});
+            }
+        }
+        for(const auto &box:desc.at("colliders")){
+            StaticCollider c;c.name=name;c.center=origin+v(box.at("center"));c.size=v(box.at("size"));
+            std::string part=box.at("part");if(joints.count(part))c.joint=joints.at(part);
+            scene.colliders.push_back(c);
+        }
+        for(const auto &ctrl:item.value("controls",nlohmann::json::array())){
+            auto m=modeFields(ctrl,policy);if(!ctrl.contains("interactable"))m.interactable.fill(true);
+            auto part=ctrl.value("part",std::string{});
+            scene.props.controls.push_back({origin+v(ctrl.at("point")),m,slot(ctrl.at("signal")),
+                ctrl.value("order",0),joints.count(part)?joints.at(part):-1});
         }
     }
     auto &rig = scene.lighting;

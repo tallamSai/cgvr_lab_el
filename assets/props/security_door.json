@@ -1,0 +1,106 @@
+{
+  "id": "security_door",
+  "units": "metres",
+  "parts": {
+    "housing": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    "leaf": {
+      "pivot": [
+        -1.232,
+        0,
+        0.09
+      ],
+      "drive": "door_open",
+      "angle": -84
+    },
+    "reader": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    "locked": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "door_open",
+      "when": false
+    },
+    "unlocked": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "door_open",
+      "when": true
+    }
+  },
+  "colliders": [
+    {
+      "center": [
+        -1.35,
+        1.47,
+        0
+      ],
+      "size": [
+        0.23,
+        2.94,
+        0.36
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        1.35,
+        1.47,
+        0
+      ],
+      "size": [
+        0.23,
+        2.94,
+        0.36
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        2.83,
+        0
+      ],
+      "size": [
+        2.52,
+        0.22,
+        0.36
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        1.36,
+        0.025
+      ],
+      "size": [
+        2.46,
+        2.7,
+        0.13
+      ],
+      "part": "leaf"
+    }
+  ],
+  "triangles": [
+    1920,
+    1680,
+    604
+  ]
+}
