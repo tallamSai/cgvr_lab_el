@@ -123,3 +123,4 @@
 - B2-Lite 11. Kept the three TEST bodies, their sockets and the four placeholder props. Added a six-step quick-start and simplified controls. Release and Debug passed all five edit-test groups (049fd5e). Two milestone smokes on the RTX 3060 lasted 17.41 s and 6.42 s with zero GL errors. Verified the pause overlay and that a changed sensitivity of 1.1 persisted. The scripted captures showed a free mouse, so live face dragging and a first-time player's time to match remain unverified. AC frame budgets and allocation/hitch profiling remain for measurement.
 - G5C 0. Verified clean B2-Lite at b991bda and five Release edit-test PASS lines. Foundation had four temporary blocks, the staged kit and three editable test bodies.
 - G5C 1. Build bevelled security door with hinged collision and status lighting.
+- G5C 2. Replace the cabinet block with three shelved hinged archive cabinets.

@@ -161,3 +161,22 @@ def security_door(m):
     m.box([1.36,1.421,.273],[.132,.033,.013],'red')
     m.group('unlocked',signal='door_open',when=True)
     m.box([1.36,1.421,.273],[.132,.033,.013],'green')
+
+@recipe
+def cabinet(m):
+    w,h,d=1.1,1.04,.56
+    for x in [-.533,.533]:m.box([x,.55,0],[.034,.98,d],'enamel',solid=True)
+    m.box([0,.55,-.265],[1.05,.98,.03],'petrol',solid=True)
+    m.box([0,.08,0],[1.07,.14,.52],'ink',solid=True)
+    m.box([0,1.025,0],[1.12,.05,.58],'enamel',solid=True)
+    for y in [.16,.53,.79]:
+        m.box([0,y,-.012],[1.04,.024,.51],'steel',solid=True)
+        m.box([0,y+.015,.235],[1.02,.033,.025],'petrol',detail=1)
+    m.group('leaf',[-.53,.12,.284],drive='@open',angle=-108,xrayTransparent=True)
+    m.box([0,.576,.29],[1.056,.886,.035],'enamel',solid=True)
+    m.box([0,.584,.311],[.918,.738,.013],'petrol')
+    m.handle([.428,.59,.326],.21)
+    for y in [.27,.89]:m.ring([-.533,y,.29],.022,0,.102,'steel','y',10)
+    m.box([-.30,.85,.324],[.25,.066,.013],'steel')
+    m.box([-.33,.85,.334],[.14,.015,.01],'ink',detail=1)
+    m.bolts([0,.584,.326],.422,.334)
