@@ -2,11 +2,12 @@
   "name": "Foundation lighting chamber",
   "camera": [0, 1.45, 4.8],
   "props": [
-    {"id":"security_door","name":"Security door","position":[1,0,-5.57],"temperature":20,"lodRadius":1.6,"controls":[{"point":[1.36,1.32,0.288],"signal":"door_open"}]},
+    {"id":"security_door","name":"Security door","position":[1,0,-5.57],"temperature":20,"lodRadius":1.6},
     {"id":"cabinet","name":"Archive 1","position":[-5,0,3],"temperature":19,"controls":[{"point":[0.428,0.59,0.39],"part":"leaf","signal":"@open"}]},
     {"id":"cabinet","name":"Archive 2","position":[-5,0,-0.2],"temperature":20,"controls":[{"point":[0.428,0.59,0.39],"part":"leaf","signal":"@open"}]},
     {"id":"cabinet","name":"Archive 3","position":[-2.5,0,-3.4],"temperature":21,"controls":[{"point":[0.428,0.59,0.39],"part":"leaf","signal":"@open"}]},
-    {"id":"locker","name":"Equipment locker","position":[-5,0,5],"controls":[{"point":[0.249,1.09,0.451],"part":"leaf","signal":"@open"}]}
+    {"id":"locker","name":"Equipment locker","position":[-5,0,5],"controls":[{"point":[0.249,1.09,0.451],"part":"leaf","signal":"@open"}]},
+    {"id":"switch_panel","name":"Thermal interlock","position":[3.25,1.18,-5.49],"controls":[{"point":[-0.41,0.34,0.21],"signal":"@s1","order":1,"interactable":{"thermal":true}},{"point":[0,0.34,0.21],"signal":"@s2","order":2,"interactable":{"thermal":true}},{"point":[0.41,0.34,0.21],"signal":"@s3","order":3,"interactable":{"thermal":true}}]}
   ],
   "models": [
     {
@@ -132,10 +133,6 @@
       "scale": [2.8, 3, 0.35]
     },
     {"name": "TEST cabinet key", "file": "inspection/test_key.glb", "position": [-5, 0.55, 3], "xrayHidden": true, "interactable": {"xray": true}},
-    {"name": "TEST switch mounting rail", "file": "inspection/test_mount.glb", "position": [2.55, 1.55, -5.91]},
-    {"name": "TEST wall switch 35 C", "pressable":true, "file": "inspection/test_switch.glb", "position": [1.85, 1.55, -5.51], "temperature": 35, "interactable": {"thermal": true}},
-    {"name": "TEST wall switch 55 C", "pressable":true, "file": "inspection/test_switch.glb", "position": [2.55, 1.55, -5.51], "temperature": 55, "interactable": {"thermal": true}},
-    {"name": "TEST wall switch 80 C", "pressable":true, "file": "inspection/test_switch.glb", "position": [3.25, 1.55, -5.51], "temperature": 80, "interactable": {"thermal": true}},
     {"name": "TEST wall panel mounting rail", "file": "inspection/test_mount.glb", "position": [-2.6, 1.5, -5.91]},
     {"name": "TEST wall inspection cover", "file": "inspection/test_cover.glb", "position": [-2.6, 1.5, -5.37], "xrayTransparent": true},
     {"name": "TEST button behind cover", "pressable":true, "file": "inspection/test_button.glb", "position": [-2.48, 1.53, -5.5], "wireOnly": true, "interactable": {"wire": true}},

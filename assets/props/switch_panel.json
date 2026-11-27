@@ -1,0 +1,114 @@
+{
+  "id": "switch_panel",
+  "units": "metres",
+  "parts": {
+    "housing": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    "switch1": {
+      "pivot": [
+        -0.41,
+        0.245,
+        0.14
+      ],
+      "drive": "@s1",
+      "angle": -27,
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "temperature": 35,
+      "interactable": {
+        "thermal": true
+      }
+    },
+    "lamp1": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "@s1",
+      "when": true
+    },
+    "switch2": {
+      "pivot": [
+        0,
+        0.245,
+        0.14
+      ],
+      "drive": "@s2",
+      "angle": -27,
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "temperature": 55,
+      "interactable": {
+        "thermal": true
+      }
+    },
+    "lamp2": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "@s2",
+      "when": true
+    },
+    "switch3": {
+      "pivot": [
+        0.41,
+        0.245,
+        0.14
+      ],
+      "drive": "@s3",
+      "angle": -27,
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "temperature": 80,
+      "interactable": {
+        "thermal": true
+      }
+    },
+    "lamp3": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "@s3",
+      "when": true
+    }
+  },
+  "colliders": [
+    {
+      "center": [
+        0,
+        0.28,
+        0
+      ],
+      "size": [
+        1.36,
+        0.56,
+        0.12
+      ],
+      "part": "housing"
+    }
+  ],
+  "triangles": [
+    1640,
+    984,
+    536
+  ]
+}

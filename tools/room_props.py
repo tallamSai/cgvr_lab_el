@@ -196,3 +196,18 @@ def locker(m):
     m.handle([.249,1.09,.381],.18)
     m.ring([.248,.89,.362],.032,.009,.024,'bronze','z',12)
     for y in [.23,1.70]:m.ring([-.352,y,.332],.024,0,.13,'steel','y',12)
+
+@recipe
+def switch_panel(m):
+    m.box([0,.28,0],[1.36,.56,.12],'petrol',solid=True)
+    m.box([0,.28,.069],[1.28,.49,.024],'steel')
+    m.bolts([0,.28,.089],.596,.205)
+    for i,x in enumerate([-.41,0,.41],1):
+        m.box([x,.275,.097],[.30,.336,.039],'ink')
+        m.group('switch'+str(i),[x,.245,.14],drive='@s'+str(i),angle=-27,axis=[1,0,0],temperature=[35,55,80][i-1],interactable={'thermal':True})
+        m.ring([x,.245,.14],.057,0,.19,'steel','x',12)
+        m.box([x,.30,.169],[.08,.145,.058],'rubber')
+        m.box([x,.367,.17],[.176,.059,.081],['ceramic','amber','oxide'][i-1])
+        m.group('lamp'+str(i),signal='@s'+str(i),when=True)
+        m.box([x,.46,.092],[.12,.023,.013],'green')
+        m.group('housing')

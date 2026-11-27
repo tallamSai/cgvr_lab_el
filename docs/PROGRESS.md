@@ -125,3 +125,4 @@
 - G5C 1. Build bevelled security door with hinged collision and status lighting.
 - G5C 2. Replace the cabinet block with three shelved hinged archive cabinets.
 - G5C 3. Install vented locker around the editable generator cube.
+- G5C 4. Install thermal switch panel and sequence-controlled door signal.

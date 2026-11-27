@@ -14,9 +14,9 @@ void GeometryLab::press(size_t index){
     auto &ctrl=props.controls[id];
     if(ctrl.order){
         if(props.nextSwitch>3)return;
-        if(ctrl.order==props.nextSwitch){button.pressed=true;++props.nextSwitch;}
-        else{props.nextSwitch=1;for(auto &b:buttons)if(b.propControl>=0 && props.controls[b.propControl].order)b.pressed=false;}
-        props.signals[ctrl.signal]=props.nextSwitch==4;
+        if(ctrl.order==props.nextSwitch){props.signals[ctrl.signal]=button.pressed=true;++props.nextSwitch;}
+        else{props.nextSwitch=1;for(auto &b:buttons)if(b.propControl>=0 && props.controls[b.propControl].order)props.signals[props.controls[b.propControl].signal]=b.pressed=false;}
+        if(props.nextSwitch==4)for(size_t i=0;i<props.names.size();++i)if(props.names[i]=="door_open")props.signals[i]=1;
     }else{props.signals[ctrl.signal]^=1;button.pressed=props.signals[ctrl.signal]!=0;}
 }
 void GeometryLab::load(Scene &scene) {
