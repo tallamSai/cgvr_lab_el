@@ -14,11 +14,12 @@ class Physics {
   public:
     Physics();
     ~Physics();
-    void load(const Scene &scene, GeometryLab &lab);
+    void load(const Scene &scene, GeometryLab &lab, bool debugDrawing = true);
+    glm::vec3 collisionDimensions(size_t index) const;
     void interpolate(GeometryLab &lab, float alpha);
     void synchronize(GeometryLab &lab, int scripted = -1);
     void debugDraw(const glm::mat4 &vp) const;
-    void aim(GeometryLab &,ViewMode,glm::vec3 eye,glm::vec3 dir) const;
+    void aim(GeometryLab &, ViewMode, glm::vec3 eye, glm::vec3 dir) const;
     void carry(GeometryLab &, ViewMode, glm::vec3 eye, glm::vec3 direction, bool enabled, bool toggle,
                bool toss);
     bool holding() const;

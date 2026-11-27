@@ -119,3 +119,4 @@
 - B2-Lite 7. Retain fifty exact undo steps per editable object.
 - B2-Lite 8. Cook committed Jolt shapes in preallocated storage and defer continuous previews.
 - B2-Lite 9. Unify interaction prompts and add persistent pause controls and first-use hints.
+- B2-Lite 10. Pass Release and Debug edit-test for dimensions, colliders, handles, strokes and exact history.

@@ -16,58 +16,70 @@ struct Socket {
     SocketSpec spec;
     Shape shape;
     size_t mesh;
-    bool matched = false, dimensionsMatched=false;
+    bool matched = false, dimensionsMatched = false;
 };
 class GeometryLab {
   public:
+    static int editTest();
     void load(Scene &scene);
-    void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode,int height,float fov);
+    void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive, bool dab, ViewMode mode,
+                  int height, float fov);
     size_t update(Preview &preview, float dt);
     void finishEdit(bool held);
     void rejected(size_t index);
-    bool previewing(size_t index)const{return int(index)==selected && (stroke || dragSign);}
-    void advance(float dt){for(size_t i=0;i<objects.size();++i)if(!travel || int(i)!=selected)objects[i].shape.advance(dt);}
+    bool previewing(size_t index) const { return int(index) == selected && (stroke || dragSign); }
+    void advance(float dt) {
+        for (size_t i = 0; i < objects.size(); ++i)
+            if (!travel || int(i) != selected)
+                objects[i].shape.advance(dt);
+    }
     std::vector<Editable>& editables(){return objects;}
     int selectedIndex()const{return selected;}
     void scripted(double pathSeconds);
     const std::vector<Editable> &editables() const { return objects; }
     const std::vector<Socket> &socketEntities() const { return sockets; }
     bool editing() const { return selected >= 0; }
-    void (*onDimensionsMatched)(const SocketSpec &)=nullptr;
-    int aimed=-1,pressTarget=-1;
-    bool canLift=false;
-    struct PressTarget {glm::vec3 position;ModeVisibility modes;bool pressed=false;};
+    void (*onDimensionsMatched)(const SocketSpec &) = nullptr;
+    int aimed = -1, pressTarget = -1;
+    bool canLift = false;
+    struct PressTarget {
+        glm::vec3 position;
+        ModeVisibility modes;
+        bool pressed = false;
+    };
     std::vector<PressTarget> buttons;
-    bool help=false;
+    bool help = false;
     SurfaceHit hit{};
-    bool hasHit=false;
-    float radius()const{return sigma;}
-    bool brushing()const{return brush;}
-    glm::vec3 face(int k,int sign) const;
-    int faceSign(int k,glm::vec3 eye) const;
-    int axisIndex()const{return axis;}
-    float step=.01f;
+    bool hasHit = false;
+    float radius() const { return sigma; }
+    bool enteringSize() const { return entry != nullptr; }
+    bool brushing() const { return brush; }
+    glm::vec3 face(int k, int sign) const;
+    int faceSign(int k, glm::vec3 eye) const;
+    int axisIndex() const { return axis; }
+    float step = .01f;
     void hud(char *text, size_t length) const;
 
   private:
     std::vector<EditHistory> history;
-    int transaction=-1,travel=0;
+    int transaction = -1, travel = 0;
     void beginEdit();
     std::vector<Socket> sockets;
     std::vector<Editable> objects;
     bool checkMatches = true;
     int scriptCycle = -1, lastDab = -1;
     int selected = -1, axis = 0;
-    bool morphHeld=false,morphTurned=false;
-    int dragSign=0;
-    glm::vec3 dragOrigin{},dragAxis{};
-    float initialSize=0,initialDistance=0,wheelResidual=0;
-    const char *entry=nullptr;
-    bool invalidEntry=false;
+    bool morphHeld = false, morphTurned = false;
+    int dragSign = 0;
+    glm::vec3 dragOrigin{}, dragAxis{};
+    float initialSize = 0, initialDistance = 0, wheelResidual = 0;
+    const char *entry = nullptr;
+    bool invalidEntry = false;
     bool enterSize(const char *);
-    void resizeAxis(float value,int fixedSign,bool snap);
-    bool drag(Controls &,glm::vec3 eye,glm::vec3 dir,bool click,int height,float fov);
-    bool stroke=false;
+    void resizeAxis(float value, int fixedSign, bool snap);
+    void pullFace(float delta, bool snap);
+    bool drag(Controls &, glm::vec3 eye, glm::vec3 dir, bool click, int height, float fov);
+    bool stroke = false;
     glm::vec3 lastPoint{};
     bool brush = false;
     float sigma = .14f;

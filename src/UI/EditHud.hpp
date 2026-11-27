@@ -12,6 +12,7 @@ class EditHud {
   public:
     explicit EditHud(const std::filesystem::path &root);
     ~EditHud();
-    void draw(int width, int height, const GeometryLab &lab,bool captured,bool holding,const glm::mat4 &vp,glm::vec3 eye,const PlayOptions &play) const;
+    void draw(int width, int height, const GeometryLab &lab, bool captured, bool holding, const glm::mat4 &vp,
+              glm::vec3 eye, const PlayOptions &play) const;
 };
 } // namespace rs

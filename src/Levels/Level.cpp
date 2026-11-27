@@ -62,7 +62,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         const auto first = scene.nodes.size();
         loader.append(scene, assets / fs::u8path(item.at("file").get<std::string>()), placement(item),
                       item.at("name"));
-        scene.nodes[first].pressable=item.value("pressable",false);
+        scene.nodes[first].pressable = item.value("pressable", false);
         const auto end = scene.nodes.size();
         const auto modes = modeFields(item, {});
         for (auto i = first; i < end; ++i) {
@@ -149,7 +149,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
     for(const auto &item:j.value("manipulables",nlohmann::json::array()))
         scene.editables.push_back({item.at("name"),item.at("socket"),v(item.at("position")),v(item.at("dimensions")),item.value("density",160.f),modeFields(item,editableDefaults)});
     for(const auto &item:j.value("sockets",nlohmann::json::array())){
-        auto tol=item.value("tolerance",nlohmann::json(.002f));
+        auto tol = item.value("tolerance", nlohmann::json(.002f));
         auto tolerance=tol.is_number()?glm::vec3(tol.get<float>()):v(tol);
         if(glm::any(glm::lessThan(tolerance,glm::vec3(0))))throw std::runtime_error("Negative socket tolerance");
         scene.sockets.push_back({item.at("name"),item.at("shape"),v(item.at("position")),v(item.at("dimensions")),tolerance});

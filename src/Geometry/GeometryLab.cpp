@@ -11,7 +11,9 @@ namespace rs {
 void GeometryLab::load(Scene &scene) {
     // The renderer may already have presented idle frames during async import.
     checkMatches = true;
-    for(const auto &n:scene.nodes)if(n.pressable)buttons.push_back({glm::vec3(n.world[3]),n.modes});
+    for (const auto &n : scene.nodes)
+        if (n.pressable)
+            buttons.push_back({glm::vec3(n.world[3]), n.modes});
     for (const auto &spec : scene.sockets) {
         if (std::any_of(sockets.begin(), sockets.end(),
                         [&](const Socket &s) { return s.spec.name == spec.name; }))
@@ -57,127 +59,181 @@ void GeometryLab::load(Scene &scene) {
         objects.push_back(std::move(object));
     }
 }
-void GeometryLab::beginEdit(){
-    if(transaction!=selected && transaction>=0)history[transaction].finish(objects[transaction]);
-    transaction=selected;history[selected].begin(objects[selected]);
+void GeometryLab::beginEdit() {
+    if (transaction != selected && transaction >= 0)
+        history[transaction].finish(objects[transaction]);
+    transaction = selected;
+    history[selected].begin(objects[selected]);
 }
-void GeometryLab::finishEdit(bool held){
-    if(transaction>=0 && !(transaction==selected && ((held && previewing(selected)) || objects[selected].shape.animating()))){
-        history[transaction].finish(objects[transaction]);transaction=-1;
+void GeometryLab::finishEdit(bool held) {
+    if (transaction >= 0 && !(transaction == selected &&
+                              ((held && previewing(selected)) || objects[selected].shape.animating()))) {
+        history[transaction].finish(objects[transaction]);
+        transaction = -1;
     }
-    travel=0;
+    travel = 0;
 }
-void GeometryLab::rejected(size_t index){
-    if(int(index)==selected && travel){history[index].rejectTravel(travel>0);travel=0;}
+void GeometryLab::rejected(size_t index) {
+    if (int(index) == selected && travel) {
+        history[index].rejectTravel(travel > 0);
+        travel = 0;
+    }
 }
-static bool parseDimension(std::string_view text,float &out){
-    double scale=1000.,value=0.;
-    if(text.size()>=2 && text.substr(text.size()-2)=="cm"){text.remove_suffix(2);scale=10.;}
-    auto end=text.data()+text.size();
-    auto parsed=std::from_chars(text.data(),end,value);
-    if(parsed.ec!=std::errc{} || parsed.ptr!=end || !std::isfinite(value) || value*scale<100. || value*scale>4000.)return false;
-    out=float(std::round(value*scale)/1000.);
+static bool parseDimension(std::string_view text, float &out) {
+    double scale = 1000., value = 0.;
+    if (text.size() >= 2 && text.substr(text.size() - 2) == "cm") {
+        text.remove_suffix(2);
+        scale = 10.;
+    }
+    auto end = text.data() + text.size();
+    auto parsed = std::from_chars(text.data(), end, value);
+    if (parsed.ec != std::errc{} || parsed.ptr != end || !std::isfinite(value) || value * scale < 100. ||
+        value * scale > 4000.)
+        return false;
+    out = float(std::round(value * scale) / 1000.);
     return true;
 }
-bool GeometryLab::enterSize(const char *text){
+bool GeometryLab::enterSize(const char *text) {
     float metres;
-    if(!parseDimension(text,metres))return false;
-    resizeAxis(metres,0,false);
+    if (!parseDimension(text, metres))
+        return false;
+    resizeAxis(metres, 0, false);
     return true;
 }
-glm::vec3 GeometryLab::face(int k,int sign)const{
-    const auto &b=objects[selected].shape.collider();
-    auto v=(b.lo+b.hi)*.5f;
-    if(sign)v[k]=sign>0?b.hi[k]:b.lo[k];
+glm::vec3 GeometryLab::face(int k, int sign) const {
+    const auto &b = objects[selected].shape.collider();
+    auto v = (b.lo + b.hi) * .5f;
+    if (sign)
+        v[k] = sign > 0 ? b.hi[k] : b.lo[k];
     return v;
 }
-int GeometryLab::faceSign(int k,glm::vec3 eye)const{
-    const auto &o=objects[selected];
-    return (glm::inverse(o.rotation)*(eye-o.position))[k]>=face(k,0)[k]?1:-1;
+int GeometryLab::faceSign(int k, glm::vec3 eye) const {
+    const auto &o = objects[selected];
+    return (glm::inverse(o.rotation) * (eye - o.position))[k] >= face(k, 0)[k] ? 1 : -1;
 }
-void GeometryLab::resizeAxis(float value,int fixedSign,bool snap){
-    auto &o=objects[selected];auto d=o.shape.collider().dimensions();
-    auto fixed=face(axis,fixedSign);
-    float goal=sockets[o.socket].spec.dimensions[axis];
-    d[axis]=snap && std::abs(goal-value)<=.005001f?goal:glm::clamp(value,.1f,4.f);
-    if(o.shape.resize(d)){
-        o.position+=o.rotation*(fixed-face(axis,fixedSign));o.moved=true;
+void GeometryLab::resizeAxis(float value, int fixedSign, bool snap) {
+    auto &o = objects[selected];
+    auto d = o.shape.collider().dimensions();
+    auto fixed = face(axis, fixedSign);
+    float goal = sockets[o.socket].spec.dimensions[axis];
+    d[axis] = snap && std::abs(goal - value) <= .005001f ? goal : glm::clamp(value, .1f, 4.f);
+    if (o.shape.resize(d)) {
+        o.position += o.rotation * (fixed - face(axis, fixedSign));
+        o.moved = true;
     }
 }
-bool GeometryLab::drag(Controls &input,glm::vec3 eye,glm::vec3 dir,bool click,int height,float fov){
-    if(!input.leftButton()){dragSign=0;return false;}
-    auto &o=objects[selected];
-    if(click && !dragSign){
-        float nearest=1e20f;
-        for(int k=0;k<3;++k){
-            int sign=faceSign(k,eye);
-            auto point=o.position+o.rotation*face(k,sign);
-            glm::vec3 basis(0);basis[k]=1;
-            auto unit=o.rotation*basis;
-            float distance=glm::dot(point-eye,dir);
-            if(distance<=0 || distance>=nearest || std::abs(glm::dot(unit,dir))>.999f)continue;
-            if(glm::length(point-eye-dir*distance)>distance*20.f*std::tan(glm::radians(fov*.5f))/height)continue;
-            nearest=distance;axis=k;dragOrigin=point;dragAxis=unit;dragSign=sign;initialSize=o.shape.collider().dimensions()[k];
+void GeometryLab::pullFace(float delta, bool snap) {
+    resizeAxis(initialSize + (snap ? std::round(delta / step) * step : delta), -dragSign, snap);
+}
+bool GeometryLab::drag(Controls &input, glm::vec3 eye, glm::vec3 dir, bool click, int height, float fov) {
+    if (!input.leftButton()) {
+        dragSign = 0;
+        return false;
+    }
+    auto &o = objects[selected];
+    if (click && !dragSign) {
+        float nearest = 1e20f;
+        for (int k = 0; k < 3; ++k) {
+            int sign = faceSign(k, eye);
+            auto point = o.position + o.rotation * face(k, sign);
+            glm::vec3 basis(0);
+            basis[k] = 1;
+            auto unit = o.rotation * basis;
+            float distance = glm::dot(point - eye, dir);
+            if (distance <= 0 || distance >= nearest || std::abs(glm::dot(unit, dir)) > .999f)
+                continue;
+            if (glm::length(point - eye - dir * distance) >
+                distance * 20.f * std::tan(glm::radians(fov * .5f)) / height)
+                continue;
+            nearest = distance;
+            axis = k;
+            dragOrigin = point;
+            dragAxis = unit;
+            dragSign = sign;
+            initialSize = o.shape.collider().dimensions()[k];
         }
     }
-    if(!dragSign)return false;
+    if (!dragSign)
+        return false;
     // The closest point on the original handle axis gives an absolute distance in metres.
-    auto offset=eye-dragOrigin;
-    float c=glm::dot(dir,dragAxis),den=1.f-c*c;
-    if(den>.001f){
-        float distance=(glm::dot(offset,dragAxis)-c*glm::dot(offset,dir))/den;
-        if(click)initialDistance=distance;
-        float delta=dragSign*(distance-initialDistance);
-        resizeAxis(initialSize+(input.alt()?delta:std::round(delta/step)*step),-dragSign,!input.alt());
+    auto offset = eye - dragOrigin;
+    float c = glm::dot(dir, dragAxis), den = 1.f - c * c;
+    if (den > .001f) {
+        float distance = (glm::dot(offset, dragAxis) - c * glm::dot(offset, dir)) / den;
+        if (click)
+            initialDistance = distance;
+        float delta = dragSign * (distance - initialDistance);
+        pullFace(delta, !input.alt());
     }
     return true;
 }
-void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive,bool dab,ViewMode mode,int height,float fov) {
+void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive, bool dab,
+                           ViewMode mode, int height, float fov) {
     const bool toggle = input.pressed(Action::Edit), cycle = input.pressed(Action::Morph),
                tool = input.pressed(Action::Brush);
     const bool reset = input.pressed(Action::Reset);
     const float wheel = input.takeWheel();
     const bool axes[] = {input.pressed(Action::AxisX), input.pressed(Action::AxisY),
                          input.pressed(Action::AxisZ)};
-    if(input.pressed(Action::Help) && interactive)help=!help;
+    if (input.pressed(Action::Help) && interactive)
+        help = !help;
     if (!interactive || !input.captured()) {
-        selected = -1;morphHeld=false;dragSign=0;wheelResidual=0;
+        selected = -1;
+        morphHeld = false;
+        dragSign = 0;
+        wheelResidual = 0;
         return;
     }
-    entry=input.typing?input.number:nullptr;
-    if(editing() && input.confirmSize){
-        beginEdit();input.confirmSize=false;invalidEntry=!enterSize(input.number);
-        if(invalidEntry){input.typing=true;entry=input.number;}
+    entry = input.typing ? input.number : nullptr;
+    if (editing() && input.confirmSize) {
+        beginEdit();
+        input.confirmSize = false;
+        invalidEntry = !enterSize(input.number);
+        if (invalidEntry) {
+            input.typing = true;
+            entry = input.number;
+        }
         return;
     }
-    if(input.typing)return;
+    if (input.typing)
+        return;
     if (toggle) {
         if (editing()) {
-            selected = -1;morphHeld=false;dragSign=0;wheelResidual=0;
+            selected = -1;
+            morphHeld = false;
+            dragSign = 0;
+            wheelResidual = 0;
             return;
         }
-        selected=aimed;
+        selected = aimed;
         brush = stroke = false;
     }
     if (!editing())
         return;
     if(!objects[selected].spec.modes.canInteract(mode)){selected=-1;return;}
     auto &o = objects[selected];
-    if(input.ctrl() && (axes[1] || axes[2])){
-        history[selected].finish(o);transaction=-1;stroke=morphHeld=false;dragSign=0;
-        if(history[selected].travel(o,axes[1]))travel=axes[1]?1:-1;
+    if (input.ctrl() && (axes[1] || axes[2])) {
+        history[selected].finish(o);
+        transaction = -1;
+        stroke = morphHeld = false;
+        dragSign = 0;
+        if (history[selected].travel(o, axes[1]))
+            travel = axes[1] ? 1 : -1;
         return;
     }
-    if(!input.leftButton() && !input.rightButton())stroke=false;
-    if(wheel || dab || reset || cycle || morphHeld || dragSign || (brush && input.rightButton())){
-        if(transaction==selected && !previewing(selected) && (wheel || reset || cycle))history[selected].finish(o);
+    if (!input.leftButton() && !input.rightButton())
+        stroke = false;
+    if (wheel || dab || reset || cycle || morphHeld || dragSign || (brush && input.rightButton())) {
+        if (transaction == selected && !previewing(selected) && (wheel || reset || cycle))
+            history[selected].finish(o);
         beginEdit();
     }
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
-    step=input.shift()?.001f:input.ctrl()?.1f:.01f;
-    if(!brush && drag(input,eye,dir,dab,height,fov))return;
+    step = input.shift() ? .001f : input.ctrl() ? .1f : .01f;
+    if (!brush && drag(input, eye, dir, dab, height, fov))
+        return;
     if (reset) {
         o.shape.reset();
         o.position = o.spec.position;
@@ -186,14 +242,19 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         brush = stroke = false;
         return;
     }
-    if(cycle){morphHeld=true;morphTurned=false;}
-    if(morphHeld && input.held(Action::Morph) && wheel){
-        o.shape.setBlend(std::round((o.shape.blend()+wheel*(input.shift()?.01f:.05f))*100)/100);
-        morphTurned=true;return;
+    if (cycle) {
+        morphHeld = true;
+        morphTurned = false;
     }
-    if(morphHeld && !input.held(Action::Morph)){
-        if(!morphTurned)o.shape.cycle();
-        morphHeld=false;
+    if (morphHeld && input.held(Action::Morph) && wheel) {
+        o.shape.setBlend(std::round((o.shape.blend() + wheel * (input.shift() ? .01f : .05f)) * 100) / 100);
+        morphTurned = true;
+        return;
+    }
+    if (morphHeld && !input.held(Action::Morph)) {
+        if (!morphTurned)
+            o.shape.cycle();
+        morphHeld = false;
     }
     if (tool)
         brush = !brush;
@@ -201,18 +262,23 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         o.position[axis] += .05f * wheel;
         o.moved = true;
     } else if (brush) {
-        sigma=glm::clamp(sigma+.01f*wheel,.01f,.8f);
-        hasHit=o.shape.pick(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir,hit);
-        if(!input.leftButton() && !input.rightButton())stroke=false;
-        if(hasHit && (dab || ((input.leftButton() || input.rightButton()) && (!stroke || glm::distance(lastPoint,hit.point)>.25f*sigma)))){
-            o.shape.sculpt(hit,sigma,input.rightButton()?-.02f:.02f);
-            stroke=true;lastPoint=hit.point;
+        sigma = glm::clamp(sigma + .01f * wheel, .01f, .8f);
+        hasHit =
+            o.shape.pick(glm::inverse(o.rotation) * (eye - o.position), glm::inverse(o.rotation) * dir, hit);
+        if (!input.leftButton() && !input.rightButton())
+            stroke = false;
+        if (hasHit && (dab || ((input.leftButton() || input.rightButton()) &&
+                               (!stroke || glm::distance(lastPoint, hit.point) > .25f * sigma)))) {
+            o.shape.sculpt(hit, sigma, input.rightButton() ? -.02f : .02f);
+            stroke = true;
+            lastPoint = hit.point;
         }
-    } else if (wheel != 0){
-        wheelResidual+=wheel;
-        float ticks=input.alt()?wheelResidual:std::trunc(wheelResidual);
-        wheelResidual-=ticks;
-        if(ticks)resizeAxis(o.shape.collider().dimensions()[axis]+ticks*step,0,!input.alt());
+    } else if (wheel != 0) {
+        wheelResidual += wheel;
+        float ticks = input.alt() ? wheelResidual : std::trunc(wheelResidual);
+        wheelResidual -= ticks;
+        if (ticks)
+            resizeAxis(o.shape.collider().dimensions()[axis] + ticks * step, 0, !input.alt());
     }
 }
 void GeometryLab::scripted(double seconds) {
@@ -259,12 +325,14 @@ size_t GeometryLab::update(Preview &preview, float dt) {
     if (!checkMatches)
         return bytes;
     for (auto &s : sockets) {
-        bool fits=false;
+        bool fits = false;
         s.matched = false;
         for (auto &o : objects) {
-            if(&s!=&sockets[o.socket])continue;
+            if (&s != &sockets[o.socket])
+                continue;
             const auto &b = o.shape.collider();
-            fits|=glm::all(glm::lessThanEqual(glm::abs(b.dimensions()-s.spec.dimensions),s.spec.tolerance+glm::vec3(.000001f)));
+            fits |= glm::all(glm::lessThanEqual(glm::abs(b.dimensions() - s.spec.dimensions),
+                                                s.spec.tolerance + glm::vec3(.000001f)));
             if (b.transitioning || b.shape != s.shape ||
                 glm::any(glm::greaterThan(b.maxBrushOffset, s.spec.tolerance)))
                 continue;
@@ -280,8 +348,9 @@ size_t GeometryLab::update(Preview &preview, float dt) {
                 break;
             }
         }
-        if(fits && !s.dimensionsMatched && onDimensionsMatched)onDimensionsMatched(s.spec);
-        s.dimensionsMatched=fits;
+        if (fits && !s.dimensionsMatched && onDimensionsMatched)
+            onDimensionsMatched(s.spec);
+        s.dimensionsMatched = fits;
         preview.socketState(s.mesh, s.spec.position, fits);
     }
     checkMatches = false;
@@ -293,16 +362,27 @@ void GeometryLab::hud(char *text, size_t length) const {
         return;
     }
     auto &o = objects[selected];
-    if(entry){std::snprintf(text,length,"%c size in m or cm   %s_\n%sEnter apply   Esc cancel","XYZ"[axis],entry,invalidEntry?"Range 0.100 to 4.000 m. ":"");return;}
+    if (entry) {
+        std::snprintf(text, length, "%c size in m or cm   %s_\n%sEnter apply   Esc cancel", "XYZ"[axis],
+                      entry, invalidEntry ? "Range 0.100 to 4.000 m. " : "");
+        return;
+    }
     auto d = o.shape.collider().dimensions();
     const auto &s = sockets[o.socket];
     auto required = s.spec.dimensions;
-    if(brush){std::snprintf(text,length,"%s   Brush radius %.0f cm",o.spec.name.c_str(),sigma*100);return;}
+    if (brush) {
+        std::snprintf(text, length, "%s   Brush radius %.0f cm", o.spec.name.c_str(), sigma * 100);
+        return;
+    }
     std::snprintf(text, length,
                   "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   "
                   "%s %.0f%%",
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
                   shapeNames[int(s.shape)], required.x, required.y, required.z,
-                  s.matched ? "SEATED" : s.dimensionsMatched ? "MATCHED" : "open", "XYZ"[axis], o.shape.blend()<=1?"Cube to sphere":"Sphere to cylinder",100*(o.shape.blend()<=1?o.shape.blend():o.shape.blend()-1));
+                  s.matched             ? "MATCHED - SEATED"
+                  : s.dimensionsMatched ? "MATCHED"
+                                        : "open",
+                  "XYZ"[axis], o.shape.blend() <= 1 ? "Cube to sphere" : "Sphere to cylinder",
+                  100 * (o.shape.blend() <= 1 ? o.shape.blend() : o.shape.blend() - 1));
 }
 } // namespace rs

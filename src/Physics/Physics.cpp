@@ -57,48 +57,60 @@ struct Dynamic {
     BodyID id;
     Pose previous, current;
     MorphMesh accepted;
-    bool kinematic = false, previewShape=false;
+    bool kinematic = false, previewShape = false;
 };
-RefConst<JPH::Shape> meshHull(const Array<Vec3> &points,float density,int depth=0){
-    ConvexHullShapeSettings hull(points,0.f);
-    hull.mHullTolerance=.0001f;
-    hull.mDensity=density;
-    auto result=hull.Create();
-    if(result.HasError())return nullptr;
-    auto *convex=static_cast<const ConvexHullShape *>(result.Get().GetPtr());
-    if(convex->GetNumPoints()<ConvexHullShape::cMaxPointsInHull)return result.Get();
+RefConst<JPH::Shape> meshHull(const Array<Vec3> &points, float density, int depth = 0) {
+    ConvexHullShapeSettings hull(points, 0.f);
+    hull.mHullTolerance = .0001f;
+    hull.mDensity = density;
+    auto result = hull.Create();
+    if (result.HasError())
+        return nullptr;
+    auto *convex = static_cast<const ConvexHullShape *>(result.Get().GetPtr());
+    if (convex->GetNumPoints() < ConvexHullShape::cMaxPointsInHull)
+        return result.Get();
     // Jolt can silently simplify at 256 vertices. Clip the full convex polytope
     // through its interior; the two closed hulls tile the same volume exactly.
     ConvexHullBuilder builder(points);
-    const char *error=nullptr;
-    if(depth>=6 || builder.Initialize(INT_MAX,hull.mHullTolerance,error)!=ConvexHullBuilder::EResult::Success)return nullptr;
-    if(builder.GetNumVerticesUsed()<=ConvexHullShape::cMaxPointsInHull)return result.Get();
-    Vec3 centre;float volume;builder.GetCenterOfMassAndVolume(centre,volume);
-    int axis=depth%3;
+    const char *error = nullptr;
+    if (depth >= 6 ||
+        builder.Initialize(INT_MAX, hull.mHullTolerance, error) != ConvexHullBuilder::EResult::Success)
+        return nullptr;
+    if (builder.GetNumVerticesUsed() <= ConvexHullShape::cMaxPointsInHull)
+        return result.Get();
+    Vec3 centre;
+    float volume;
+    builder.GetCenterOfMassAndVolume(centre, volume);
+    int axis = depth % 3;
     Array<Vec3> halves[2];
-    for(auto v:points){
-        if(v[axis]<=centre[axis])halves[0].push_back(v);
-        if(v[axis]>=centre[axis])halves[1].push_back(v);
+    for (auto v : points) {
+        if (v[axis] <= centre[axis])
+            halves[0].push_back(v);
+        if (v[axis] >= centre[axis])
+            halves[1].push_back(v);
     }
-    for(auto *face:builder.GetFaces()){
-        auto *edge=face->mFirstEdge;
+    for (auto *face : builder.GetFaces()) {
+        auto *edge = face->mFirstEdge;
         do {
-            auto a=points[edge->mStartIdx],b=points[edge->mNextEdge->mStartIdx];
-            if(a[axis]<centre[axis] && b[axis]>centre[axis]){
-                auto cut=a+(b-a)*((centre[axis]-a[axis])/(b[axis]-a[axis]));
-                halves[0].push_back(cut);halves[1].push_back(cut);
+            auto a = points[edge->mStartIdx], b = points[edge->mNextEdge->mStartIdx];
+            if (a[axis] < centre[axis] && b[axis] > centre[axis]) {
+                auto cut = a + (b - a) * ((centre[axis] - a[axis]) / (b[axis] - a[axis]));
+                halves[0].push_back(cut);
+                halves[1].push_back(cut);
             }
-            edge=edge->mNextEdge;
-        }while(edge!=face->mFirstEdge);
+            edge = edge->mNextEdge;
+        } while (edge != face->mFirstEdge);
     }
     StaticCompoundShapeSettings compound;
-    for(auto &half:halves){
-        auto part=meshHull(half,density,depth+1);
-        if(!part)return nullptr;
-        compound.AddShape(Vec3::sZero(),Quat::sIdentity(),part);
+    for (auto &half : halves) {
+        auto part = meshHull(half, density, depth + 1);
+        if (!part)
+            return nullptr;
+        compound.AddShape(Vec3::sZero(), Quat::sIdentity(), part);
     }
-    auto joined=compound.Create();
-    if(joined.HasError())return nullptr;
+    auto joined = compound.Create();
+    if (joined.HasError())
+        return nullptr;
     return joined.Get();
 }
 RefConst<JPH::Shape> collisionShape(const Editable &o) {
@@ -118,10 +130,11 @@ RefConst<JPH::Shape> collisionShape(const Editable &o) {
         return result.GetPtr();
     }
     Array<Vec3> points;
-    const auto &vertices=o.shape.geometry().vertices;
+    const auto &vertices = o.shape.geometry().vertices;
     points.reserve(vertices.size());
-    for(const auto &vertex:vertices)points.push_back(jv(vertex.position));
-    return meshHull(points,o.spec.density);
+    for (const auto &vertex : vertices)
+        points.push_back(jv(vertex.position));
+    return meshHull(points, o.spec.density);
 }
 Quat jq(glm::quat q) { return {q.x, q.y, q.z, q.w}; }
 } // namespace
@@ -171,9 +184,12 @@ struct Physics::Impl {
     }
     ~Impl() {
         player = nullptr;
-        glDeleteVertexArrays(1, &vao);
-        glDeleteBuffers(1, &vbo);
-        glDeleteProgram(shader);
+        if (vao)
+            glDeleteVertexArrays(1, &vao);
+        if (vbo)
+            glDeleteBuffers(1, &vbo);
+        if (shader)
+            glDeleteProgram(shader);
         auto &bi = world.GetBodyInterface();
         for (auto &b : bodies) {
             bi.RemoveBody(b.id);
@@ -198,9 +214,13 @@ Physics::~Physics() {
     Factory::sInstance = nullptr;
     ShapeStorage::uninstall();
 }
-void Physics::load(const Scene &scene, GeometryLab &lab) {
+glm::vec3 Physics::collisionDimensions(size_t index) const {
+    const auto box = p->world.GetBodyInterface().GetShape(p->bodies.at(index).id)->GetLocalBounds();
+    return gv(box.mMax - box.mMin);
+}
+void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
     std::vector<glm::vec3> lines;
-    ShapeStorage::install(lab.editables().size()+2);
+    ShapeStorage::install(lab.editables().size() + 2);
     auto &bi = p->world.GetBodyInterface();
     for (auto &c : scene.colliders) {
         RefConst<JPH::Shape> shape;
@@ -221,6 +241,8 @@ void Physics::load(const Scene &scene, GeometryLab &lab) {
         if (id.IsInvalid())
             throw std::runtime_error("Cannot create " + c.name);
         p->statics.push_back(id);
+        if (!debugDrawing)
+            continue;
         JPH::Shape::GetTrianglesContext context;
         shape->GetTrianglesStart(context, AABox::sBiggest(), jv(c.center) + shape->GetCenterOfMass(),
                                  Quat::sIdentity(), Vec3::sReplicate(1));
@@ -248,6 +270,8 @@ void Physics::load(const Scene &scene, GeometryLab &lab) {
         p->bodies.push_back({id, pose, pose, o.shape});
     }
     p->world.OptimizeBroadPhase();
+    if (!debugDrawing)
+        return;
     auto dir = resourceRoot() / "shaders";
     p->shader = loadProgram(dir / "collider.vert", dir / "collider.frag");
     glCreateVertexArrays(1, &p->vao);
@@ -289,11 +313,11 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
         auto &b = p->bodies[i];
         auto &o = lab.editables()[i];
         bool edit = int(i) == lab.selectedIndex() || int(i) == scripted;
-        const bool finishing=b.previewShape;
+        const bool finishing = b.previewShape;
         // A drag/stroke is one transaction. Keep the last accepted solid in Jolt until
         // release; repeated render previews must not cook or allocate physics shapes.
-        bool preview=lab.previewing(i) || o.shape.animating();
-        edit|=preview;
+        bool preview = lab.previewing(i) || o.shape.animating();
+        edit |= preview;
 
         if (edit != b.kinematic) {
             bi.SetMotionType(b.id, edit ? EMotionType::Kinematic : EMotionType::Dynamic,
@@ -303,19 +327,22 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
             if (edit)
                 o.moved = true;
         }
-        if(preview){
-            b.previewShape|=o.shape.dirty() || o.moved;
+        if (preview) {
+            b.previewShape |= o.shape.dirty() || o.moved;
             continue;
         }
-        b.previewShape=false;
-        bool rebuild=o.shape.dirty() || finishing;
+        b.previewShape = false;
+        bool rebuild = o.shape.dirty() || finishing;
         if (!rebuild && !(edit && o.moved))
             continue;
-        auto shape=bi.GetShape(b.id);
-        if(rebuild){
+        auto shape = bi.GetShape(b.id);
+        if (rebuild) {
             ShapeStorage storage;
-            try{shape=storage.ready()?collisionShape(o):nullptr;}
-            catch(const std::bad_alloc &){shape=nullptr;}
+            try {
+                shape = storage.ready() ? collisionShape(o) : nullptr;
+            } catch (const std::bad_alloc &) {
+                shape = nullptr;
+            }
         }
         bool blocked = !shape;
         if (shape) {
@@ -330,8 +357,11 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
         if (blocked) {
             lab.rejected(i);
             o.shape = b.accepted;
-            if(finishing){o.shape.firstDirty=0;o.shape.endDirty=o.shape.geometry().vertices.size();}
-            else o.shape.uploaded();
+            if (finishing) {
+                o.shape.firstDirty = 0;
+                o.shape.endDirty = o.shape.geometry().vertices.size();
+            } else
+                o.shape.uploaded();
             o.position = b.current.pos;
             o.rotation = b.current.rot;
             o.moved = true;
@@ -349,29 +379,37 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
     }
 }
 bool Physics::holding() const { return p->held >= 0; }
-void Physics::aim(GeometryLab &lab,ViewMode mode,glm::vec3 eye,glm::vec3 dir) const{
-    lab.aimed=lab.pressTarget=-1;lab.canLift=false;
-    auto side=glm::normalize(glm::cross(dir,glm::vec3(0,1,0))),up=glm::cross(side,dir);
-    IgnoreSingleBodyFilter ignore(p->player?p->player->GetInnerBodyID():BodyID{});
-    auto &bi=p->world.GetBodyInterface();
-    for(int ray=0;ray<9;++ray){
-        float angle=(ray-1)*.78539816f;
-        auto aim=ray?glm::normalize(dir+.06f*(side*std::cos(angle)+up*std::sin(angle))):dir;
+void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir) const {
+    lab.aimed = lab.pressTarget = -1;
+    lab.canLift = false;
+    auto side = glm::normalize(glm::cross(dir, glm::vec3(0, 1, 0))), up = glm::cross(side, dir);
+    IgnoreSingleBodyFilter ignore(p->player ? p->player->GetInnerBodyID() : BodyID{});
+    auto &bi = p->world.GetBodyInterface();
+    for (int ray = 0; ray < 9; ++ray) {
+        float angle = (ray - 1) * .78539816f;
+        auto aim = ray ? glm::normalize(dir + .06f * (side * std::cos(angle) + up * std::sin(angle))) : dir;
         RayCastResult hit;
-        bool found=p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye),jv(2.5f*aim)),hit,{},{},ignore);
-        float reach=found?hit.mFraction*2.5f:2.5f;
-        for(int i=0;i<int(lab.buttons.size());++i){
-            const auto &button=lab.buttons[i];auto offset=button.position-eye;
-            float d=glm::dot(offset,aim);
-            if(d>0 && glm::length(offset)<=2.5f && d<=reach+.02f && glm::length(offset-aim*d)<.09f && button.modes.canInteract(mode)){
-                lab.pressTarget=i;return;
+        bool found =
+            p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye), jv(2.5f * aim)), hit, {}, {}, ignore);
+        float reach = found ? hit.mFraction * 2.5f : 2.5f;
+        for (int i = 0; i < int(lab.buttons.size()); ++i) {
+            const auto &button = lab.buttons[i];
+            auto offset = button.position - eye;
+            float d = glm::dot(offset, aim);
+            if (d > 0 && glm::length(offset) <= 2.5f && d <= reach + .02f &&
+                glm::length(offset - aim * d) < .09f && button.modes.canInteract(mode)) {
+                lab.pressTarget = i;
+                return;
             }
         }
-        if(found)for(int i=0;i<int(p->bodies.size());++i){
-            if(hit.mBodyID==p->bodies[i].id && lab.editables()[i].spec.modes.canInteract(mode)){
-                lab.aimed=i;lab.canLift=bi.GetShape(hit.mBodyID)->GetMassProperties().mMass<=45;return;
+        if (found)
+            for (int i = 0; i < int(p->bodies.size()); ++i) {
+                if (hit.mBodyID == p->bodies[i].id && lab.editables()[i].spec.modes.canInteract(mode)) {
+                    lab.aimed = i;
+                    lab.canLift = bi.GetShape(hit.mBodyID)->GetMassProperties().mMass <= 45;
+                    return;
+                }
             }
-        }
     }
 }
 void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir, bool enabled, bool toggle,
@@ -392,11 +430,16 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
     }
     if (!toggle)
         return;
-    if(lab.pressTarget>=0){lab.buttons[lab.pressTarget].pressed=!lab.buttons[lab.pressTarget].pressed;return;}
-    if(lab.aimed>=0 && lab.canLift){
-        p->held=lab.aimed;auto id=p->bodies[p->held].id;
-        p->heldMass=bi.GetShape(id)->GetMassProperties().mMass;
-        p->stuck=0;bi.ActivateBody(id);
+    if (lab.pressTarget >= 0) {
+        lab.buttons[lab.pressTarget].pressed = !lab.buttons[lab.pressTarget].pressed;
+        return;
+    }
+    if (lab.aimed >= 0 && lab.canLift) {
+        p->held = lab.aimed;
+        auto id = p->bodies[p->held].id;
+        p->heldMass = bi.GetShape(id)->GetMassProperties().mMass;
+        p->stuck = 0;
+        bi.ActivateBody(id);
     }
 }
 void Physics::character(Camera &camera, const Controls &input, float dt, bool jump, bool bob) {
