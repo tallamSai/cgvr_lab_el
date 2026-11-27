@@ -1,0 +1,33 @@
+{
+  "id": "pass_key",
+  "units": "metres",
+  "parts": {
+    "housing": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "colliders": [
+    {
+      "center": [
+        -0.015,
+        0.04,
+        0
+      ],
+      "size": [
+        0.151,
+        0.07,
+        0.016
+      ],
+      "part": "housing"
+    }
+  ],
+  "triangles": [
+    684,
+    492,
+    236
+  ]
+}
