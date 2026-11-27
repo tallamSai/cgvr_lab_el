@@ -211,3 +211,13 @@ def switch_panel(m):
         m.group('lamp'+str(i),signal='@s'+str(i),when=True)
         m.box([x,.46,.092],[.12,.023,.013],'green')
         m.group('housing')
+
+@recipe
+def service_panel(m):
+    m.box([0,.34,0],[.84,.68,.080],'ink',solid=True)
+    m.box([0,.34,.047],[.806,.644,.027],'enamel')
+    for y in [.12,.55]:m.box([-.08,y,.066],[.50,.017,.013],'petrol',detail=1)
+    m.bolts([0,.34,.066],.353,.27)
+    m.group('service contact',wireOnly=True,interactable={'wire':True})
+    m.ring([.17,.33,.071],.078,.044,.024,'steel','z',24)
+    m.ring([.17,.33,.091],.041,0,.026,'amber','z',16)

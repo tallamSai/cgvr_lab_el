@@ -126,3 +126,4 @@
 - G5C 2. Replace the cabinet block with three shelved hinged archive cabinets.
 - G5C 3. Install vented locker around the editable generator cube.
 - G5C 4. Install thermal switch panel and sequence-controlled door signal.
+- G5C 5. Replace inspection cover with a flush wire-mode service contact.

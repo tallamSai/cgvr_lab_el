@@ -1,0 +1,44 @@
+{
+  "id": "service_panel",
+  "units": "metres",
+  "parts": {
+    "housing": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    "service contact": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "wireOnly": true,
+      "interactable": {
+        "wire": true
+      }
+    }
+  },
+  "colliders": [
+    {
+      "center": [
+        0,
+        0.34,
+        0
+      ],
+      "size": [
+        0.84,
+        0.68,
+        0.08
+      ],
+      "part": "housing"
+    }
+  ],
+  "triangles": [
+    1264,
+    496,
+    200
+  ]
+}
