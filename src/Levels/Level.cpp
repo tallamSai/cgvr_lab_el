@@ -47,6 +47,7 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         return m;
     };
     auto modeFields = [](const auto &item, ModeVisibility m) {
+        m.xrayReveal=item.value("xrayReveal",m.xrayReveal);
         m.temperature = item.value("temperature", m.temperature);
         m.xrayHidden = item.value("xrayHidden", m.xrayHidden);
         m.xrayTransparent = item.value("xrayTransparent", m.xrayTransparent);

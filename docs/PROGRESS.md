@@ -124,3 +124,4 @@
 - G5C 0. Verified clean B2-Lite at b991bda and five Release edit-test PASS lines. Foundation had four temporary blocks, the staged kit and three editable test bodies.
 - G5C 1. Build bevelled security door with hinged collision and status lighting.
 - G5C 2. Replace the cabinet block with three shelved hinged archive cabinets.
+- G5C 3. Install vented locker around the editable generator cube.

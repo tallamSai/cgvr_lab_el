@@ -180,3 +180,19 @@ def cabinet(m):
     m.box([-.30,.85,.324],[.25,.066,.013],'steel')
     m.box([-.33,.85,.334],[.14,.015,.01],'ink',detail=1)
     m.bolts([0,.584,.326],.422,.334)
+
+@recipe
+def locker(m):
+    m.group('housing',xrayTransparent=True)
+    for x in [-.359,.359]:m.box([x,1.01,0],[.032,1.98,.65],'petrol',solid=True)
+    m.box([0,1.01,-.312],[.69,1.96,.026],'enamel',solid=True)
+    for y in [.09,1.21,1.98]:m.box([0,y,0],[.69,.034,.62],'steel',solid=True)
+    m.ring([0,1.75,-.04],.015,0,.68,'bronze','x',12)
+    m.group('leaf',[-.351,.06,.33],drive='@open',angle=-105,xrayTransparent=True)
+    m.box([0,1.02,.33],[.70,1.89,.032],'enamel',solid=True)
+    m.vent([0,1.78,.355],.42,5,.043)
+    m.vent([0,.31,.355],.42,3,.046)
+    m.box([.248,1.09,.36],[.127,.31,.025],'ink')
+    m.handle([.249,1.09,.381],.18)
+    m.ring([.248,.89,.362],.032,.009,.024,'bronze','z',12)
+    for y in [.23,1.70]:m.ring([-.352,y,.332],.024,0,.13,'steel','y',12)

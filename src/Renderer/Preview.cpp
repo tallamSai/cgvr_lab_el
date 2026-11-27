@@ -167,8 +167,8 @@ void Preview::upload(Scene scene) {
         for(int mode=0;mode<5;++mode){
             if(!m.visible(ViewMode(mode)))continue;
             int list=mode;
-            if(mode==int(ViewMode::Xray) && (m.xrayHidden || m.xrayTransparent))
-                list=m.xrayHidden?6:5;
+            if(mode==int(ViewMode::Xray) && (m.xrayReveal || m.xrayHidden || m.xrayTransparent))
+                list=(m.xrayHidden || m.xrayReveal)?6:5;
             candidates[list].push_back(k);
         }
         if(m.visible(ViewMode::Normal)){

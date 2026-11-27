@@ -5,7 +5,8 @@
     {"id":"security_door","name":"Security door","position":[1,0,-5.57],"temperature":20,"lodRadius":1.6,"controls":[{"point":[1.36,1.32,0.288],"signal":"door_open"}]},
     {"id":"cabinet","name":"Archive 1","position":[-5,0,3],"temperature":19,"controls":[{"point":[0.428,0.59,0.39],"part":"leaf","signal":"@open"}]},
     {"id":"cabinet","name":"Archive 2","position":[-5,0,-0.2],"temperature":20,"controls":[{"point":[0.428,0.59,0.39],"part":"leaf","signal":"@open"}]},
-    {"id":"cabinet","name":"Archive 3","position":[-2.5,0,-3.4],"temperature":21,"controls":[{"point":[0.428,0.59,0.39],"part":"leaf","signal":"@open"}]}
+    {"id":"cabinet","name":"Archive 3","position":[-2.5,0,-3.4],"temperature":21,"controls":[{"point":[0.428,0.59,0.39],"part":"leaf","signal":"@open"}]},
+    {"id":"locker","name":"Equipment locker","position":[-5,0,5],"controls":[{"point":[0.249,1.09,0.451],"part":"leaf","signal":"@open"}]}
   ],
   "models": [
     {
@@ -119,12 +120,6 @@
       ]
     },
     {
-      "name": "TEMPORARY locker",
-      "file": "inspection/temporary_locker.glb",
-      "position": [-5, 1, 5],
-      "scale": [0.75, 2, 0.6]
-    },
-    {
       "name": "TEMPORARY generator",
       "file": "inspection/temporary_generator.glb",
       "position": [5, 0.6, 4],
@@ -169,7 +164,6 @@
     {"name": "south wall", "center": [0, 1.5, 9.9], "size": [16, 3, 0.5]},
     {"name": "chest", "center": [-1.7, 0.43, 0.1], "size": [1.6, 0.86, 0.9]},
     {"name": "crate", "center": [1.65, 0.5, -0.2], "size": [1, 1, 1]},
-    {"name": "locker", "center": [-5, 1, 5], "size": [0.75, 2, 0.6]},
     {"name": "generator", "center": [5, 0.6, 4], "size": [1.6, 1.2, 0.9]},
     {"name": "portal frame", "center": [5, 1.5, 7], "size": [2.8, 3, 0.35]},
     {"name": "west test support", "center": [-3.25, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
@@ -180,7 +174,7 @@
   "manipulables": [
     {"name":"TEST shrink cube","position":[0,1.45,2.15],"dimensions":[0.7,0.7,0.7],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST shrink socket"},
     {"name":"TEST stretch bar","position":[-2.4,1.20,2.70],"dimensions":[0.6,0.6,0.6],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST bar socket"},
-    {"name":"TEST sphere","position":[2.45,1.25,2.10],"dimensions":[0.5,0.5,0.5],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST sphere socket"}
+    {"name":"TEST sphere","position":[-5,0.361,5],"xrayReveal":true,"dimensions":[0.5,0.5,0.5],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST sphere socket"}
   ],
   "sockets": [
     {"name":"TEST shrink socket","shape":"cube","dimensions":[0.4,0.4,0.4],"position":[0.9,1.45,2.15],"tolerance":0.002},
