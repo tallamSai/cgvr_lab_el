@@ -52,8 +52,22 @@ void GeometryLab::load(Scene &scene) {
         node.meshes.push_back(object.mesh);
         scene.meshes.push_back(std::move(mesh));
         scene.nodes.push_back(std::move(node));
+        history.emplace_back(object.shape.geometry().vertices.size());
         objects.push_back(std::move(object));
     }
+}
+void GeometryLab::beginEdit(){
+    if(transaction!=selected && transaction>=0)history[transaction].finish(objects[transaction]);
+    transaction=selected;history[selected].begin(objects[selected]);
+}
+void GeometryLab::finishEdit(bool held){
+    if(transaction>=0 && !(transaction==selected && ((held && previewing(selected)) || objects[selected].shape.animating()))){
+        history[transaction].finish(objects[transaction]);transaction=-1;
+    }
+    travel=0;
+}
+void GeometryLab::rejected(size_t index){
+    if(int(index)==selected && travel){history[index].rejectTravel(travel>0);travel=0;}
 }
 static bool parseDimension(std::string_view text,float &out){
     double scale=1000.,value=0.;
@@ -131,7 +145,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     }
     entry=input.typing?input.number:nullptr;
     if(editing() && input.confirmSize){
-        input.confirmSize=false;invalidEntry=!enterSize(input.number);
+        beginEdit();input.confirmSize=false;invalidEntry=!enterSize(input.number);
         if(invalidEntry){input.typing=true;entry=input.number;}
         return;
     }
@@ -151,12 +165,22 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
                 selected = i;
             }
         }
-        brush = false;
+        brush = stroke = false;
     }
     if (!editing())
         return;
     if(!objects[selected].spec.modes.canInteract(mode)){selected=-1;return;}
     auto &o = objects[selected];
+    if(input.ctrl() && (axes[1] || axes[2])){
+        history[selected].finish(o);transaction=-1;stroke=morphHeld=false;dragSign=0;
+        if(history[selected].travel(o,axes[1]))travel=axes[1]?1:-1;
+        return;
+    }
+    if(!input.leftButton() && !input.rightButton())stroke=false;
+    if(wheel || dab || reset || cycle || morphHeld || dragSign || (brush && input.rightButton())){
+        if(transaction==selected && !previewing(selected) && (wheel || reset || cycle))history[selected].finish(o);
+        beginEdit();
+    }
     for (int k = 0; k < 3; ++k)
         if (axes[k])
             axis = k;
@@ -167,7 +191,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         o.position = o.spec.position;
         o.rotation = glm::quat(1,0,0,0);
         o.moved = true;
-        brush = false;
+        brush = stroke = false;
         return;
     }
     if(cycle){morphHeld=true;morphTurned=false;}

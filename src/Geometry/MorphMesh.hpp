@@ -14,6 +14,13 @@ struct ColliderDescription {
 struct SurfaceHit {glm::vec3 point{},normal{};};
 class MorphMesh {
   public:
+    struct Parameters {
+        glm::vec3 size;float blend,startBlend,phase;Shape target;
+        bool operator==(const Parameters &b) const {return size==b.size && blend==b.blend && startBlend==b.startBlend && phase==b.phase && target==b.target;}
+    };
+    Parameters parameters() const {return {size,blendValue,startBlend,phase,target};}
+    const auto &displacements() const { return offsets; }
+    void restore(const Parameters &params,const glm::vec3 *displacement);
     explicit MorphMesh(glm::vec3 dimensions);
     const Mesh &geometry() const { return mesh; }
     void reset();

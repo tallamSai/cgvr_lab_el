@@ -287,6 +287,7 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
             blocked = hits.HadHit() && hits.mHit.mPenetrationDepth > .004f;
         }
         if (blocked) {
+            lab.rejected(i);
             o.shape = b.accepted;
             o.shape.uploaded();
             o.position = b.current.pos;

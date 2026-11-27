@@ -67,6 +67,7 @@ MorphMesh::MorphMesh(glm::vec3 size) : initialSize(size), size(size) {
     bounds.hi = size * .5f;
     original = mesh.vertices;
     offsets.resize(original.size(), glm::vec3(0));
+    reset();
     uploaded();
 }
 void MorphMesh::changed(size_t i) {
@@ -93,9 +94,9 @@ void MorphMesh::evaluate() {
         }
         glm::vec3 p = size * (surface + offsets[i]);
         if (p != mesh.vertices[i].position) {
-            mesh.vertices[i].position = p;
             changed(i);
         }
+        mesh.vertices[i].position=p;
     }
     rebuildFrames();
 }
@@ -162,7 +163,16 @@ void MorphMesh::reset() {
     phase = 1;
     firstDirty = 0;
     endDirty = original.size();
+    evaluate();
 }
+void MorphMesh::restore(const Parameters &p,const glm::vec3 *displacement){
+    std::copy_n(displacement,offsets.size(),offsets.begin());
+    bounds.sculpted=std::any_of(offsets.begin(),offsets.end(),[](auto d){return d!=glm::vec3(0);});
+    size=p.size;startBlend=p.startBlend;phase=p.phase;target=p.target;
+    firstDirty=0;endDirty=offsets.size();
+    sampleBlend(p.blend);
+}
+
 void MorphMesh::stretch(int axis, float metres) {
     auto dimensions=bounds.dimensions();
     dimensions[axis]=glm::clamp(dimensions[axis]+metres,.10f,4.f);
