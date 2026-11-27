@@ -8,7 +8,8 @@
     {"id":"cabinet","name":"Archive 3","position":[-2.5,0,-3.4],"temperature":21,"controls":[{"point":[0.428,0.59,0.39],"part":"leaf","signal":"@open"}]},
     {"id":"locker","name":"Equipment locker","position":[-5,0,5],"controls":[{"point":[0.249,1.09,0.451],"part":"leaf","signal":"@open"}]},
     {"id":"switch_panel","name":"Thermal interlock","position":[3.25,1.18,-5.49],"controls":[{"point":[-0.41,0.34,0.21],"signal":"@s1","order":1,"interactable":{"thermal":true}},{"point":[0,0.34,0.21],"signal":"@s2","order":2,"interactable":{"thermal":true}},{"point":[0.41,0.34,0.21],"signal":"@s3","order":3,"interactable":{"thermal":true}}]},
-    {"id":"service_panel","name":"Flush service cover","position":[-2.6,1.18,-5.49],"controls":[{"point":[0.17,0.33,0.11],"signal":"service","interactable":{"wire":true},"wireOnly":true}]}
+    {"id":"service_panel","name":"Flush service cover","position":[-2.6,1.18,-5.49],"controls":[{"point":[0.17,0.33,0.11],"signal":"service","interactable":{"wire":true},"wireOnly":true}]},
+    {"id":"pedestal","name":"Gauge pedestal","position":[0.9,0,2.15]}
   ],
   "models": [
     {
@@ -26,11 +27,6 @@
       "file": "kit/glTF/Props/Prop_Crate3.gltf",
       "position": [1.65, 0.5, -0.2],
       "instances":[{"position":[-3.25,0.3,2.7],"scale":[0.6,0.6,0.6]},{"position":[-1.55,0.3,2.7],"scale":[0.6,0.6,0.6]}]
-    },
-    {
-      "name": "Prop_ItemHolder",
-      "file": "kit/glTF/Props/Prop_ItemHolder.gltf",
-      "position": [2.95, 0, 0.05]
     },
     {
       "name": "Column_Pipes",
@@ -150,7 +146,6 @@
   "glass": {"center":[1.25,1.10,1.05],"yaw":-8,"width":1.65,"height":2.2,"thickness":0.06,"roughness":0.16},
   "colliders": [
     {"name":"pipe column","center":[-3.7,1.5,-2.4],"size":[0.61,3.0,0.61]},
-    {"name":"item pedestal","center":[2.95,0.215,0.05],"size":[0.79,0.43,0.76]},
     {"name": "floor", "center": [0, -0.14, 2], "size": [16, 0.28, 16]},
     {"name": "ceiling", "center": [0, 3.16, 2], "size": [16, 0.28, 16]},
     {"name": "west wall", "center": [-8, 1.5, 2], "size": [0.4, 3, 16]},

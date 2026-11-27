@@ -221,3 +221,18 @@ def service_panel(m):
     m.group('service contact',wireOnly=True,interactable={'wire':True})
     m.ring([.17,.33,.071],.078,.044,.024,'steel','z',24)
     m.ring([.17,.33,.091],.041,0,.026,'amber','z',16)
+
+@recipe
+def pedestal(m):
+    m.box([0,.07,0],[.80,.14,.70],'ink',solid=True)
+    m.box([0,.18,0],[.59,.08,.50],'steel',solid=True)
+    m.box([0,.70,0],[.40,1.02,.36],'petrol',solid=True)
+    m.box([0,.71,.191],[.17,.84,.031],'rubber')
+    for y in [.37,.51,.65,.79,.93]:m.box([0,y,.21],[.113,.027,.018],'steel',detail=1)
+    m.box([0,1.186,0],[.67,.115,.62],'enamel',solid=True)
+    m.box([0,1.244,0],[.418,.012,.418],'rubber',solid=True)
+    for x in [-.252,.252]:
+        m.box([x,1.269,0],[.082,.05,.46],'steel',solid=True)
+        m.box([x,1.298,0],[.026,.009,.298],'bronze')
+    m.group('indicator',signal='TEST shrink socket',when=True)
+    m.box([0,1.184,.315],[.25,.027,.012],'green')

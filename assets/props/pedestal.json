@@ -1,0 +1,120 @@
+{
+  "id": "pedestal",
+  "units": "metres",
+  "parts": {
+    "housing": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    "indicator": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "TEST shrink socket",
+      "when": true
+    }
+  },
+  "colliders": [
+    {
+      "center": [
+        0,
+        0.07,
+        0
+      ],
+      "size": [
+        0.8,
+        0.14,
+        0.7
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        0.18,
+        0
+      ],
+      "size": [
+        0.59,
+        0.08,
+        0.5
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        0.7,
+        0
+      ],
+      "size": [
+        0.4,
+        1.02,
+        0.36
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        1.186,
+        0
+      ],
+      "size": [
+        0.67,
+        0.115,
+        0.62
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        1.244,
+        0
+      ],
+      "size": [
+        0.418,
+        0.012,
+        0.418
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        -0.252,
+        1.269,
+        0
+      ],
+      "size": [
+        0.082,
+        0.05,
+        0.46
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0.252,
+        1.269,
+        0
+      ],
+      "size": [
+        0.082,
+        0.05,
+        0.46
+      ],
+      "part": "housing"
+    }
+  ],
+  "triangles": [
+    960,
+    960,
+    308
+  ]
+}
