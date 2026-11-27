@@ -302,7 +302,7 @@ with log.open("w") as sink:
             tap(0x7A)
             wait_until(lambda: client_size() == windowed)
             print("F11", windowed, fullscreen, client_size(), flush=True)
-        window_key(0x1B, True)
+        api.PostMessageW(hwnd, 0x10, 0, 0)  # WM_CLOSE; Escape opens Pause.
         assert proc.wait(timeout=10) == 0
         print("PASS", args.config, flush=True)
     finally:

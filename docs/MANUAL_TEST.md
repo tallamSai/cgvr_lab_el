@@ -14,7 +14,7 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 - **F11** toggles borderless fullscreen and restores the previous window placement.
 - **V** toggles VSync. **C** cycles the frame cap through 60, 90, 120, 144 and uncapped.
 - **F12** saves a PNG under `"screenshots/"`. The capture line in the console includes camera position, yaw, pitch, capture state, raw registration and camera mode.
-- **Esc** exits. Switching applications releases capture immediately. Click the game and press **Tab** to recapture.
+- **Esc** opens or closes Pause. Use the arrow keys to select or adjust settings. Enter activates Resume or Quit. Switching applications releases capture immediately. Click the game and press **Tab** to recapture.
 
 - **1 / 2 / 3 / 4** select Wire / Thermal / X-ray / Depth. **Q** restores Normal. **[ / ]** decrease / increase wire width.
 
@@ -57,23 +57,31 @@ With the cursor free in Debug, expand **Renderer**. Toggle one control at a time
 - [ ] Run `& ".\build\Debug\RealityShift.exe" --level "materials.json"`. From left to right the samples are concrete, blue painted plate, tiles and brushed steel. Compare **Base colour**, **World normal** and **AO / rough / metal**. In **Emissive**, only the second panel should emit. Four scene draws and eight triangles are expected.
 - [ ] In the default level, turn around to inspect the four temporary blocks. Their faces identify the cabinet, locker, generator and portal art requests.
 - [ ] Press **F12**. A timestamped PNG, including the overlay in Debug, appears under `"screenshots/"`. For a repeatable capture run `& ".\build\Debug\RealityShift.exe" --borderless --no-vsync --cap 144 --warmup 240 --frames 1800 --capture`. A synchronous readback occurs for the capture.
-- [ ] Press **Esc** to quit. Check the final framebuffer dimensions, scene statistics and `gl_errors=0` in the terminal. Launch again with `--profile` to write per-frame CPU timing phases under `"build/"`. Use a separate run from screenshots for performance diagnosis.
+- [ ] Press **Esc**, select **Quit**, then press **Enter**. Check the final framebuffer dimensions, scene statistics and `gl_errors=0` in the terminal. Launch again with `--profile` to write per-frame CPU timing phases under `"build/"`. Use a separate run from screenshots for performance diagnosis.
 - [ ] Rebuild each configuration using `& ".\build.cmd" Debug` and `& ".\build.cmd" Release`. Run `python -B "tools/audit_kit.py"` to reproduce the mesh audit.
 
 The optional Windows regression check launches its own game window and needs foreground input. Run `python -B "tools/check_camera_input.py" Release` and repeat with `Debug --overlay-only` to exercise a focused ImGui editor. The check saves F12 frames in the normal screenshot directory and compares positions, orientation and input state.
 
 Hardware responsiveness, subjective image quality and external 1440p display presentation require a person at the target display. The stage report identifies the automated checks and measured settings.
 
-## Geometry editing
+## Six-step quick-start
 
-Capture with **Tab**, aim the crosshair at a test object within 8 m and press **F** to edit. **F** exits. Releasing capture also exits. View keys **1–4**, **Q** and camera key **G** remain available.
+1. In Command Prompt, run `cd /d "G:\CGVR LAB"`, then `".\build\Release\RealityShift.exe"`. Click the game window and press **Tab** until it says **MOUSE CAPTURED**.
+2. Look down at the centre TEST cube. Walk or fly closer with **W**. Within 2.5 m the dot becomes a ring and the bottom bar offers **F edit**. Press **F**.
+3. Press **Backspace** to restore the cube to its authored starting pose. Its target is the nearby translucent ghost. The three measurements show current size, required size and signed gap.
+4. Try pulling a face handle with the left mouse button from a slight angle. The opposite face stays fixed. **Ctrl+Z** undoes the pull. For a centred resize, choose **X**, press **Enter**, type **40cm** and press **Enter** again.
+5. Enter **40cm** on **Y** and then **Z**. Look for three green measurements, a pulsing green ghost and **MATCHED**. The bar and sphere have their own highlighted targets.
+6. To seat the reset cube, select **X**, hold **T** and scroll up 18 notches. The label changes to **MATCHED - SEATED**. Press **F** to leave edit mode and let physics take over.
 
-- **X / Y / Z** select a world axis. Scroll up/down to stretch/shrink by 0.05 m per wheel notch. Hold **T** while scrolling to translate along that axis by the same increment.
-- **M** cycles Cube → Sphere → Cylinder → Cube. **B** toggles the brush. With the brush on, the wheel adjusts Gaussian sigma and a left click bulges the surface under the crosshair. **Backspace** restores the original mesh and placement.
-- [ ] From spawn, look down at the settled centre cube, enter edit and press Backspace to restore its starting pose. Scroll down six notches on each axis for **0.40 × 0.40 × 0.40 m**. Select X and use T + 18 upward notches. Check the green ghost and **MATCHED**. Move it away and verify the match clears.
-- [ ] Edit the left cube and press Backspace to restore its starting pose. On X scroll up 36 notches, then down six on Y and six on Z. The HUD should read **2.40 × 0.30 × 0.30 m**. Move 17 notches along negative Z into the bar socket.
-- [ ] Edit the right cube and press Backspace to restore its starting pose. Press M once for a **0.50 m sphere**, then move 15 notches along positive X. Cycle to Cylinder and confirm the match clears. Inspect the smooth sidewall and hard cap in Normal and Wire.
-- [ ] Return the test object to the crosshair. Toggle B, try two sigma settings and click the surface. Inspect the displaced silhouette from another angle. A click into empty space should leave it unchanged. Reset mid-morph and check the original cube and dimensions.
+### Edit controls
+
+- Aim at a face handle from an angle where its axis projects across the screen. Dragging measures distance along that local axis. **X/Y/Z + wheel** resizes about the centre. Steps are 1 cm, **Shift** 1 mm, **Ctrl** 10 cm. Within 5 mm the size locks to target. Hold **Alt** for unsnapped dragging or to leave a lock with fine wheel steps. **T + wheel** translates in 5 cm steps along the named world axis.
+- Green is within the socket tolerance (2 mm by default), amber is within 2 cm, red is farther away. **Enter** accepts metres or centimetres for the selected axis. **Esc** cancels typing. Checking a dimension and seating the correct shape are separate milestones.
+- Tap **M** to cycle cube, sphere and cylinder. Hold **M + wheel** to change the blend by 5 percentage points, or **Shift + M + wheel** for 1 point. **B** toggles the brush. Left pushes, right pulls, and the wheel changes the ring radius by 1 cm. Displacement is limited to 10 cm.
+- **Ctrl+Z / Ctrl+Y** undo or redo up to 50 edits per object. **Backspace** restores the object's authored pose and geometry. **H** toggles help. **1–4** change view, **Q** returns to Normal, **G** toggles fly/walk and **E** picks up, drops or presses the target under the ring.
+- **Esc** opens Pause. Up/down select an option, left/right change it, Enter activates it. Sensitivity, invert Y, FOV, automatic quality, cap and first-use hints persist on normal exit.
+- From the project folder run `".\build\Release\RealityShift.exe" --edit-test` in Command Prompt. Expect five PASS lines and exit code 0.
+
 - [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only diamond against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
 - [ ] On AC, compare High runs with `--bench --preset High --mode 0` and with `--morph` added. `morph_cpu_ms` is mean CPU deformation plus upload submission per measured frame. `morph_active_ms` averages frames that upload vertices; `morph_max_ms` is the slowest update and `upload_bytes` is the run total.
 
@@ -81,7 +89,7 @@ Capture with **Tab**, aim the crosshair at a test object within 8 m and press **
 
 - [ ] Capture with Tab and switch to Walk with G. Try acceleration, the room walls, glass, ceiling, a crate edge and Space just after leaving a ledge. Enable optional head bob in Debug and check that Fly still moves freely.
 - [ ] In Debug enable **Static collider outlines** and compare the collision boxes and convex surfaces with their props. The overlay shows per-step CPU time, active editable bodies and live contacts.
-- [ ] Aim at a settled test object within 3 m. E picks it up, E drops it, and left-click throws it. Try holding against a wall. The spring releases on capsule overlap or sustained separation above 0.8 m. Bodies above 45 kg cannot be lifted.
+- [ ] Aim at a settled test object within 2.5 m. E picks it up, E drops it, and left-click throws it. Try holding against a wall. The spring releases on capsule overlap or sustained separation above 0.8 m. Bodies above 45 kg cannot be lifted.
 - [ ] Edit a cube on the floor and attempt to grow it downward into the floor. Verify the mesh and dimensions stay at their last accepted state. Lift it with T + wheel on Y, edit again and press F to let it fall.
 - [ ] Check moving shadows on old and new faces of the cube shadow map. In Wire look along the ceiling. In Normal inspect the cool shaft on the upper left.
 - [ ] High starts capped at 90 FPS. Debug → Renderer → Adaptive quality shows tier and scale. Under load the scene scales down first; the HUD stays native. After 3 seconds of 20% headroom quality can recover one tier.
