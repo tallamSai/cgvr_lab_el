@@ -60,6 +60,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     const float wheel = input.takeWheel();
     const bool axes[] = {input.pressed(Action::AxisX), input.pressed(Action::AxisY),
                          input.pressed(Action::AxisZ)};
+    if(input.pressed(Action::Help) && interactive)help=!help;
     if (!interactive || !input.captured()) {
         selected = -1;
         return;

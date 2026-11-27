@@ -16,7 +16,7 @@ EditHud::EditHud(const std::filesystem::path &root) {
     program = loadProgram(root / "shaders/edit-hud.vert", root / "shaders/edit-hud.frag");
     glCreateVertexArrays(1, &vao);
     glCreateBuffers(1, &buffer);
-    glNamedBufferStorage(buffer, 256 * sizeof(glm::ivec4), nullptr, GL_DYNAMIC_STORAGE_BIT);
+    glNamedBufferStorage(buffer, 1024 * sizeof(glm::ivec4), nullptr, GL_DYNAMIC_STORAGE_BIT);
 }
 EditHud::~EditHud() {
     glDeleteBuffers(1, &buffer);
@@ -24,37 +24,34 @@ EditHud::~EditHud() {
     glDeleteTextures(1, &atlas);
     glDeleteProgram(program);
 }
-void EditHud::draw(int w, int h, const GeometryLab &lab) const {
-    // Rectangles use negative IDs. Text uses one resident atlas and one instanced draw.
-    char label[220]{};
-    lab.hud(label, sizeof(label));
-    if (w != lastWidth || h != lastHeight || std::strcmp(label, previous) != 0) {
-        glm::ivec4 glyph[256];
-        int count = 0;
-        glyph[count++] = {w / 2 - 5, h / 2, -1, 0};
-        glyph[count++] = {w / 2, h / 2 - 5, -2, 0};
-        if (lab.editing()) {
-            const int left = std::max(8, w - 542);
-            glyph[count++] = {left, 16, -3, 0};
-            int x = left + 10, y = 23;
-            for (char c : label) {
-                if (!c)
-                    break;
-                if (c == '\n') {
-                    x = left + 10;
-                    y += 18;
-                    continue;
-                }
-                glyph[count++] = {x, y, (c >= 32 && c < 127 ? int(c) - 32 : 31), 0};
-                x += 10;
-            }
+void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding,const glm::mat4 &vp) const {
+    glm::ivec4 glyph[1024];
+    int count=0;
+    auto label=[&](int left,int top,const char *s,int color=0){
+        int x=left;
+        for(;*s && count<1024;++s){
+            if(*s=='\n'){x=left;top+=18;continue;}
+            glyph[count++]={x,top,*s-32,color};x+=10;
         }
-        glNamedBufferSubData(buffer, 0, count * sizeof(glyph[0]), glyph);
-        std::memcpy(previous, label, sizeof(label));
-        lastWidth = w;
-        lastHeight = h;
-        lastCount = count;
+    };
+    auto panel=[&](int x,int y,int width,int height){
+        glyph[count++]={x,y,-3,(width<<16)|height};
+    };
+    if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};
+    const char *hint=!captured?"Tab capture mouse":holding?"E drop   Click throw":!lab.editing()?"Aim at an object   H help":
+        lab.brushing()?"Click bulge   Wheel radius   B resize   F done":"Wheel resize   X Y Z axis   M shape   F done   H help";
+    int hintWidth=int(std::strlen(hint))*10+20;
+    panel(std::max(0,(w-hintWidth)/2),h-45,hintWidth,28);
+    label(std::max(0,(w-hintWidth)/2)+10,h-39,hint);
+    if(lab.editing()){
+        char details[256]{};lab.hud(details,sizeof(details));
+        int left=std::max(0,w-535);panel(left,14,526,84);label(left+8,20,details);
     }
+    if(lab.help){
+        const char *help="H close help\nWASD move   G fly or walk   Space jump\nTab capture mouse   E pick up or drop\n1 wire   2 thermal   3 x-ray   4 depth   Q normal\nAim and press F to edit. F again to finish.\nX Y Z select axis   Wheel resize   T wheel move\nM shape   B brush   Click bulge   Wheel radius\nBackspace restores the starting shape and position";
+        panel(10,16,516,158);label(20,22,help);
+    }
+    glNamedBufferSubData(buffer,0,count*sizeof(glyph[0]),glyph);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 7, buffer);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -62,7 +59,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab) const {
     glProgramUniform2f(program, 0, float(w), float(h));
     glBindTextureUnit(0, atlas);
     glBindVertexArray(vao);
-    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, lastCount);
+    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, count);
     glDisable(GL_BLEND);
 }
 } // namespace rs

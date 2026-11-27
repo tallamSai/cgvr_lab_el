@@ -30,6 +30,8 @@ class GeometryLab {
     const std::vector<Editable> &editables() const { return objects; }
     const std::vector<Socket> &socketEntities() const { return sockets; }
     bool editing() const { return selected >= 0; }
+    bool help=false;
+    bool brushing()const{return brush;}
     void hud(char *text, size_t length) const;
 
   private:

@@ -1,5 +1,6 @@
 #pragma once
 #include <filesystem>
+#include <glm/glm.hpp>
 namespace rs {
 class GeometryLab;
 class EditHud {
@@ -10,6 +11,6 @@ class EditHud {
   public:
     explicit EditHud(const std::filesystem::path &root);
     ~EditHud();
-    void draw(int width, int height, const GeometryLab &lab) const;
+    void draw(int width, int height, const GeometryLab &lab,bool captured,bool holding,const glm::mat4 &vp) const;
 };
 } // namespace rs
