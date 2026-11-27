@@ -32,6 +32,9 @@ class GeometryLab {
     bool editing() const { return selected >= 0; }
     void (*onDimensionsMatched)(const SocketSpec &)=nullptr;
     bool help=false;
+    SurfaceHit hit{};
+    bool hasHit=false;
+    float radius()const{return sigma;}
     bool brushing()const{return brush;}
     glm::vec3 face(int k,int sign) const;
     int faceSign(int k,glm::vec3 eye) const;
@@ -54,6 +57,8 @@ class GeometryLab {
     bool enterSize(const char *);
     void resizeAxis(float value,int fixedSign,bool snap);
     bool drag(Controls &,glm::vec3 eye,glm::vec3 dir,bool click,int height,float fov);
+    bool stroke=false;
+    glm::vec3 lastPoint{};
     bool brush = false;
     float sigma = .14f;
 };

@@ -185,9 +185,13 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         o.position[axis] += .05f * wheel;
         o.moved = true;
     } else if (brush) {
-        sigma = glm::clamp(sigma + .02f * wheel, .04f, .8f);
-        if (dab)
-            o.shape.brushRay(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir, sigma, .045f);
+        sigma=glm::clamp(sigma+.01f*wheel,.01f,.8f);
+        hasHit=o.shape.pick(glm::inverse(o.rotation)*(eye-o.position),glm::inverse(o.rotation)*dir,hit);
+        if(!input.leftButton() && !input.rightButton())stroke=false;
+        if(hasHit && (dab || ((input.leftButton() || input.rightButton()) && (!stroke || glm::distance(lastPoint,hit.point)>.25f*sigma)))){
+            o.shape.sculpt(hit,sigma,input.rightButton()?-.02f:.02f);
+            stroke=true;lastPoint=hit.point;
+        }
     } else if (wheel != 0){
         wheelResidual+=wheel;
         float ticks=input.alt()?wheelResidual:std::trunc(wheelResidual);
@@ -277,6 +281,7 @@ void GeometryLab::hud(char *text, size_t length) const {
     auto d = o.shape.collider().dimensions();
     const auto &s = sockets[o.socket];
     auto required = s.spec.dimensions;
+    if(brush){std::snprintf(text,length,"%s   Brush radius %.0f cm",o.spec.name.c_str(),sigma*100);return;}
     std::snprintf(text, length,
                   "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   "
                   "%s %.0f%%",

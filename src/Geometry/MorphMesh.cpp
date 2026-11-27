@@ -203,7 +203,7 @@ bool MorphMesh::advance(float seconds) {
     sampleBlend(glm::mix(startBlend,float(int(target)),phase*phase*(3.f-2.f*phase)));
     return true;
 }
-bool MorphMesh::brushRay(glm::vec3 origin, glm::vec3 dir, float sigma, float amount) {
+bool MorphMesh::pick(glm::vec3 origin, glm::vec3 dir,SurfaceHit &hit) const {
     // Exact closest two-sided triangle hit keeps the brush on curved and previously bulged surfaces.
     float nearest = 1e20f;
     glm::vec3 normal{};
@@ -224,19 +224,23 @@ bool MorphMesh::brushRay(glm::vec3 origin, glm::vec3 dir, float sigma, float amo
     }
     if (nearest == 1e20f)
         return false;
-    bounds.sculpted = true;
-    auto hit = origin + dir * nearest;
-    for (size_t i = 0; i < original.size(); ++i) {
-        auto d = mesh.vertices[i].position - hit;
-        float r2 = glm::dot(d, d) / (sigma * sigma);
-        if (r2 > 18.f)
-            continue;
-        auto shift = amount * std::exp(-.5f * r2) * normal;
-        offsets[i] += shift / size;
-        mesh.vertices[i].position += shift;
-        changed(i);
-    }
-    rebuildFrames();
+    hit={origin+dir*nearest,normal};
     return true;
 }
-} // namespace rs
+void MorphMesh::sculpt(const SurfaceHit &hit,float radius,float amount){
+    for(size_t i=0;i<offsets.size();++i){
+        auto v=mesh.vertices[i].position-hit.point;
+        float t=1.f-glm::dot(v,v)/(radius*radius);
+        if(t<=0)continue;
+        auto displacement=offsets[i]*size+t*t*amount*hit.normal;
+        float length=glm::length(displacement);
+        offsets[i]=displacement*(length>.10f?.10f/length:1.f)/size;
+    }
+    bounds.sculpted=true;evaluate();
+}
+bool MorphMesh::brushRay(glm::vec3 origin,glm::vec3 dir,float radius,float amount){
+    SurfaceHit hit;
+    if(!pick(origin,dir,hit))return false;
+    sculpt(hit,radius,amount);return true;
+}
+}

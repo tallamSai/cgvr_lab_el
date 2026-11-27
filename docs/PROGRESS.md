@@ -115,3 +115,4 @@
 - B2-Lite 3. Show local measurements and pulse matching socket ghosts.
 - B2-Lite 4. Accept exact metre or centimetre entries for the selected axis.
 - B2-Lite 5. Blend analytic shapes over the existing grid with M and wheel.
+- B2-Lite 6. Add triangle-picked push and pull with a surface radius ring.

@@ -39,7 +39,7 @@ void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding
     };
     if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};
     const char *hint=!captured?"Tab capture mouse":holding?"E drop   Click throw":!lab.editing()?"Aim at an object   H help":
-        lab.brushing()?"Click bulge   Wheel radius   B resize   F done":"Drag handle   Wheel resize   F done   H help";
+        lab.brushing()?"Left push   Right pull   Wheel radius   B resize   F done":"Drag handle   Wheel resize   F done   H help";
     int hintWidth=int(std::strlen(hint))*10+20;
     panel(std::max(0,(w-hintWidth)/2),h-45,hintWidth,28);
     label(std::max(0,(w-hintWidth)/2)+10,h-39,hint);
@@ -69,6 +69,17 @@ void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding
             line(point-glm::vec2(5,0),point+glm::vec2(5,0),color);
             line(point-glm::vec2(0,5),point+glm::vec2(0,5),color);
         }
+            if(lab.brushing() && lab.hasHit){
+                const auto &hit=lab.hit;
+                auto u=glm::normalize(glm::cross(hit.normal,std::abs(hit.normal.y)<.9f?glm::vec3(0,1,0):glm::vec3(1,0,0)));
+                auto v=glm::cross(hit.normal,u);
+                auto last=project(hit.point+u*lab.radius());
+                for(int j=1;j<=48;++j){
+                    float a=6.2831853f*j/48;
+                    auto next=project(hit.point+lab.radius()*(u*std::cos(a)+v*std::sin(a)));
+                    line(last,next,3);last=next;
+                }
+            }
         char details[256]{};lab.hud(details,sizeof(details));
         int left=std::max(0,w-535);panel(left,14,526,84);label(left+8,20,details);
     }

@@ -28,6 +28,7 @@ class Controls {
     bool shift()const;
     bool ctrl()const;
     bool alt()const;
+    bool rightButton()const;
     bool leftButton()const;
     bool held(Action action) const;
     bool pressed(Action action);
