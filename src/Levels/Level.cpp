@@ -47,6 +47,14 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         return m;
     };
     auto modeFields = [](const auto &item, ModeVisibility m) {
+        if(item.contains("visibleIn")){
+            m.allowed.fill(false);
+            for(const auto &key:item.at("visibleIn")){
+                auto it=std::find(modeNames.begin(),modeNames.end(),key.get<std::string>());
+                if(it==modeNames.end())throw std::runtime_error("Unknown visibleIn mode");
+                m.allowed[size_t(it-modeNames.begin())]=true;
+            }
+        }
         m.xrayReveal=item.value("xrayReveal",m.xrayReveal);
         m.temperature = item.value("temperature", m.temperature);
         m.xrayHidden = item.value("xrayHidden", m.xrayHidden);

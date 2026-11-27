@@ -10,7 +10,8 @@
     {"id":"switch_panel","name":"Thermal interlock","position":[3.25,1.18,-5.49],"controls":[{"point":[-0.41,0.34,0.21],"signal":"@s1","order":1,"interactable":{"thermal":true}},{"point":[0,0.34,0.21],"signal":"@s2","order":2,"interactable":{"thermal":true}},{"point":[0.41,0.34,0.21],"signal":"@s3","order":3,"interactable":{"thermal":true}}]},
     {"id":"service_panel","name":"Flush service cover","position":[-2.6,1.18,-5.49],"controls":[{"point":[0.17,0.33,0.11],"signal":"service","interactable":{"wire":true},"wireOnly":true}]},
     {"id":"pedestal","name":"Gauge pedestal","position":[0.9,0,2.15]},
-    {"id":"generator","name":"Induction generator","position":[5,0,4],"temperature":39}
+    {"id":"generator","name":"Induction generator","position":[5,0,4],"temperature":39},
+    {"id":"energy_cell","name":"Field cell","position":[3.65,0.24,-2],"temperature":59,"visibleIn":["normal","wire","depth"],"lodRadius":0.45}
   ],
   "models": [
     {

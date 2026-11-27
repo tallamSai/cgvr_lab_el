@@ -255,3 +255,15 @@ def generator(m):
     m.box([0,.901,.4],[.72,.024,.023],'ice')
     m.group('idle',signal='TEST sphere socket',when=False)
     m.box([0,.901,.4],[.72,.024,.023],'ink')
+
+@recipe
+def energy_cell(m):
+    m.ring([0,.037,0],.109,0,.074,'ink',sides=16)
+    m.ring([0,.187,0],.072,0,.240,'ice',sides=24)
+    for i in range(4):
+        a=math.pi*(.25+i*.5)
+        m.box([.067*math.cos(a),.185,.067*math.sin(a)],[.029,.266,.028],'steel')
+    for y in [.081,.286]:m.ring([0,y,0],.101,.066,.032,'bronze',sides=16)
+    m.ring([0,.331,0],.106,0,.069,'petrol',sides=16)
+    for x in [-.037,.037]:m.ring([x,.377,0],.018,0,.034,'bronze',sides=12)
+    m.collider([0,.193,0],[.194,.386,.194])

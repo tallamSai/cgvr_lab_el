@@ -1,0 +1,33 @@
+{
+  "id": "energy_cell",
+  "units": "metres",
+  "parts": {
+    "housing": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "colliders": [
+    {
+      "center": [
+        0,
+        0.193,
+        0
+      ],
+      "size": [
+        0.194,
+        0.386,
+        0.194
+      ],
+      "part": "housing"
+    }
+  ],
+  "triangles": [
+    1392,
+    816,
+    544
+  ]
+}
