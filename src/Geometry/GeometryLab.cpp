@@ -3,6 +3,8 @@
 #include "Renderer/Preview.hpp"
 #include <algorithm>
 #include <cstdio>
+#include <charconv>
+#include <string_view>
 #include <glm/gtc/matrix_transform.hpp>
 #include <stdexcept>
 namespace rs {
@@ -52,6 +54,21 @@ void GeometryLab::load(Scene &scene) {
         scene.nodes.push_back(std::move(node));
         objects.push_back(std::move(object));
     }
+}
+static bool parseDimension(std::string_view text,float &out){
+    double scale=1000.,value=0.;
+    if(text.size()>=2 && text.substr(text.size()-2)=="cm"){text.remove_suffix(2);scale=10.;}
+    auto end=text.data()+text.size();
+    auto parsed=std::from_chars(text.data(),end,value);
+    if(parsed.ec!=std::errc{} || parsed.ptr!=end || !std::isfinite(value) || value*scale<100. || value*scale>4000.)return false;
+    out=float(std::round(value*scale)/1000.);
+    return true;
+}
+bool GeometryLab::enterSize(const char *text){
+    float metres;
+    if(!parseDimension(text,metres))return false;
+    resizeAxis(metres,0,false);
+    return true;
 }
 glm::vec3 GeometryLab::face(int k,int sign)const{
     const auto &b=objects[selected].shape.collider();
@@ -112,6 +129,13 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         selected = -1;dragSign=0;wheelResidual=0;
         return;
     }
+    entry=input.typing?input.number:nullptr;
+    if(editing() && input.confirmSize){
+        input.confirmSize=false;invalidEntry=!enterSize(input.number);
+        if(invalidEntry){input.typing=true;entry=input.number;}
+        return;
+    }
+    if(input.typing)return;
     if (toggle) {
         if (editing()) {
             selected = -1;dragSign=0;wheelResidual=0;
@@ -242,6 +266,7 @@ void GeometryLab::hud(char *text, size_t length) const {
         return;
     }
     auto &o = objects[selected];
+    if(entry){std::snprintf(text,length,"%c size in m or cm   %s_\n%sEnter apply   Esc cancel","XYZ"[axis],entry,invalidEntry?"Range 0.100 to 4.000 m. ":"");return;}
     auto d = o.shape.collider().dimensions();
     const auto &s = sockets[o.socket];
     auto required = s.spec.dimensions;

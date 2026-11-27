@@ -73,7 +73,7 @@ void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding
         int left=std::max(0,w-535);panel(left,14,526,84);label(left+8,20,details);
     }
     if(lab.help){
-        const char *help="H close help\nWASD move   G fly or walk   Space jump\nTab capture mouse   E pick up or drop\n1 wire   2 thermal   3 x-ray   4 depth   Q normal\nAim and press F to edit. F again to finish.\nX Y Z select axis   Wheel resize   T wheel move\nM shape   B brush   Click bulge   Wheel radius\nBackspace restores the starting shape and position";
+        const char *help="H close help\nWASD move   G fly or walk   Space jump\nTab capture mouse   E pick up or drop\n1 wire   2 thermal   3 x-ray   4 depth   Q normal\nAim and press F to edit. F again to finish.\nX Y Z select axis   Wheel resize   T wheel move\nEnter exact size in m or cm   M shape   B brush\nBackspace restores the starting shape and position";
         panel(10,16,516,158);label(20,22,help);
     }
     glNamedBufferSubData(buffer,0,count*sizeof(glyph[0]),glyph);

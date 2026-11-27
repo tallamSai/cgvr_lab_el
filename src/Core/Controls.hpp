@@ -23,6 +23,8 @@ enum class Action {
 class Controls {
   public:
     explicit Controls(GLFWwindow *window);
+    bool editContext=false,typing=false,confirmSize=false;
+    char number[32]{};
     bool shift()const;
     bool ctrl()const;
     bool alt()const;

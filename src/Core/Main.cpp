@@ -241,6 +241,7 @@ int main(int argc, char **argv) {
                 GetProcessIoCounters(GetCurrentProcess(), &ioBegin);
                 reportedInterval = getInterval ? getInterval() : -1;
             }
+            input.editContext=lab.editing();
             glfwPollEvents();
             if (input.pressed(rs::Action::Quit))
                 break;

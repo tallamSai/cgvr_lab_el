@@ -48,6 +48,9 @@ class GeometryLab {
     int dragSign=0;
     glm::vec3 dragOrigin{},dragAxis{};
     float initialSize=0,initialDistance=0,wheelResidual=0;
+    const char *entry=nullptr;
+    bool invalidEntry=false;
+    bool enterSize(const char *);
     void resizeAxis(float value,int fixedSign,bool snap);
     bool drag(Controls &,glm::vec3 eye,glm::vec3 dir,bool click,int height,float fov);
     bool brush = false;

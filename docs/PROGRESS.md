@@ -113,3 +113,4 @@
 - B2-Lite 1. Add contextual edit hints and one-screen help.
 - B2-Lite 2. Implement local face drags and centre resizing with precision snapping.
 - B2-Lite 3. Show local measurements and pulse matching socket ghosts.
+- B2-Lite 4. Accept exact metre or centimetre entries for the selected axis.
