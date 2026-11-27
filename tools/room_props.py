@@ -309,3 +309,20 @@ def portal(m):
     m.group('crown')
     m.box([0,2.836,0],[.47,.175,.432],'bronze')
     m.box([0,2.84,.223],[.235,.06,.016],'rubber')
+
+@recipe
+def container(m):
+    m.group('case',xrayTransparent=True)
+    m.box([0,.08,0],[1.14,.16,.70],'ink',solid=True)
+    for x in [-.53,.53]:m.box([x,.38,0],[.075,.5,.67],'oxide',solid=True)
+    m.box([0,.39,-.315],[1.06,.48,.052],'enamel',solid=True)
+    m.box([0,.255,.308],[1.04,.216,.062],'petrol',solid=True)
+    m.box([0,.574,.308],[1.04,.096,.062],'petrol',solid=True)
+    m.group('IR window',visibleIn=['normal','wire','depth'])
+    m.box([0,.447,.309],[1.01,.162,.028],'ink',solid=True)
+    m.group('lid',[0,.61,-.32],drive='@release',angle=-82,axis=[1,0,0],xrayTransparent=True)
+    m.box([0,.65,0],[1.14,.084,.71],'petrol',solid=True)
+    for x in [-.37,.37]:m.box([x,.703,0],[.072,.026,.62],'steel')
+    m.group('depth access',depthOnly=True,interactable={'depth':True})
+    m.ring([0,.263,.355],.059,.034,.026,'steel','z',16)
+    m.ring([0,.263,.373],.033,0,.021,'amber','z',12)
