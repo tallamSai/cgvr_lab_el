@@ -131,3 +131,4 @@
 - G5C 7. Connect the generator intake and emissive bus to the sphere socket.
 - G5C 8. Build a removable field cell with an emissive ceramic core and mode mask.
 - G5C 9. Replace the test key with a bevelled bow and warded bit and apply cell visibility choice.
+- G5C 10. Build a walk-through portal casting with switched emissive annulus.

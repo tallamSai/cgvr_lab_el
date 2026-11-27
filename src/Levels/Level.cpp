@@ -128,7 +128,9 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
             }
         }
         for(const auto &box:desc.at("colliders")){
-            StaticCollider c;c.name=name;c.center=origin+v(box.at("center"));c.size=v(box.at("size"));
+            StaticCollider c;c.name=name;c.center=origin+v(box.at("center"));
+            if(box.contains("points")){for(const auto &pt:box.at("points"))c.hull.push_back(v(pt));}
+            else c.size=v(box.at("size"));
             std::string part=box.at("part");if(joints.count(part))c.joint=joints.at(part);
             scene.colliders.push_back(c);
         }

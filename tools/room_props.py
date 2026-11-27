@@ -276,3 +276,36 @@ def pass_key(m):
     for x,y in [(.027,.012),(.041,.018),(.055,.009)]:
         m.box([x,.033-y*.5,0],[.012,y+.012,.014],'bronze',.003)
     m.collider([-.015,.040,0],[.151,.07,.016])
+
+@recipe
+def portal(m):
+    for x in [-1.14,1.14]:
+        m.box([x,.092,0],[.59,.184,.74],'ink',solid=True)
+        m.box([x,.49,0],[.35,.66,.45],'petrol',solid=True)
+        m.vent([x,.42,.236],.18,3,.055)
+    # A closed annular casting with separate front and rear bevels. The centre is walkable.
+    def hoop(rx,ry,width,depth,mat,collision=False):
+        count=[40,24,16][m.lod]
+        b=min(.007,width*.24,depth*.18)
+        section=[(0,-depth/2+b),(0,depth/2-b),(b,depth/2),(width-b,depth/2),
+                 (width,depth/2-b),(width,-depth/2+b),(width-b,-depth/2),(b,-depth/2)]
+        def point(t,w,z):return [(rx-w)*math.cos(t),1.48+(ry-w)*math.sin(t),z]
+        for i in range(count):
+            a=math.tau*i/count;t=math.tau*(i+1)/count
+            for j,(w,z) in enumerate(section):
+                v,h=section[(j+1)%len(section)]
+                m.face([point(a,w,z),point(t,w,z),point(t,v,h),point(a,v,h)],mat)
+        if collision:
+            for i in range(16):
+                angles=[math.tau*(i+j)/16 for j in (0,1)]
+                pts=[point(a,w,z) for z in [-depth/2,depth/2] for a in angles for w in [0,width]]
+                m.colliders.append(dict(center=[0,0,0],points=pts,part=m.current))
+    hoop(1.38,1.46,.20,.34,'steel',True)
+    hoop(1.32,1.40,.085,.366,'petrol')
+    m.group('standby',signal='Stabilizer socket',when=False)
+    hoop(1.202,1.282,.031,.352,'ink')
+    m.group('energized',signal='Stabilizer socket',when=True,temperature=72)
+    hoop(1.202,1.282,.031,.352,'ice')
+    m.group('crown')
+    m.box([0,2.836,0],[.47,.175,.432],'bronze')
+    m.box([0,2.84,.223],[.235,.06,.016],'rubber')
