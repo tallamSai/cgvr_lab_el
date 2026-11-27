@@ -114,3 +114,4 @@
 - B2-Lite 2. Implement local face drags and centre resizing with precision snapping.
 - B2-Lite 3. Show local measurements and pulse matching socket ghosts.
 - B2-Lite 4. Accept exact metre or centimetre entries for the selected axis.
+- B2-Lite 5. Blend analytic shapes over the existing grid with M and wheel.

@@ -45,6 +45,7 @@ class GeometryLab {
     bool checkMatches = true;
     int scriptCycle = -1, lastDab = -1;
     int selected = -1, axis = 0;
+    bool morphHeld=false,morphTurned=false;
     int dragSign=0;
     glm::vec3 dragOrigin{},dragAxis{};
     float initialSize=0,initialDistance=0,wheelResidual=0;

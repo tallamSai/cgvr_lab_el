@@ -126,7 +126,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
                          input.pressed(Action::AxisZ)};
     if(input.pressed(Action::Help) && interactive)help=!help;
     if (!interactive || !input.captured()) {
-        selected = -1;dragSign=0;wheelResidual=0;
+        selected = -1;morphHeld=false;dragSign=0;wheelResidual=0;
         return;
     }
     entry=input.typing?input.number:nullptr;
@@ -138,7 +138,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
     if(input.typing)return;
     if (toggle) {
         if (editing()) {
-            selected = -1;dragSign=0;wheelResidual=0;
+            selected = -1;morphHeld=false;dragSign=0;wheelResidual=0;
             return;
         }
         float best = 8.f;
@@ -170,8 +170,15 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         brush = false;
         return;
     }
-    if (cycle)
-        o.shape.cycle();
+    if(cycle){morphHeld=true;morphTurned=false;}
+    if(morphHeld && input.held(Action::Morph) && wheel){
+        o.shape.setBlend(std::round((o.shape.blend()+wheel*(input.shift()?.01f:.05f))*100)/100);
+        morphTurned=true;return;
+    }
+    if(morphHeld && !input.held(Action::Morph)){
+        if(!morphTurned)o.shape.cycle();
+        morphHeld=false;
+    }
     if (tool)
         brush = !brush;
     if (input.held(Action::Translate) && wheel != 0) {
@@ -271,10 +278,10 @@ void GeometryLab::hud(char *text, size_t length) const {
     const auto &s = sockets[o.socket];
     auto required = s.spec.dimensions;
     std::snprintf(text, length,
-                  "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   Brush "
-                  "%s   Sigma %.2f m",
+                  "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   "
+                  "%s %.0f%%",
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
                   shapeNames[int(s.shape)], required.x, required.y, required.z,
-                  s.matched ? "SEATED" : s.dimensionsMatched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", sigma);
+                  s.matched ? "SEATED" : s.dimensionsMatched ? "MATCHED" : "open", "XYZ"[axis], o.shape.blend()<=1?"Cube to sphere":"Sphere to cylinder",100*(o.shape.blend()<=1?o.shape.blend():o.shape.blend()-1));
 }
 } // namespace rs
