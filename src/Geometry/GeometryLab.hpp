@@ -16,7 +16,7 @@ struct Socket {
     SocketSpec spec;
     Shape shape;
     size_t mesh;
-    bool matched = false;
+    bool matched = false, dimensionsMatched=false;
 };
 class GeometryLab {
   public:
@@ -30,6 +30,7 @@ class GeometryLab {
     const std::vector<Editable> &editables() const { return objects; }
     const std::vector<Socket> &socketEntities() const { return sockets; }
     bool editing() const { return selected >= 0; }
+    void (*onDimensionsMatched)(const SocketSpec &)=nullptr;
     bool help=false;
     bool brushing()const{return brush;}
     glm::vec3 face(int k,int sign) const;

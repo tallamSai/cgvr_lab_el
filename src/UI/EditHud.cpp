@@ -57,9 +57,17 @@ void EditHud::draw(int w,int h,const GeometryLab &lab,bool captured,bool holding
         };
         for(int k=0;k<3;++k){
             auto point=project(lab.face(k,lab.faceSign(k,eye)));
-            line(project(lab.face(k,0)),point,k);
-            line(point-glm::vec2(5,0),point+glm::vec2(5,0),k);
-            line(point-glm::vec2(0,5),point+glm::vec2(0,5),k);
+            auto &target=lab.socketEntities()[o.socket].spec;
+            float actual=o.shape.collider().dimensions()[k],gap=actual-target.dimensions[k];
+            int color=std::abs(gap)<=target.tolerance[k]+1e-6f?0:std::abs(gap)<=.020001f?1:2;
+            line(project(lab.face(k,0)),point,color);
+            if(point.x!=-16000){
+                char measure[48];
+                std::snprintf(measure,sizeof(measure),"%c %.3f / %.3f  %+.0f mm","XYZ"[k],actual,target.dimensions[k],gap*1000);
+                label(glm::clamp(int(point.x)+8,2,std::max(2,w-260)),glm::clamp(int(point.y)+18*(k-1),98,std::max(98,h-75)),measure,color+1);
+            }
+            line(point-glm::vec2(5,0),point+glm::vec2(5,0),color);
+            line(point-glm::vec2(0,5),point+glm::vec2(0,5),color);
         }
         char details[256]{};lab.hud(details,sizeof(details));
         int left=std::max(0,w-535);panel(left,14,526,84);label(left+8,20,details);

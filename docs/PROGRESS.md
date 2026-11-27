@@ -112,3 +112,4 @@
 - B2-Lite 0. Verified main at 74cd8e7 with a clean working tree. B2 ends at 81feb27 in history. Its revert restores the a00ab8e tree, including the original MorphMesh editor.
 - B2-Lite 1. Add contextual edit hints and one-screen help.
 - B2-Lite 2. Implement local face drags and centre resizing with precision snapping.
+- B2-Lite 3. Show local measurements and pulse matching socket ghosts.

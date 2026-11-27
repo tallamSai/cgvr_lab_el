@@ -1,4 +1,5 @@
 #include "Renderer/Preview.hpp"
+#include <GLFW/glfw3.h>
 #include "Geometry/MorphMesh.hpp"
 #include "Renderer/Program.hpp"
 #include "UI/Telemetry.hpp"
@@ -209,6 +210,7 @@ void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telem
     glProgramUniformMatrix4fv(ghostProgram,0,1,GL_FALSE,glm::value_ptr(vp));
     glProgramUniform2f(ghostProgram,6,float(width),float(height));
     glProgramUniform3fv(ghostProgram,5,1,glm::value_ptr(eye));glBindTextureUnit(15,depth);
+    glProgramUniform1f(ghostProgram,7,float(glfwGetTime()));
     for(const auto &s:ghosts){
         glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,float(s.matched));
         const auto &g=geometry[s.mesh];

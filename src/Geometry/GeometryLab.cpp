@@ -208,9 +208,12 @@ size_t GeometryLab::update(Preview &preview, float dt) {
     if (!checkMatches)
         return bytes;
     for (auto &s : sockets) {
+        bool fits=false;
         s.matched = false;
         for (auto &o : objects) {
+            if(&s!=&sockets[o.socket])continue;
             const auto &b = o.shape.collider();
+            fits|=glm::all(glm::lessThanEqual(glm::abs(b.dimensions()-s.spec.dimensions),s.spec.tolerance+glm::vec3(.000001f)));
             if (b.transitioning || b.shape != s.shape ||
                 glm::any(glm::greaterThan(b.maxBrushOffset, s.spec.tolerance)))
                 continue;
@@ -226,7 +229,9 @@ size_t GeometryLab::update(Preview &preview, float dt) {
                 break;
             }
         }
-        preview.socketState(s.mesh, s.spec.position, s.matched);
+        if(fits && !s.dimensionsMatched && onDimensionsMatched)onDimensionsMatched(s.spec);
+        s.dimensionsMatched=fits;
+        preview.socketState(s.mesh, s.spec.position, fits);
     }
     checkMatches = false;
     return bytes;
@@ -241,10 +246,10 @@ void GeometryLab::hud(char *text, size_t length) const {
     const auto &s = sockets[o.socket];
     auto required = s.spec.dimensions;
     std::snprintf(text, length,
-                  "%s | %s\nCurrent  %.2f x %.2f x %.2f m\nNeed %s %.2f x %.2f x %.2f m  %s\nAxis %c   Brush "
+                  "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   Brush "
                   "%s   Sigma %.2f m",
                   o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
                   shapeNames[int(s.shape)], required.x, required.y, required.z,
-                  s.matched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", sigma);
+                  s.matched ? "SEATED" : s.dimensionsMatched ? "MATCHED" : "open", "XYZ"[axis], brush ? "on" : "off", sigma);
 }
 } // namespace rs
