@@ -109,3 +109,4 @@
 
 - Step 0, governor startup (complete). Stable tier and scale are saved per preset on clean exit to settings.json. Clear overload triggers a step down on six of eight completed same-tier GPU timings over 115% of budget. The floor is 60%. Saved tier 11 lowers MSAA at the next launch. Governor benches exclude the first three path seconds only from the 1% low and report the starting settings.
   Verified Release/Debug builds, deterministic overload, stable save/reload, preset isolation, load-only MSAA, and benchmark cutoff arithmetic. One 3.6-second RTX 3060 Release smoke restored High at tier 11, 60%, 1× MSAA, captured a native 1920×1055 frame and exited with zero GL errors. Sustained 90 FPS and the effect on early spikes await the user's AC benchmark.
+- B2-Lite 0. Verified main at 74cd8e7 with a clean working tree. B2 ends at 81feb27 in history. Its revert restores the a00ab8e tree, including the original MorphMesh editor.
