@@ -9,7 +9,8 @@
     {"id":"locker","name":"Equipment locker","position":[-5,0,5],"controls":[{"point":[0.249,1.09,0.451],"part":"leaf","signal":"@open"}]},
     {"id":"switch_panel","name":"Thermal interlock","position":[3.25,1.18,-5.49],"controls":[{"point":[-0.41,0.34,0.21],"signal":"@s1","order":1,"interactable":{"thermal":true}},{"point":[0,0.34,0.21],"signal":"@s2","order":2,"interactable":{"thermal":true}},{"point":[0.41,0.34,0.21],"signal":"@s3","order":3,"interactable":{"thermal":true}}]},
     {"id":"service_panel","name":"Flush service cover","position":[-2.6,1.18,-5.49],"controls":[{"point":[0.17,0.33,0.11],"signal":"service","interactable":{"wire":true},"wireOnly":true}]},
-    {"id":"pedestal","name":"Gauge pedestal","position":[0.9,0,2.15]}
+    {"id":"pedestal","name":"Gauge pedestal","position":[0.9,0,2.15]},
+    {"id":"generator","name":"Induction generator","position":[5,0,4],"temperature":39}
   ],
   "models": [
     {
@@ -118,12 +119,6 @@
       ]
     },
     {
-      "name": "TEMPORARY generator",
-      "file": "inspection/temporary_generator.glb",
-      "position": [5, 0.6, 4],
-      "scale": [1.6, 1.2, 0.9]
-    },
-    {
       "name": "TEMPORARY portal",
       "file": "inspection/temporary_portal.glb",
       "position": [5, 1.5, 7],
@@ -154,7 +149,6 @@
     {"name": "south wall", "center": [0, 1.5, 9.9], "size": [16, 3, 0.5]},
     {"name": "chest", "center": [-1.7, 0.43, 0.1], "size": [1.6, 0.86, 0.9]},
     {"name": "crate", "center": [1.65, 0.5, -0.2], "size": [1, 1, 1]},
-    {"name": "generator", "center": [5, 0.6, 4], "size": [1.6, 1.2, 0.9]},
     {"name": "portal frame", "center": [5, 1.5, 7], "size": [2.8, 3, 0.35]},
     {"name": "west test support", "center": [-3.25, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
     {"name": "east test support", "center": [-1.55, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
@@ -169,7 +163,7 @@
   "sockets": [
     {"name":"TEST shrink socket","shape":"cube","dimensions":[0.4,0.4,0.4],"position":[0.9,1.45,2.15],"tolerance":0.002},
     {"name":"TEST bar socket","shape":"cube","dimensions":[2.4,0.3,0.3],"position":[-2.4,1.20,1.85],"tolerance":0.002},
-    {"name":"TEST sphere socket","shape":"sphere","dimensions":[0.5,0.5,0.5],"position":[3.2,1.25,2.10],"tolerance":0.002}
+    {"name":"TEST sphere socket","shape":"sphere","dimensions":[0.5,0.5,0.5],"position":[5,1.2975,4],"tolerance":0.002}
   ],
   "strips": [
     {"name": "Ceiling emitter", "temperature": 29, "center": [-1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]},

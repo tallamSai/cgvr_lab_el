@@ -236,3 +236,22 @@ def pedestal(m):
         m.box([x,1.298,0],[.026,.009,.298],'bronze')
     m.group('indicator',signal='TEST shrink socket',when=True)
     m.box([0,1.184,.315],[.25,.027,.012],'green')
+
+@recipe
+def generator(m):
+    for x in [-.59,.59]:m.box([x,.087,0],[.24,.174,.90],'rubber',solid=True)
+    m.box([0,.24,0],[1.62,.18,.89],'ink',solid=True)
+    m.box([0,.66,0],[1.44,.73,.77],'petrol',solid=True)
+    m.box([0,.99,0],[1.50,.115,.82],'steel',solid=True)
+    m.ring([0,1.062,0],.336,.222,.085,'bronze','y',32)
+    for x in [-.57,.57]:
+        m.ring([x,.69,.405],.145,.108,.08,'steel','z',16)
+        m.box([x,.69,.398],[.12,.08,.032],'rubber')
+    m.vent([0,.66,.402],.42,5,.061)
+    for x in [-.59,.59]:
+        m.box([x,.72,-.398],[.21,.435,.042],'oxide')
+        m.bolts([x,.72,-.429],.078,.18)
+    m.group('excited',signal='TEST sphere socket',when=True,temperature=63)
+    m.box([0,.901,.4],[.72,.024,.023],'ice')
+    m.group('idle',signal='TEST sphere socket',when=False)
+    m.box([0,.901,.4],[.72,.024,.023],'ink')

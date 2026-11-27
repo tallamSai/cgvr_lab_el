@@ -1,0 +1,104 @@
+{
+  "id": "generator",
+  "units": "metres",
+  "parts": {
+    "housing": {
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    "excited": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "TEST sphere socket",
+      "when": true,
+      "temperature": 63
+    },
+    "idle": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "TEST sphere socket",
+      "when": false
+    }
+  },
+  "colliders": [
+    {
+      "center": [
+        -0.59,
+        0.087,
+        0
+      ],
+      "size": [
+        0.24,
+        0.174,
+        0.9
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0.59,
+        0.087,
+        0
+      ],
+      "size": [
+        0.24,
+        0.174,
+        0.9
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        0.24,
+        0
+      ],
+      "size": [
+        1.62,
+        0.18,
+        0.89
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        0.66,
+        0
+      ],
+      "size": [
+        1.44,
+        0.73,
+        0.77
+      ],
+      "part": "housing"
+    },
+    {
+      "center": [
+        0,
+        0.99,
+        0
+      ],
+      "size": [
+        1.5,
+        0.115,
+        0.82
+      ],
+      "part": "housing"
+    }
+  ],
+  "triangles": [
+    3068,
+    1532,
+    656
+  ]
+}

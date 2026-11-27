@@ -128,3 +128,4 @@
 - G5C 4. Install thermal switch panel and sequence-controlled door signal.
 - G5C 5. Replace inspection cover with a flush wire-mode service contact.
 - G5C 6. Seat the existing cube ghost on a guided gauge pedestal.
+- G5C 7. Connect the generator intake and emissive bus to the sphere socket.
