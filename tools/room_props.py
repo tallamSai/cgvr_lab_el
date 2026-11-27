@@ -334,3 +334,19 @@ def stabilizer(m):
     for x,z in [(.236,.235),(-.236,.235),(.236,-.235),(-.236,-.235)]:
         m.ring([x,.151,z],.038,.014,.026,'bronze',sides=10,detail=1)
     m.box([0,.091,.333],[.19,.033,.016],'ice')
+
+@recipe
+def bridge_bay(m):
+    # Floor tile replacement. A 2.4 m beam bears on 0.35 m at each end.
+    for x in [-1.425,1.425]:
+        m.box([x,-.10,0],[1.15,.20,4],'petrol',solid=True)
+        edge=-.89 if x<0 else .89
+        m.box([edge,-.049,0],[.075,.09,2.34],'bronze')
+        for z in [-.92,-.62,-.32,.32,.62,.92]:
+            m.box([edge,.003,z],[.071,.009,.11],'amber',detail=1)
+        m.box([edge,-.75,0],[.08,1.17,2.32],'ink',solid=True)
+    for z in [-1.58,1.58]:
+        m.box([0,-.10,z],[1.70,.20,.84],'petrol',solid=True)
+        m.box([0,-.75,(-1 if z<0 else 1)*1.19],[1.72,1.20,.065],'steel',solid=True)
+    m.box([0,-1.39,0],[1.82,.16,2.48],'rubber',solid=True)
+    for z in [-.77,0,.77]:m.ring([0,-1.18,z],.082,0,1.68,'oxide','x',12)
