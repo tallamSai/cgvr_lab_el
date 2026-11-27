@@ -19,6 +19,9 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
+#include <Jolt/Geometry/ConvexHullBuilder.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
+#include "Physics/ShapeStorage.hpp"
 #include "Core/Controls.hpp"
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
@@ -54,52 +57,71 @@ struct Dynamic {
     BodyID id;
     Pose previous, current;
     MorphMesh accepted;
-    bool kinematic = false;
+    bool kinematic = false, previewShape=false;
 };
+RefConst<JPH::Shape> meshHull(const Array<Vec3> &points,float density,int depth=0){
+    ConvexHullShapeSettings hull(points,0.f);
+    hull.mHullTolerance=.0001f;
+    hull.mDensity=density;
+    auto result=hull.Create();
+    if(result.HasError())return nullptr;
+    auto *convex=static_cast<const ConvexHullShape *>(result.Get().GetPtr());
+    if(convex->GetNumPoints()<ConvexHullShape::cMaxPointsInHull)return result.Get();
+    // Jolt can silently simplify at 256 vertices. Clip the full convex polytope
+    // through its interior; the two closed hulls tile the same volume exactly.
+    ConvexHullBuilder builder(points);
+    const char *error=nullptr;
+    if(depth>=6 || builder.Initialize(INT_MAX,hull.mHullTolerance,error)!=ConvexHullBuilder::EResult::Success)return nullptr;
+    if(builder.GetNumVerticesUsed()<=ConvexHullShape::cMaxPointsInHull)return result.Get();
+    Vec3 centre;float volume;builder.GetCenterOfMassAndVolume(centre,volume);
+    int axis=depth%3;
+    Array<Vec3> halves[2];
+    for(auto v:points){
+        if(v[axis]<=centre[axis])halves[0].push_back(v);
+        if(v[axis]>=centre[axis])halves[1].push_back(v);
+    }
+    for(auto *face:builder.GetFaces()){
+        auto *edge=face->mFirstEdge;
+        do {
+            auto a=points[edge->mStartIdx],b=points[edge->mNextEdge->mStartIdx];
+            if(a[axis]<centre[axis] && b[axis]>centre[axis]){
+                auto cut=a+(b-a)*((centre[axis]-a[axis])/(b[axis]-a[axis]));
+                halves[0].push_back(cut);halves[1].push_back(cut);
+            }
+            edge=edge->mNextEdge;
+        }while(edge!=face->mFirstEdge);
+    }
+    StaticCompoundShapeSettings compound;
+    for(auto &half:halves){
+        auto part=meshHull(half,density,depth+1);
+        if(!part)return nullptr;
+        compound.AddShape(Vec3::sZero(),Quat::sIdentity(),part);
+    }
+    auto joined=compound.Create();
+    if(joined.HasError())return nullptr;
+    return joined.Get();
+}
 RefConst<JPH::Shape> collisionShape(const Editable &o) {
     auto &b = o.shape.collider();
     auto h = .5f * b.dimensions();
     Ref<ConvexShape> result;
     if (!b.sculpted && !b.transitioning) {
         if (b.shape == rs::Shape::Cube)
-            result = new BoxShape(jv(h), std::min(.015f, .3f * std::min({h.x, h.y, h.z})));
+            result = new BoxShape(jv(h), 0.f);
         else if (b.shape == rs::Shape::Sphere && glm::length(h - glm::vec3(h.x)) < .0001f)
             result = new SphereShape(h.x);
         else if (b.shape == rs::Shape::Cylinder && std::abs(h.x - h.z) < .0001f)
-            result = new CylinderShape(h.y, h.x, .01f);
+            result = new CylinderShape(h.y, h.x, 0.f);
     }
     if (result) {
         result->SetDensity(o.spec.density);
         return result.GetPtr();
     }
-    // Deterministic support samples, including exact extrema on each coordinate axis.
     Array<Vec3> points;
-    points.reserve(64);
-    for (int i = 0; i < 64; ++i) {
-        glm::vec3 d{};
-        if (i < 6)
-            d[i / 2] = i % 2 ? -1.f : 1.f;
-        else {
-            float y = 1.f - 2.f * (i - 5.5f) / 58.f, r = std::sqrt(std::max(0.f, 1 - y * y));
-            d = {r * std::cos(i * 2.399963f), y, r * std::sin(i * 2.399963f)};
-        }
-        float best = -FLT_MAX;
-        glm::vec3 support{};
-        for (auto &v : o.shape.geometry().vertices) {
-            float dot = glm::dot(v.position, d);
-            if (dot > best) {
-                best = dot;
-                support = v.position;
-            }
-        }
-        points.push_back(jv(support));
-    }
-    ConvexHullShapeSettings hull(points, .008f);
-    hull.mDensity = o.spec.density;
-    auto built = hull.Create();
-    if (built.HasError())
-        return nullptr;
-    return built.Get();
+    const auto &vertices=o.shape.geometry().vertices;
+    points.reserve(vertices.size());
+    for(const auto &vertex:vertices)points.push_back(jv(vertex.position));
+    return meshHull(points,o.spec.density);
 }
 Quat jq(glm::quat q) { return {q.x, q.y, q.z, q.w}; }
 } // namespace
@@ -174,9 +196,11 @@ Physics::~Physics() {
     UnregisterTypes();
     delete Factory::sInstance;
     Factory::sInstance = nullptr;
+    ShapeStorage::uninstall();
 }
 void Physics::load(const Scene &scene, GeometryLab &lab) {
     std::vector<glm::vec3> lines;
+    ShapeStorage::install(lab.editables().size()+2);
     auto &bi = p->world.GetBodyInterface();
     for (auto &c : scene.colliders) {
         RefConst<JPH::Shape> shape;
@@ -265,6 +289,12 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
         auto &b = p->bodies[i];
         auto &o = lab.editables()[i];
         bool edit = int(i) == lab.selectedIndex() || int(i) == scripted;
+        const bool finishing=b.previewShape;
+        // A drag/stroke is one transaction. Keep the last accepted solid in Jolt until
+        // release; repeated render previews must not cook or allocate physics shapes.
+        bool preview=lab.previewing(i) || o.shape.animating();
+        edit|=preview;
+
         if (edit != b.kinematic) {
             bi.SetMotionType(b.id, edit ? EMotionType::Kinematic : EMotionType::Dynamic,
                              EActivation::Activate);
@@ -273,9 +303,20 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
             if (edit)
                 o.moved = true;
         }
-        if (!o.shape.dirty() && !(edit && o.moved))
+        if(preview){
+            b.previewShape|=o.shape.dirty() || o.moved;
             continue;
-        auto shape = o.shape.dirty() ? collisionShape(o) : bi.GetShape(b.id);
+        }
+        b.previewShape=false;
+        bool rebuild=o.shape.dirty() || finishing;
+        if (!rebuild && !(edit && o.moved))
+            continue;
+        auto shape=bi.GetShape(b.id);
+        if(rebuild){
+            ShapeStorage storage;
+            try{shape=storage.ready()?collisionShape(o):nullptr;}
+            catch(const std::bad_alloc &){shape=nullptr;}
+        }
         bool blocked = !shape;
         if (shape) {
             auto transform = RMat44::sRotationTranslation(jq(o.rotation), jv(o.position))
@@ -289,18 +330,19 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
         if (blocked) {
             lab.rejected(i);
             o.shape = b.accepted;
-            o.shape.uploaded();
+            if(finishing){o.shape.firstDirty=0;o.shape.endDirty=o.shape.geometry().vertices.size();}
+            else o.shape.uploaded();
             o.position = b.current.pos;
             o.rotation = b.current.rot;
             o.moved = true;
             continue;
         }
-        if (o.shape.dirty()) {
+        if (rebuild) {
             bi.SetShape(b.id, shape, true, EActivation::Activate);
             b.accepted = o.shape;
             b.accepted.uploaded();
         }
-        if (edit) {
+        if (edit || finishing) {
             bi.SetPositionAndRotationWhenChanged(b.id, jv(o.position), jq(o.rotation), EActivation::Activate);
             b.previous = b.current = {o.position, o.rotation};
         }

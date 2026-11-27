@@ -117,3 +117,4 @@
 - B2-Lite 5. Blend analytic shapes over the existing grid with M and wheel.
 - B2-Lite 6. Add triangle-picked push and pull with a surface radius ring.
 - B2-Lite 7. Retain fifty exact undo steps per editable object.
+- B2-Lite 8. Cook committed Jolt shapes in preallocated storage and defer continuous previews.
