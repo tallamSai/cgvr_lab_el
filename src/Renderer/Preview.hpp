@@ -11,6 +11,9 @@ class Preview {
     ~Preview();
     Preview(const Preview &) = delete;
     Preview &operator=(const Preview &) = delete;
+    int viewerGroup=-1;
+    bool viewerBeauty=false;
+    void studioBounds(glm::vec3 &low,glm::vec3 &high) const;
     unsigned materialProgram() const { return program; }
     void shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange,bool dynamic=false) const;
     void setEnabled(size_t node,bool enabled);
@@ -50,7 +53,7 @@ class Preview {
     std::vector<unsigned char> touched;
     std::vector<Instance> instances;
     // Mode eligibility is immutable level data. Spatial culling remains per draw.
-    std::array<std::vector<size_t>,8> candidates;
+    std::array<std::vector<size_t>,9> candidates;
     std::array<std::vector<size_t>,2> casterLists;
     mutable std::vector<size_t> visible;
     mutable FrameStream matrices;

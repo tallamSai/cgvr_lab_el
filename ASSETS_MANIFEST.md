@@ -101,3 +101,18 @@ The data layouts are `"assets/levels/foundation.json"` and `"assets/levels/mater
 - `assets/ui/thermal-scale.png` and `assets/ui/depth-scale.png` — original local scale artwork, project author REALITY SHIFT, project-owned, no external URL or third-party attribution. Used by the thermal and depth HUD.
 
 - `assets/ui/edit-font.png` — original 5×7 pixel alphabet drawn for the edit panel. Project author REALITY SHIFT, CC0, no external source or attribution required.
+
+## G5C chamber hardware
+
+Geometry, collider data and actuated parts by the REALITY SHIFT project, distributed under CC0. Suggested credit “Chamber hardware by REALITY SHIFT.” All are original procedural assets. The former inspection blocks above remain in the historical asset directory. [Generator and source recipes](tools/room_props.py)
+
+Each identifier below names three files `assets/props/<id>.0.glb`, `.1.glb` and `.2.glb` (near, medium and far) and one `assets/props/<id>.json` descriptor. Instances and puzzle signals are in the [foundation chamber](assets/levels/foundation.json).
+
+- `security_door`, `switch_panel`, `service_panel` — security alcove, thermal interlock and wire contact.
+- `cabinet`, `pass_key`, `locker` — three archive units, the first unit's key, and the equipment locker.
+- `pedestal`, `generator` — square gauge pedestal and sphere intake.
+- `container`, `energy_cell` — sealed transfer case with a mode-revealed core.
+- `portal`, `stabilizer`, `bridge_bay` — transit ring, wire-only cylinder receiver and pit platforms.
+- `assets/props/nameplates.png` and `nameplates.ktx2` — original 1K enamel identification atlas, BC7 sRGB with mipmaps. Art and pixel alphabet by REALITY SHIFT, CC0. Used on twelve prop families. [Source](tools/room_props.py)
+- Metal 009 by ambientCG / Lennart Demes, CC0. The shared 1K base colour (BC7 sRGB), tangent normal (BC5) and ORM (BC7 linear) listed above supply the prop surface finish. [Publisher](https://ambientcg.com/view?id=Metal009)
+- `assets/props/liner_Color.png`, `liner_ORM.png` and their KTX2 counterparts — 1K recessed-panel variants derived from ambientCG Metal 009. REALITY SHIFT adds deterministic edge grime, roughness and cavity occlusion for the cabinet, locker, transfer case and pit liner. CC0. [Original surface](https://ambientcg.com/view?id=Metal009)

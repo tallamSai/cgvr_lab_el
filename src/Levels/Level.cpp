@@ -1,5 +1,6 @@
 #include "Levels/Level.hpp"
 #include <map>
+#include <set>
 #include "Assets/Import.hpp"
 #include <nlohmann/json.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -21,12 +22,23 @@ fs::path resourceRoot() {
     }
     throw std::runtime_error("Place assets and shaders beside the executable or in its project tree");
 }
-Scene loadLevel(const fs::path &assets, const fs::path &level) {
+static Scene load(const fs::path &assets, const fs::path &level,bool viewer) {
     std::ifstream input(level);
     if (!input)
         throw std::runtime_error("Cannot open level: " + level.string());
     nlohmann::json j;
     input >> j;
+    if(viewer){
+        for(auto key:{"models","colliders","strips","sockets","manipulables"})j[key]=nlohmann::json::array();
+        j.erase("glass");
+        std::set<std::string> ids;
+        auto gallery=nlohmann::json::array();
+        for(auto item:j.at("props"))if(ids.insert(item.at("id").get<std::string>()).second){
+            item["position"]={0,0,0};gallery.push_back(item);
+        }
+        j["props"]=gallery;
+        j["lights"]=nlohmann::json::parse(R"([{"type":"point","position":[-2,3,3],"color":[0.85,0.94,1],"intensity":54,"range":15,"shadow":true},{"type":"point","position":[2,2,-2],"color":[1,0.77,0.53],"intensity":35,"range":14},{"type":"directional","position":[0,3,2],"color":[1,1,1],"intensity":1.3,"range":1,"direction":[-0.3,-0.6,-1]}])");
+    }
     Scene scene;
     Import loader;
     auto v = [](const nlohmann::json &a) {
@@ -96,6 +108,8 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
         }
     }
     // Prop geometry, joints, control points and collision volumes share the authored metre origin.
+    // Cabinets share immutable mesh/material indices; each placement keeps its own joints and modes.
+    std::map<fs::path,std::pair<size_t,size_t>> importedProps;
     for(const auto &item:j.value("props",nlohmann::json::array())){
         const std::string id=item.at("id"),name=item.at("name");
         const auto origin=v(item.at("position"));
@@ -112,11 +126,30 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
                 fields.contains("axis")?v(fields["axis"]):glm::vec3(0,1,0),glm::radians(fields.at("angle").get<float>())});
         }
         auto policy=modeFields(item,{});
+        int group=-1;
+        if(viewer){group=int(scene.viewItems.size());scene.viewItems.push_back({id});}
         for(int lod=0;lod<3;++lod){
             size_t first=scene.nodes.size();
-            loader.append(scene,assets/"props"/(id+"."+std::to_string(lod)+".glb"),glm::translate(glm::mat4(1),origin),name);
+            const auto path=assets/"props"/(id+"."+std::to_string(lod)+".glb");
+            const auto placementMatrix=glm::translate(glm::mat4(1),origin);
+            auto cached=importedProps.find(path);
+            if(cached==importedProps.end()){
+                loader.append(scene,path,placementMatrix,name);
+                importedProps.emplace(path,std::make_pair(first,scene.nodes.size()));
+            }else{
+                auto [begin,end]=cached->second;
+                for(size_t k=begin;k<end;++k){
+                    Node copy=scene.nodes[k];
+                    if(k==begin){copy.name=name;copy.local=copy.world=placementMatrix;}
+                    else{
+                        copy.parent=int(first+(size_t(copy.parent)-begin));
+                        copy.world=scene.nodes[copy.parent].world*copy.local;
+                    }
+                    scene.nodes.push_back(std::move(copy));
+                }
+            }
             for(size_t n=first;n<scene.nodes.size();++n){
-                auto &node=scene.nodes[n];node.lod=lod;node.lodOrigin=origin;
+                auto &node=scene.nodes[n];node.lod=lod;node.lodOrigin=origin;node.viewerGroup=group;
                 node.lodRadius=item.value("lodRadius",1.f);node.modes=policy;
                 if(!desc.at("parts").contains(node.name))continue;
                 const auto &part=desc.at("parts").at(node.name);
@@ -134,11 +167,21 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
             std::string part=box.at("part");if(joints.count(part))c.joint=joints.at(part);
             scene.colliders.push_back(c);
         }
-        for(const auto &ctrl:item.value("controls",nlohmann::json::array())){
+        const auto controls=item.value("controls",nlohmann::json::array());
+        int sequence=-1;
+        if(item.contains("sequenceOutput")){
+            sequence=int(scene.props.sequences.size());
+            scene.props.sequences.push_back({slot(item.at("sequenceOutput")),int(controls.size())});
+        }
+        std::set<int> orders;
+        for(const auto &ctrl:controls){
+            const int order=ctrl.value("order",0);
+            if(sequence>=0 && (order<1 || order>int(controls.size()) || !orders.insert(order).second))
+                throw std::runtime_error("Invalid switch order in "+name);
             auto m=modeFields(ctrl,policy);if(!ctrl.contains("interactable"))m.interactable.fill(true);
             auto part=ctrl.value("part",std::string{});
             scene.props.controls.push_back({origin+v(ctrl.at("point")),m,slot(ctrl.at("signal")),
-                ctrl.value("order",0),joints.count(part)?joints.at(part):-1});
+                order,joints.count(part)?joints.at(part):-1,sequence});
         }
     }
     auto &rig = scene.lighting;
@@ -218,4 +261,6 @@ Scene loadLevel(const fs::path &assets, const fs::path &level) {
     }
     return scene;
 }
+Scene loadLevel(const fs::path &assets,const fs::path &level){return load(assets,level,false);}
+Scene loadPropStudio(const fs::path &assets){return load(assets,assets/"levels/foundation.json",true);}
 } // namespace rs

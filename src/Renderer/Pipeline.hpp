@@ -38,6 +38,7 @@ class Pipeline {
   public:
     explicit Pipeline(const std::filesystem::path &root);
     ~Pipeline();
+    void refreshStudio(){pendingProbe=true;shadowDirty=3;dynamicFaces=127;}
     void updateLight(int index, const Light &light);
     void load(const Lighting &, const std::filesystem::path &root);
     void render(Preview &, Telemetry &, int w, int h, const glm::mat4 &view, glm::vec3 eye, bool measure);

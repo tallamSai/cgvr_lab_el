@@ -22,9 +22,9 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 
 - [ ] From spawn, look toward the far wall. Press **1** and find the green wireframe button behind the left inspection cover. Change line thickness with the brackets.
 - [ ] Press **2**. On the right mounting rail, the three switches progress left to right from 35 to 55 to 80 °C. Compare them with the scale and inspect the subtle shimmer and hot bloom up close.
-- [ ] Face the cabinet at **(−5, 0.5, 3)** from the aisle. Press **3**. Check the cyan key through the cabinet and inspect the rim at a grazing angle. Put the neighbouring opaque locker between the camera and the key and check that it occludes the key.
-- [ ] Press **4**. Near surfaces are pale, distant surfaces dark. Each contour marks one metre of axial depth. Find the raised diamond at the left end of the switch rail.
-- [ ] Press **Q**. Confirm the key, inspection button and depth marker disappear. Repeat the four keys quickly, ending with Q. Check that the camera stays put and Normal returns after a single dissolve.
+- [ ] Face the cabinet at **(−5, 0.5, 3)** from the aisle. Press **3**. Check the cyan key through the cabinet and inspect the rim at a grazing angle. Move until an opaque wall or prop stands between the camera and the cabinet and check that it occludes the key.
+- [ ] Press **4**. Near surfaces are pale, distant surfaces dark. Each contour marks one metre of axial depth. Find the recessed release on the front of the sealed transfer case.
+- [ ] Press **Q**. Confirm the key, inspection button and case release disappear. Repeat the four keys quickly, ending with Q. Check that the camera stays put and Normal returns after a single dissolve.
 - [ ] In each settled mode press **F12**. Open the corresponding `screenshots/<mode>-<timestamp>.png` and check the view and legend. For AC acceptance run the same High path with `--bench --preset High --mode N` for N = 0 through 4 and compare `mode_gpu_ms` with 8 ms.
 
 **Input ownership.** Tab and F11 are reserved game controls. In free mode, ImGui can take mouse and keyboard input, including text editing. In captured mode, the game reads GLFW's focused key state and relative cursor events, and the debug overlay is read-only. On Windows the game checks that the raw mouse registration targets its own window. If registration fails, GLFW's disabled-cursor relative motion remains available.
@@ -43,7 +43,7 @@ With the cursor free in Debug, expand **Renderer**. Toggle one control at a time
 - [ ] Toggle **Floor SSR** and **Room reflections** on the glossy floor. Strafe sideways and check reflection edges and the transition to the probe. SSR is off on Low.
 - [ ] Toggle **Volumetric fog**, **Bloom** and **Auto exposure** near the warm light. Check shaft softness, bright detail and exposure settling. Fog is off on Low and Medium.
 - [ ] Toggle **Refractive glass** in front of the crate. Compare straight edges behind the pane while moving sideways, then view the pane at a grazing angle.
-- [ ] Toggle **MSAA**, **ACES**, **Vignette**, **Film grain**, **Chromatic aberration** and **Grading LUT**. Check edge stability and clue legibility. Check all four labelled placeholder blocks.
+- [ ] Toggle **MSAA**, **ACES**, **Vignette**, **Film grain**, **Chromatic aberration** and **Grading LUT**. Check edge stability and clue legibility. Inspect the metal and painted edges of the cabinets, locker, generator and portal.
 
 ## Manual checks
 
@@ -55,7 +55,7 @@ With the cursor free in Debug, expand **Renderer**. Toggle one control at a time
 - [ ] Toggle VSync with V and cycle the cap with F. Use AC power for acceptance measurements.
 - [ ] Run `& ".\build\Debug\RealityShift.exe"`. With **MOUSE FREE** visible, use **Asset preview pass** to hide and restore the geometry. Disabling the pass should give zero opaque draws. When enabled, visible draws depend on the camera frustum and instance groups. Inspect the graph, P99, 1% low, GPU P99 and triangle count after warm-up.
 - [ ] Run `& ".\build\Debug\RealityShift.exe" --level "materials.json"`. From left to right the samples are concrete, blue painted plate, tiles and brushed steel. Compare **Base colour**, **World normal** and **AO / rough / metal**. In **Emissive**, only the second panel should emit. Four scene draws and eight triangles are expected.
-- [ ] In the default level, turn around to inspect the four temporary blocks. Their faces identify the cabinet, locker, generator and portal art requests.
+- [ ] Inspect the cabinets, locker, generator and portal from the aisle, then walk around each accessible side.
 - [ ] Press **F12**. A timestamped PNG, including the overlay in Debug, appears under `"screenshots/"`. For a repeatable capture run `& ".\build\Debug\RealityShift.exe" --borderless --no-vsync --cap 144 --warmup 240 --frames 1800 --capture`. A synchronous readback occurs for the capture.
 - [ ] Press **Esc**, select **Quit**, then press **Enter**. Check the final framebuffer dimensions, scene statistics and `gl_errors=0` in the terminal. Launch again with `--profile` to write per-frame CPU timing phases under `"build/"`. Use a separate run from screenshots for performance diagnosis.
 - [ ] Rebuild each configuration using `& ".\build.cmd" Debug` and `& ".\build.cmd" Release`. Run `python -B "tools/audit_kit.py"` to reproduce the mesh audit.
@@ -82,7 +82,7 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 - **Esc** opens Pause. Up/down select an option, left/right change it, Enter activates it. Sensitivity, invert Y, FOV, automatic quality, cap and first-use hints persist on normal exit.
 - From the project folder run `".\build\Release\RealityShift.exe" --edit-test` in Command Prompt. Expect five PASS lines and exit code 0.
 
-- [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only diamond against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
+- [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only case release against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
 - [ ] On AC, compare High runs with `--bench --preset High --mode 0` and with `--morph` added. `morph_cpu_ms` is mean CPU deformation plus upload submission per measured frame. `morph_active_ms` averages frames that upload vertices; `morph_max_ms` is the slowest update and `upload_bytes` is the run total.
 
 ## Stage 2C physics and thermal checks
@@ -97,3 +97,13 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 - [ ] In a `--bench --governor` result, check `start_tier`, `start_render_scale`, `start_msaa`, and `low_1pct_skipped_frames`. Only the 1% low omits the first three seconds of the measured path.
 - [ ] On AC run the High Normal path alone, with `--morph`, with `--phys`, and with `--governor`. Baseline benches are uncapped with fixed quality. The governor run also uses the uncapped bench path to expose GPU load.
 - [ ] For the physics drop study check that all three bodies sleep and inspect maximum penetration in metres. Compare `physics_ms` with 1 ms. For moving shadows compare `cpu_shadow_ms` and `shadow_gpu_ms` with 1 ms. NVML fields summarize mean graphics clock, device maximum clock, peak sampled temperature and the union of sampled throttle flags.
+
+## G5C prop inspection
+
+- From the repository in Command Prompt, run `".\build\Release\RealityShift.exe" --prop-viewer`. Left/Right selects hardware, left-drag orbits, Up/Down zooms and Space toggles the mechanism. Q selects Normal, 1 Wire, 2 Thermal, 3 X-ray and 4 Depth. V previews all materials, including hidden components. Esc exits.
+- `".\build\Release\RealityShift.exe" --prop-sheets` exports one PNG per family to `screenshots/props/`. Read across the top for Normal, Wire, Thermal and across the bottom for X-ray, Depth and the actuated material inspection. Empty tiles show mode-exclusive hardware being hidden.
+- In the chamber, aim at each cabinet or locker handle and press **E**. Check that the door, its fittings and collider turn together. Look through the first cabinet in X-ray, then open it and change to Normal. The archive key is X-ray only.
+- In Thermal, press the three switches with **E** in order of increasing temperature. A wrong press clears the sequence. Completing it releases the security door and changes its reader from red to green.
+- Use Wire for the service contact and Depth for the case release. Inspect the cell through the case window in Thermal and X-ray. Check that it disappears in the other three modes even with the lid raised.
+- Seat the 40 cm cube at the pedestal and a 50 cm sphere at the generator. Compare the idle and powered lamps. Seat a 50 cm cylinder at the wire-only receiver to light the portal ring. Test the 2.4 m beam across the maintenance pit in Walk.
+- Approach to 0.3 m and inspect bevels, fittings, labels, joints and edge wear. Step back through both LOD changes and inspect silhouettes. Use the interactive viewer to inspect rear and underside surfaces.

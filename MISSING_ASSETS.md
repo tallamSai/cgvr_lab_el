@@ -1,15 +1,5 @@
-# Assets requested from the project owner
+# External prop models
 
-Please provide the individual glTF 2.0 exports below and their source and licence records. GLB with embedded images is preferred. The inspection scene already loads a clearly marked temporary block for each entry. The labels are baked into the block faces and remain visible in Release. No puzzle logic depends on these files.
+All 13 G5C prop families have project-authored glTF models. The chamber uses the completed cabinet, locker, generator and portal in place of their original inspection blocks. No external model or texture is outstanding for G5C.
 
-Use metres, +Y up, an upright ground-contact root, outward normals, usable tangent UVs and triangle meshes. Supply 1K base colour (sRGB), OpenGL normal and packed linear occlusion/roughness/metallic maps. Emissive colour is sRGB. Reuse the kit trim sheets where practical. The dimensions and triangle counts below are authoring targets.
-
-- **Cabinet for room 1** — painted steel instrument cabinet, about 1.1 × 1.0 × 0.55 m (width × height × depth), up to 3,000 triangles. Model its hollow interior, shelf and separate hinged door. The kit chest has a lid and different proportions. The inspection block is `"assets/inspection/temporary_cabinet.glb"`. The linked CC-BY collection is a possible donor if a single unit fits the budget and has a usable pivot. [Lockers by TheThorns](https://sketchfab.com/3d-models/lockers-088b3a5563ec47cda68d9b68b40fcf9a)
-- **Locker for room 2** — upright laboratory equipment locker, about 0.75 × 2.0 × 0.6 m, up to 4,000 triangles. Provide an interior and a separate door with a hinge pivot. The inspection block is `"assets/inspection/temporary_locker.glb"`. [Metal Locker by Ropez3D, CC-BY](https://sketchfab.com/3d-models/metal-locker-game-ready-pbr-08e3957589cd4d219854de3651f6ec21)
-- **Generator for room 2** — floor-standing power unit with an accessible sphere intake, about 1.6 × 1.2 × 0.9 m, up to 15,000 triangles. Include an independently addressable emissive indicator and a named socket or documented socket origin. The inspection block is `"assets/inspection/temporary_generator.glb"`. [Sci-fi Generator by Eh, CC-BY](https://sketchfab.com/3d-models/sci-fi-generator-685fc34284574996b09ae0f826367e90)
-- **Portal frame for room 3** — walk-through lab gateway, about 2.8 × 3.0 × 0.35 m, clear opening at least 1.2 × 2.1 m, up to 9,000 triangles. Keep frame, emissive strips and aperture separate. The inspection block is `"assets/inspection/temporary_portal.glb"`. [Sci-Fi Portal Gateway by Igrium, CC-BY](https://sketchfab.com/3d-models/sci-fi-portal-gateway-58d2570e88c642bba8ef92f3175391cf)
-
-The locker, generator and portal download API calls returned HTTP 401 without an authenticated Sketchfab session. Their public listings establish candidates. Their exported scale, UVs, hierarchy and texture details still need inspection. For a supplied CC-BY asset, include its creator, title, original URL, licence version and modification history.
-
-The 4 m modular top panel uses the kit's double-sided platform rotated 180 degrees for ceiling inspection. A purpose-built service ceiling with removable access panels is an optional art upgrade. The kit's two-part door, chest, item holder, terminal, pipe column, light and crate are in the manifest.
-
+The individual locker, generator and portal candidates investigated during Stage 1 required authenticated downloads. None were imported. See [the asset manifest](ASSETS_MANIFEST.md) for the original meshes, workshop nameplates and shared CC0 surface material actually used.

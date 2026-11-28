@@ -1,4 +1,5 @@
 #include "UI/Telemetry.hpp"
+#include "UI/PropViewer.hpp"
 #include "UI/CameraStatus.hpp"
 #include "UI/EditHud.hpp"
 #include "Geometry/GeometryLab.hpp"
@@ -52,6 +53,7 @@ int main(int argc, char **argv) {
     int preset = 2;
     bool physBench=false,dropStarted=false;
     bool benchGovernor=false,capExplicit=false;
+    bool propViewer=false, sheets=false;
     bool morphSequence=false;
     double morphStart=-1;
     rs::ViewMode initialMode = rs::ViewMode::Normal;
@@ -59,6 +61,7 @@ int main(int argc, char **argv) {
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
+            if(a=="--prop-viewer" || a=="--prop-sheets"){propViewer=true;sheets |= a=="--prop-sheets";continue;}
             if(a=="--phys"){physBench=true;continue;}
             if (a == "--governor"){benchGovernor=true;continue;}
             if (a == "--morph") {morphSequence=true;continue;}
@@ -164,6 +167,7 @@ int main(int argc, char **argv) {
         glfwWindowHint(GLFW_POSITION_Y, 0);
         borderless = false;
     }
+    if(sheets){widthHint=512;heightHint=384;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);}
     GLFWwindow *w =
         glfwCreateWindow(widthHint, heightHint, "REALITY SHIFT | Asset inspection", nullptr, nullptr);
     if (!w) {
@@ -186,6 +190,12 @@ int main(int argc, char **argv) {
         if (optimus)
             std::printf("NvOptimusEnablement=%lu\n", *optimus);
         const auto root = rs::resourceRoot();
+        if(propViewer){
+            rs::runPropViewer(root,w,sheets);
+            glfwDestroyWindow(w);
+            glfwTerminate();
+            return errors.load()?1:0;
+        }
         const auto assets = root / "assets";
         auto loading = std::async(std::launch::async, rs::loadLevel, assets, assets / "levels" / levelName);
         rs::Pipeline pipeline(root);

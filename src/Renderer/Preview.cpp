@@ -164,6 +164,7 @@ void Preview::upload(Scene scene) {
     });
     for(size_t k=0;k<instances.size();++k){
         const auto &i=instances[k]; const auto &m=nodes[i.node].modes;
+        if(nodes[i.node].viewerGroup>=0)candidates[8].push_back(k);
         for(int mode=0;mode<5;++mode){
             if(!m.visible(ViewMode(mode)))continue;
             int list=mode;
@@ -228,6 +229,14 @@ void Preview::updateBounds(Instance &i) {
     i.extent = glm::abs(glm::vec3(m[0])) * half.x + glm::abs(glm::vec3(m[1])) * half.y +
                glm::abs(glm::vec3(m[2])) * half.z;
     i.flipped = glm::determinant(glm::mat3(m)) < 0;
+}
+void Preview::studioBounds(glm::vec3 &low,glm::vec3 &high) const {
+    low=glm::vec3(1e6f);high=-low;
+    for(auto &i:instances){
+        const auto &n=nodes[i.node];
+        if(n.viewerGroup!=viewerGroup || n.lod!=0 || !n.enabled)continue;
+        low=glm::min(low,i.center-i.extent);high=glm::max(high,i.center+i.extent);
+    }
 }
 void Preview::setEnabled(size_t node,bool enabled){
     if(nodes[node].enabled==enabled)return;
@@ -323,15 +332,15 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
     const glm::vec4 planes[] = {w + x, w - x, w + y, w - y, z, w - z};
     visible.clear();
     auto *stream = static_cast<std::byte *>(matrices.acquire(GL_SHADER_STORAGE_BUFFER, 4));
-    const int list=layer<0 ? 7 : layer>0 ? 4+layer : int(mode);
+    const int list=layer<0 ? 7 : viewerBeauty && mode==ViewMode::Normal ? 8 : layer>0 ? 4+layer : int(mode);
     for (size_t k : candidates[list]) {
         const auto &i = instances[k];
         const auto &node=nodes[i.node];
-        if(!node.enabled)continue;
+        if(!node.enabled || node.viewerGroup!=viewerGroup)continue;
         if(node.lod>=0){
             float distance=glm::distance(glm::vec3(eyeTime),node.lodOrigin);
             int desired=distance<node.lodRadius*4?0:distance<node.lodRadius*9?1:2;
-            if(node.lod!=(layer<0?1:desired))continue;
+            if(node.lod!=(viewerGroup>=0?0:layer<0?1:desired))continue;
         }
         bool outside = false;
         for (auto plane : planes) {
@@ -424,7 +433,7 @@ void Preview::shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange
     glm::vec4 planes[]={w+x,w-x,w+y,w-y,z,w-z};
     for(size_t id:casterLists[dynamic]){
         const auto &inst=instances[id];
-        if(!nodes[inst.node].enabled || (nodes[inst.node].lod>=0 && nodes[inst.node].lod!=1))continue;
+        if(nodes[inst.node].viewerGroup!=viewerGroup || !nodes[inst.node].enabled || (nodes[inst.node].lod>=0 && nodes[inst.node].lod!=1))continue;
         const auto &g=geometry[inst.mesh];
         bool outside=false;
         for(auto p:planes)if(glm::dot(glm::vec3(p),inst.center)+p.w+glm::dot(glm::abs(glm::vec3(p)),inst.extent)<0){outside=true;break;}

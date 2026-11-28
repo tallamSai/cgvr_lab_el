@@ -8,6 +8,9 @@ imgui.ini
 *.user
 __pycache__/
 
-/screenshots/
+/screenshots/*
+!/screenshots/props/
+/screenshots/props/*
+!/screenshots/props/*.png
 /settings.json
 /settings.json.*.tmp

@@ -46,7 +46,7 @@ struct Material {
 };
 struct Node {
     bool pressable = false, enabled=true;
-    int lod=-1;
+    int lod=-1,viewerGroup=-1;
     glm::vec3 lodOrigin{};
     float lodRadius=1;
     ModeVisibility modes;
@@ -60,14 +60,15 @@ struct SocketSpec {std::string name,shape;glm::vec3 position{},dimensions{},tole
 struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{};float density=160.f;ModeVisibility modes; };
 struct PropJoint {int signal=-1;glm::vec3 pivot{},axis{0,1,0};float angle=0,phase=0;};
 struct PropNode {size_t node;glm::mat4 rest;int joint=-1,signal=-1;bool when=true;};
-struct PropControl {glm::vec3 point;ModeVisibility modes;int signal=-1,order=0,joint=-1;};
+struct PropControl {glm::vec3 point;ModeVisibility modes;int signal=-1,order=0,joint=-1,sequence=-1;};
 struct PropRig {
     std::vector<std::string> names;
     std::vector<unsigned char> signals;
     std::vector<PropJoint> joints;
     std::vector<PropNode> nodes;
     std::vector<PropControl> controls;
-    int nextSwitch=1;
+    struct Sequence {int output,length,next=1;};
+    std::vector<Sequence> sequences;
     int slot(const std::string &name){
         if(name.empty())return -1;
         for(size_t i=0;i<names.size();++i)if(names[i]==name)return int(i);
@@ -76,6 +77,8 @@ struct PropRig {
 };
 struct StaticCollider {int joint=-1;std::string name;glm::vec3 center{},size{};std::vector<glm::vec3> hull;};
 struct Scene {
+    struct ViewItem {std::string id;};
+    std::vector<ViewItem> viewItems;
     PropRig props;
     std::vector<StaticCollider> colliders;
     std::vector<SocketSpec> sockets;

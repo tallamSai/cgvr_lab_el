@@ -9,15 +9,30 @@
 #include <stdexcept>
 namespace rs {
 void GeometryLab::press(size_t index){
-    auto &button=buttons.at(index);auto id=button.propControl;
-    if(id<0){button.pressed=!button.pressed;return;}
-    auto &ctrl=props.controls[id];
-    if(ctrl.order){
-        if(props.nextSwitch>3)return;
-        if(ctrl.order==props.nextSwitch){props.signals[ctrl.signal]=button.pressed=true;++props.nextSwitch;}
-        else{props.nextSwitch=1;for(auto &b:buttons)if(b.propControl>=0 && props.controls[b.propControl].order)props.signals[props.controls[b.propControl].signal]=b.pressed=false;}
-        if(props.nextSwitch==4)for(size_t i=0;i<props.names.size();++i)if(props.names[i]=="door_open")props.signals[i]=1;
-    }else{props.signals[ctrl.signal]^=1;button.pressed=props.signals[ctrl.signal]!=0;}
+    auto &button=buttons.at(index);
+    if(button.propControl<0){button.pressed=!button.pressed;return;}
+    const auto &ctrl=props.controls[button.propControl];
+    if(ctrl.sequence<0){
+        props.signals[ctrl.signal]^=1;
+        button.pressed=props.signals[ctrl.signal]!=0;
+        return;
+    }
+    auto &sequence=props.sequences[ctrl.sequence];
+    if(sequence.next>sequence.length)return;
+    if(ctrl.order!=sequence.next){
+        sequence.next=1;
+        for(auto &other:buttons){
+            if(other.propControl<0)continue;
+            const auto &member=props.controls[other.propControl];
+            if(member.sequence!=ctrl.sequence)continue;
+            other.pressed=false;
+            props.signals[member.signal]=0;
+        }
+        return;
+    }
+    button.pressed=true;
+    props.signals[ctrl.signal]=1;
+    if(++sequence.next>sequence.length)props.signals[sequence.output]=1;
 }
 void GeometryLab::load(Scene &scene) {
     props=scene.props;
