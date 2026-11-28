@@ -411,6 +411,19 @@ size_t GeometryLab::update(Preview &preview, float dt) {
     checkMatches = false;
     return bytes;
 }
+const char *GeometryLab::toolHint() const{
+    if(enteringSize())return "Enter apply   Esc cancel";
+    if(brushing())return "Click sculpt   Wheel radius   F done";
+    if(morphAllowed())return "M change shape   F done";
+    if(objects[selected].spec.tool==EditTool::StretchAxis)return "Drag to stretch   Wheel step   F done";
+    return "Drag a handle   Wheel resize   F done";
+}
+const char *GeometryLab::toolHelp() const{
+    if(!editing())return "F reshape a marked object   E use   H close";
+    if(morphAllowed())return "M change shape   Backspace reset   H close";
+    if(objects[selected].spec.tool==EditTool::StretchAxis)return "Wheel stretch   Enter exact length   H close";
+    return "Select a handle   Enter exact size   H close";
+}
 void GeometryLab::hud(char *text, size_t length) const {
     if (!editing()) {
         text[0] = 0;
@@ -429,15 +442,12 @@ void GeometryLab::hud(char *text, size_t length) const {
         std::snprintf(text, length, "%s   Brush radius %.0f cm", o.spec.name.c_str(), sigma * 100);
         return;
     }
-    std::snprintf(text, length,
-                  "%s | %s\nCurrent  %.3f x %.3f x %.3f m\nNeed %s %.3f x %.3f x %.3f m  %s\nAxis %c   "
-                  "%s %.0f%%",
-                  o.spec.name.c_str(), shapeNames[int(o.shape.targetShape())], d.x, d.y, d.z,
-                  shapeNames[int(s.shape)], required.x, required.y, required.z,
-                  s.matched             ? "MATCHED - SEATED"
-                  : s.dimensionsMatched ? "MATCHED"
-                                        : "open",
-                  "XYZ"[axis], o.shape.blend() <= 1 ? "Cube to sphere" : "Sphere to cylinder",
-                  100 * (o.shape.blend() <= 1 ? o.shape.blend() : o.shape.blend() - 1));
+    if(morphAllowed()){
+        std::snprintf(text,length,"%s\\n%s  >  %s%s",o.spec.name.c_str(),shapeNames[int(o.shape.targetShape())],
+                      shapeNames[int(s.shape)],s.matched?"   Seated":"");
+    }else{
+        std::snprintf(text,length,"%s\\n%c %.3f m   Goal %.3f m%s",o.spec.name.c_str(),"XYZ"[axis],
+                      d[axis],required[axis],s.matched?"   Seated":"");
+    }
 }
 } // namespace rs

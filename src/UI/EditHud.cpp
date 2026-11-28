@@ -84,9 +84,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
                            : !lab.editing()
                                ? (lab.aimed >= 0 ? (lab.canLift ? "F edit   E pick up" : "F edit")
                                                  : "Aim at an object   H help")
-                           : lab.enteringSize() ? "Enter apply   Esc cancel"
-                           : lab.brushing()     ? "Left push   Right pull   Wheel radius   B resize   F done"
-                                                : "Drag handle   Wheel resize   F done   H help";
+                           : lab.toolHint();
         if(lab.deniedTime>0 && (lab.lastView==ViewMode::Normal || lab.lastView==ViewMode::Wire))hint="Can't reshape this";
         int hintWidth = int(std::strlen(hint)) * 10 + 20;
         panel(std::max(0, (w - hintWidth) / 2), h - 45, hintWidth, 28);
@@ -108,6 +106,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
                                   int((unsigned(d.y) << 16) | (unsigned(d.x) & 65535u))};
             };
             for (int k = 0; k < 3; ++k) {
+                if(!lab.axisAllowed(k))continue;
                 auto point = project(lab.face(k, lab.faceSign(k, eye)));
                 auto &target = lab.socketEntities()[o.socket].spec;
                 float actual = o.shape.collider().dimensions()[k], gap = actual - target.dimensions[k];
@@ -146,17 +145,11 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
             label(left + 8, 20, details);
         }
         if (lab.help) {
-            const char *help =
-                "H close help\nWASD move   G fly or walk   Space jump\nTab capture mouse   E pick up or "
-                "drop\n1 wire   2 thermal   3 x-ray   4 depth   Q normal\nAim and press F to edit. F again "
-                "to finish.\nX Y Z select axis   Wheel resize   T wheel move\nShift 1 mm   Ctrl 10 cm   Alt "
-                "free resize\nEnter exact size in m or cm   M cycle shape\nM wheel blend   Shift finer   B "
-                "brush\nLeft push   Right pull   Brush wheel radius\nCtrl Z undo   Ctrl Y redo   Esc "
-                "pause\nBackspace restores the starting shape and position";
-            panel(10, 16, 516, 214);
+            const char *help=lab.toolHelp();
+            panel(10,16,int(std::strlen(help))*10+24,34);
             label(20, 22, help);
         }
-        if (play.hints && play.hint >= 0) {
+        if (play.hints && play.hint >= 0 && !lab.editing() && !lab.help) {
             const char *tips[] = {"1 to 4 change view   Q returns to normal",
                                   "Drag a face to match the ghost. F when done.",
                                   "Carry to the ghost. E to set down."};

@@ -74,6 +74,8 @@ class GeometryLab {
     int faceSign(int k, glm::vec3 eye) const;
     int axisIndex() const { return axis; }
     float step = .01f;
+    const char *toolHint() const;
+    const char *toolHelp() const;
     void hud(char *text, size_t length) const;
 
   private:

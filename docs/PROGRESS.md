@@ -147,3 +147,5 @@
 - G5D 2. Resize handles, wheel, numeric entry and morph cycling consult the active puzzle tool. Cylinder morph uses a direct radial transition.
 
 - G5D 3. Player history reserves 10 entries, developer history 50. Brush, translation, free blend and scripted sculpt inspection require --dev.
+
+- G5D 4. Context bar and H help derive from editTools; axis readouts and handles are limited to the permitted dimensions.
