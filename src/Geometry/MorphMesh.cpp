@@ -78,7 +78,8 @@ void MorphMesh::evaluate() {
     for (size_t i = 0; i < original.size(); ++i) {
         const auto &t = targets[i];
         glm::vec3 surface;
-        if (blendValue == std::floor(blendValue))
+        if(radialPath)surface=glm::mix(t[0],t[2],blendValue*.5f);
+        else if (blendValue == std::floor(blendValue))
             surface = t[int(blendValue)];
         else if (blendValue < 1) {
             // A radial Lp ball tends to a cube as p approaches infinity and is a sphere at p=2.
@@ -230,6 +231,7 @@ void MorphMesh::sampleBlend(float value) {
     blendValue = glm::clamp(value, 0.f, 2.f);
     weights = {std::max(1.f - blendValue, 0.f), 1.f - std::abs(blendValue - 1.f),
                std::max(blendValue - 1.f, 0.f)};
+    if(radialPath)weights={1.f-blendValue*.5f,0,blendValue*.5f};
     bounds.shape = Shape(int(std::round(blendValue)));
     bounds.transitioning = animating() || blendValue != std::round(blendValue);
     evaluate();

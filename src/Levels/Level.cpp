@@ -255,7 +255,12 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
             auto tool=item.at("editTools");
             if(tool=="resize")spec.tool=EditTool::Resize;
             else if(tool=="morph")spec.tool=EditTool::Morph;
-            else if(tool=="stretchAxis")spec.tool=EditTool::StretchAxis;
+            else if(tool=="stretchAxis"){
+                spec.tool=EditTool::StretchAxis;
+                const std::string axis=item.at("stretchAxis");
+                if(axis.size()!=1 || axis[0]<'x' || axis[0]>'z')throw std::runtime_error("Invalid stretchAxis");
+                spec.axis=axis[0]-'x';
+            }
             else throw std::runtime_error("Unknown editTools on "+spec.name);
         }
     }

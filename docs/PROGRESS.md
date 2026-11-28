@@ -143,3 +143,5 @@
 - G5D 0. Verified clean main at 7c5157d before changes.
 
 - G5D 1. Four declared puzzle bodies in player mode. Test fixtures require --dev and lack edit permission.
+
+- G5D 2. Resize handles, wheel, numeric entry and morph cycling consult the active puzzle tool. Cylinder morph uses a direct radial transition.

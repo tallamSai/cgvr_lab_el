@@ -34,6 +34,7 @@ class MorphMesh {
     bool resize(glm::vec3 dimensions);
     void stretch(int axis, float metres);
     void cycle();
+    bool radialPath=false;
     float blend() const { return blendValue; }
     void setBlend(float);
     void setShape(Shape shape);

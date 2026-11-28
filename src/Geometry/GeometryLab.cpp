@@ -70,6 +70,7 @@ void GeometryLab::load(Scene &scene) {
         if (it == sockets.end())
             throw std::runtime_error("Missing edit socket: " + spec.socket);
         object.socket = size_t(it - sockets.begin());
+        object.shape.radialPath=!developer && spec.tool==EditTool::Morph && it->shape==Shape::Cylinder;
         Mesh mesh = object.shape.geometry();
         mesh.deformable = true;
         mesh.material = scene.materials.size();
@@ -124,6 +125,7 @@ static bool parseDimension(std::string_view text, float &out) {
     return true;
 }
 bool GeometryLab::enterSize(const char *text) {
+    if(!axisAllowed(axis))return false;
     float metres;
     if (!parseDimension(text, metres))
         return false;
@@ -143,6 +145,7 @@ int GeometryLab::faceSign(int k, glm::vec3 eye) const {
 }
 void GeometryLab::resizeAxis(float value, int fixedSign, bool snap) {
     auto &o = objects[selected];
+    if(!axisAllowed(axis))return;
     auto d = o.shape.collider().dimensions();
     auto fixed = face(axis, fixedSign);
     float goal = sockets[o.socket].spec.dimensions[axis];
@@ -164,6 +167,7 @@ bool GeometryLab::drag(Controls &input, glm::vec3 eye, glm::vec3 dir, bool click
     if (click && !dragSign) {
         float nearest = 1e20f;
         for (int k = 0; k < 3; ++k) {
+            if(!axisAllowed(k))continue;
             int sign = faceSign(k, eye);
             auto point = o.position + o.rotation * face(k, sign);
             glm::vec3 basis(0);
@@ -193,7 +197,7 @@ bool GeometryLab::drag(Controls &input, glm::vec3 eye, glm::vec3 dir, bool click
         if (click)
             initialDistance = distance;
         float delta = dragSign * (distance - initialDistance);
-        pullFace(delta, !input.alt());
+        pullFace(delta, !developer || !input.alt());
     }
     return true;
 }
@@ -238,6 +242,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         }
         selected = editableAim()?aimed:-1;
         if(selected<0 && (aimedSurface||pressTarget>=0) && (mode==ViewMode::Normal||mode==ViewMode::Wire))deniedTime=.8f;
+        if(editing())axis=objects[selected].spec.axis;
         brush = stroke = false;
     }
     if (!editing())
@@ -261,10 +266,10 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         beginEdit();
     }
     for (int k = 0; k < 3; ++k)
-        if (axes[k])
+        if (axes[k] && axisAllowed(k))
             axis = k;
     step = input.shift() ? .001f : input.ctrl() ? .1f : .01f;
-    if (!brush && drag(input, eye, dir, dab, height, fov))
+    if (axisAllowed(axis) && !brush && drag(input, eye, dir, dab, height, fov))
         return;
     if (reset) {
         o.shape.reset();
@@ -274,23 +279,23 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         brush = stroke = false;
         return;
     }
-    if (cycle) {
+    if (cycle && morphAllowed()) {
         morphHeld = true;
         morphTurned = false;
     }
-    if (morphHeld && input.held(Action::Morph) && wheel) {
+    if (developer && morphHeld && input.held(Action::Morph) && wheel) {
         o.shape.setBlend(std::round((o.shape.blend() + wheel * (input.shift() ? .01f : .05f)) * 100) / 100);
         morphTurned = true;
         return;
     }
     if (morphHeld && !input.held(Action::Morph)) {
         if (!morphTurned)
-            o.shape.cycle();
+            cyclePuzzleShape();
         morphHeld = false;
     }
     if (tool)
         brush = !brush;
-    if (input.held(Action::Translate) && wheel != 0) {
+    if (developer && input.held(Action::Translate) && wheel != 0) {
         o.position[axis] += .05f * wheel;
         o.moved = true;
     } else if (brush) {
@@ -305,13 +310,18 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
             stroke = true;
             lastPoint = hit.point;
         }
-    } else if (wheel != 0) {
+    } else if (axisAllowed(axis) && wheel != 0) {
         wheelResidual += wheel;
-        float ticks = input.alt() ? wheelResidual : std::trunc(wheelResidual);
+        float ticks = developer && input.alt() ? wheelResidual : std::trunc(wheelResidual);
         wheelResidual -= ticks;
         if (ticks)
-            resizeAxis(o.shape.collider().dimensions()[axis] + ticks * step, 0, !input.alt());
+            resizeAxis(o.shape.collider().dimensions()[axis] + ticks * step, 0, !developer || !input.alt());
     }
+}
+void GeometryLab::cyclePuzzleShape(){
+    if(!morphAllowed())return;
+    auto &o=objects[selected];
+    o.shape.setShape(o.shape.targetShape()==Shape::Cube?sockets[o.socket].shape:Shape::Cube);
 }
 void GeometryLab::scripted(double seconds) {
     if (objects.empty())

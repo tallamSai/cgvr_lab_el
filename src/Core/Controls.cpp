@@ -72,7 +72,7 @@ Controls::Controls(GLFWwindow *w) : window(w) {
     glfwSetWindowUserPointer(w, this);
     glfwSetKeyCallback(w, [](GLFWwindow *w, int key, int, int state, int) {
         auto &c = controls(w);
-        if (c.locked && c.editContext && (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER)) {
+        if (c.locked && c.sizeContext && (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER)) {
             if (state == GLFW_PRESS) {
                 if (c.typing && key != GLFW_KEY_TAB && key != GLFW_KEY_F11) {
                     c.confirmSize = true;

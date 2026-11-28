@@ -47,6 +47,13 @@ class GeometryLab {
     float deniedTime=0;
     ViewMode lastView=ViewMode::Normal;
     bool editableAim()const{return aimed>=0 && objects[aimed].spec.tool!=EditTool::None;}
+    bool axisAllowed(int k)const{
+        if(!editing())return false;
+        const auto &s=objects[selected].spec;
+        return s.tool==EditTool::Resize || (s.tool==EditTool::StretchAxis && k==s.axis);
+    }
+    bool morphAllowed()const{return editing() && objects[selected].spec.tool==EditTool::Morph;}
+    void cyclePuzzleShape();
     bool canLift = false;
     struct PressTarget {
         glm::vec3 position;

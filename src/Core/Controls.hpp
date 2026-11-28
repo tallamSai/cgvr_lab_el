@@ -51,6 +51,7 @@ class Controls {
         dab = false;
         delta = {};
     }
+    bool sizeContext=false;
     bool editContext = false, typing = false, confirmSize = false;
     char number[32]{};
     bool shift() const;
