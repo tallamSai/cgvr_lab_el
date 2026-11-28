@@ -256,6 +256,11 @@ void Preview::studioBounds(glm::vec3 &low,glm::vec3 &high) const {
         low=glm::min(low,i.center-i.extent);high=glm::max(high,i.center+i.extent);
     }
 }
+void Preview::relocateProp(size_t root,const glm::mat4 &pose,glm::vec3 delta){
+    setNodeLocal(root,pose);
+    for(size_t k=root;k<nodes.size() && (k==root || nodes[k].parent>=int(root));++k)
+        nodes[k].lodOrigin+=delta;
+}
 void Preview::setEnabled(size_t node,bool enabled){
     if(nodes[node].enabled==enabled)return;
     nodes[node].enabled=enabled;

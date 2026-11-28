@@ -155,3 +155,5 @@
 - G5D 6. Release edit-test passed six groups including both history limits, four authored tools and shape pairs.
 
 - G5D 7. Aim and action dispatch both enforce ModeVisibility. Direct line-of-sight rejects interactions through solid barriers; item use verbs and eligibility come from JSON.
+
+- G5D 8. Key and cell pickups change rendered and collision state. Door slides with a precomputed miniaudio cue; sockets support guided E seating, and the portal requires both inputs.

@@ -174,6 +174,8 @@ struct Physics::Impl {
     std::vector<BodyID> statics;
     struct HingeBody {BodyID body;int joint;glm::vec3 center;float phase=0;};
     std::vector<HingeBody> hinges;
+    struct PickupCollider {BodyID id;int hide,mount;glm::vec3 center,offset;bool added=true,mounted=false;};
+    std::vector<PickupCollider> pickups;
     Impl() {
         world.Init(2048, 0, 4096, 2048, layers, layers, layers);
         auto solver = world.GetPhysicsSettings();
@@ -198,7 +200,7 @@ struct Physics::Impl {
             bi.DestroyBody(b.id);
         }
         for (auto id : statics) {
-            bi.RemoveBody(id);
+            if(bi.IsAdded(id))bi.RemoveBody(id);
             bi.DestroyBody(id);
         }
     }
@@ -243,6 +245,7 @@ void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
         if (id.IsInvalid())
             throw std::runtime_error("Cannot create " + c.name);
         p->statics.push_back(id);
+        if(c.hide>=0)p->pickups.push_back({id,c.hide,c.mount,c.center,c.mountOffset});
         if(c.joint>=0)p->hinges.push_back({id,c.joint,c.center});
         if (!debugDrawing)
             continue;
@@ -311,13 +314,22 @@ void Physics::interpolate(GeometryLab &lab, float alpha) {
     }
 }
 void Physics::synchronize(GeometryLab &lab, int scripted) {
+    auto &bi=p->world.GetBodyInterface();
+    for(auto &c:p->pickups){
+        bool mounted=c.mount>=0 && lab.props.signals[c.mount];
+        bool added=mounted || !lab.props.signals[c.hide];
+        if(mounted!=c.mounted)bi.SetPosition(c.id,jv(c.center+(mounted?c.offset:glm::vec3(0))),EActivation::DontActivate);
+        if(added!=c.added){
+            if(added)bi.AddBody(c.id,EActivation::DontActivate);else bi.RemoveBody(c.id);
+        }
+        c.added=added;c.mounted=mounted;
+    }
     for(auto &h:p->hinges){
         const auto &j=lab.props.joints[h.joint];float t=j.phase;
         if(h.phase==t)continue;
         h.phase=t;auto q=glm::angleAxis(j.angle*t*t*(3-2*t),j.axis);
-        p->world.GetBodyInterface().SetPositionAndRotationWhenChanged(h.body,jv(j.pivot+q*(h.center-j.pivot)),jq(q),EActivation::Activate);
+        p->world.GetBodyInterface().SetPositionAndRotationWhenChanged(h.body,jv(j.pivot+j.slide*j.eased()+q*(h.center-j.pivot)),jq(q),EActivation::Activate);
     }
-    auto &bi = p->world.GetBodyInterface();
     for (size_t i = 0; i < p->bodies.size(); ++i) {
         auto &b = p->bodies[i];
         auto &o = lab.editables()[i];
@@ -428,6 +440,7 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
 }
 void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir, bool enabled, bool toggle,
                     bool toss) {
+    lab.canInsert=false;
     p->eye = eye;
     p->holdTarget = eye + dir * 1.4f;
     auto &bi = p->world.GetBodyInterface();
@@ -436,6 +449,35 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
         return;
     }
     if (holding()) {
+        auto &body=lab.editables()[p->held];
+        const auto &socket=lab.socketEntities()[body.socket];
+        auto &dyn=p->bodies[p->held];
+        const auto &bounds=body.shape.collider();
+        glm::vec3 to=socket.spec.position-eye;
+        if(body.spec.tool!=EditTool::None && socket.spec.modes.canInteract(mode) &&
+           !bounds.transitioning && bounds.shape==socket.shape && glm::length(to)<=2.5f &&
+           glm::length(body.position-socket.spec.position)<.7f && glm::dot(to,dir)>0 &&
+           glm::length(glm::cross(to,dir))<.38f &&
+           glm::all(glm::lessThanEqual(glm::abs(bounds.dimensions()-socket.spec.dimensions),socket.spec.tolerance+glm::vec3(.00001f)))){
+            RayCastResult hit;
+            IgnoreSingleBodyFilter ignore(dyn.id);
+            bool blocked=p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye),jv(to)),hit,{},{},ignore);
+            lab.canInsert=!blocked || (1.f-hit.mFraction)*glm::length(to)<.025f;
+            if(lab.canInsert && toggle && !toss){
+                auto shape=bi.GetShape(dyn.id);
+                auto pose=RMat44::sTranslation(jv(socket.spec.position)).PreTranslated(shape->GetCenterOfMass());
+                ClosestHitCollisionCollector<CollideShapeCollector> overlaps;
+                p->world.GetNarrowPhaseQuery().CollideShape(shape,Vec3::sReplicate(1),pose,{},RVec3::sZero(),overlaps,{},{},ignore);
+                if(!overlaps.HadHit() || overlaps.mHit.mPenetrationDepth<.004f){
+                    body.position=socket.spec.position;body.rotation=glm::quat(1,0,0,0);
+                    bi.SetPositionAndRotation(dyn.id,jv(body.position),Quat::sIdentity(),EActivation::Activate);
+                    bi.SetLinearAndAngularVelocity(dyn.id,Vec3::sZero(),Vec3::sZero());
+                    bi.DeactivateBody(dyn.id);
+                    dyn.previous=dyn.current={body.position,body.rotation};body.moved=body.seated=true;
+                    p->held=-1;lab.canInsert=false;return;
+                }
+            }
+        }
         if (toss)
             bi.AddImpulse(p->bodies[p->held].id, jv(dir * (p->heldMass * 5.5f)));
         if (toggle || toss)
@@ -449,7 +491,7 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
         return;
     }
     if (lab.aimed >= 0 && lab.canLift) {
-        p->held = lab.aimed;
+        p->held = lab.aimed;lab.editables()[p->held].seated=false;lab.editables()[p->held].moved=true;
         auto id = p->bodies[p->held].id;
         p->heldMass = bi.GetShape(id)->GetMassProperties().mMass;
         p->stuck = 0;

@@ -120,12 +120,15 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
             if(!key.empty() && key.front()=='@')key=name+key;
             return scene.props.slot(key);
         };
+        const int hide=viewer?-1:slot(item.value("hideAfter",std::string{}));
+        const int mount=viewer?-1:slot(item.value("mountWhen",std::string{}));
+        glm::vec3 offset=mount<0?glm::vec3(0):v(item.at("mountAt"))-origin;
         std::map<std::string,int> joints;
         for(const auto &[part,fields]:desc.at("parts").items()){
             if(!fields.contains("drive"))continue;
             joints[part]=int(scene.props.joints.size());
             scene.props.joints.push_back({slot(fields.at("drive")),origin+v(fields.at("pivot")),
-                fields.contains("axis")?v(fields["axis"]):glm::vec3(0,1,0),glm::radians(fields.at("angle").get<float>())});
+                fields.contains("axis")?v(fields["axis"]):glm::vec3(0,1,0),glm::radians(fields.value("angle",0.f)),fields.contains("slide")?v(fields.at("slide")):glm::vec3(0)});
         }
         auto policy=modeFields(item,{});
         int group=-1;
@@ -150,6 +153,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
                     scene.nodes.push_back(std::move(copy));
                 }
             }
+            if(mount>=0)scene.props.mounts.push_back({first,placementMatrix,offset,mount});
             for(size_t n=first;n<scene.nodes.size();++n){
                 auto &node=scene.nodes[n];node.lod=lod;node.lodOrigin=origin;node.viewerGroup=group;
                 node.lodRadius=item.value("lodRadius",1.f);node.modes=policy;
@@ -159,11 +163,11 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
                 int signal=slot(part.value("signal",std::string{})),joint=joints.count(node.name)?joints.at(node.name):-1;
                 bool when=part.value("when",true);
                 node.enabled=signal<0 || !when;
-                if(signal>=0 || joint>=0)scene.props.nodes.push_back({n,node.local,joint,signal,when});
+                if(signal>=0 || joint>=0 || hide>=0)scene.props.nodes.push_back({n,node.local,joint,signal,when,hide,mount});
             }
         }
         for(const auto &box:desc.at("colliders")){
-            StaticCollider c;c.name=name;c.center=origin+v(box.at("center"));
+            StaticCollider c;c.hide=hide;c.mount=mount;c.mountOffset=offset;c.name=name;c.center=origin+v(box.at("center"));
             if(box.contains("points")){for(const auto &pt:box.at("points"))c.hull.push_back(v(pt));}
             else c.size=v(box.at("size"));
             std::string part=box.at("part");if(joints.count(part))c.joint=joints.at(part);
@@ -173,7 +177,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         int sequence=-1;
         if(item.contains("sequenceOutput")){
             sequence=int(scene.props.sequences.size());
-            scene.props.sequences.push_back({slot(item.at("sequenceOutput")),int(controls.size())});
+            scene.props.sequences.push_back({slot(item.at("sequenceOutput")),int(controls.size()),1,slot(item.value("faultSignal",std::string{}))});
         }
         std::set<int> orders;
         for(const auto &ctrl:controls){
@@ -282,7 +286,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         auto tol = item.value("tolerance", nlohmann::json(.002f));
         auto tolerance=tol.is_number()?glm::vec3(tol.get<float>()):v(tol);
         if(glm::any(glm::lessThan(tolerance,glm::vec3(0))))throw std::runtime_error("Negative socket tolerance");
-        scene.sockets.push_back({item.at("name"),item.at("shape"),v(item.at("position")),v(item.at("dimensions")),tolerance,modeFields(item,{}),item.value("acceptAny",false)});
+        scene.sockets.push_back({item.at("name"),item.at("shape"),v(item.at("position")),v(item.at("dimensions")),tolerance,modeFields(item,editableDefaults),item.value("acceptAny",false),scene.props.slot(item.value("requires",std::string{})),scene.props.slot(item.at("name")),item.value("requireUse",false)});
     }
     for(const auto &item:j.value("colliders",nlohmann::json::array())){
         if(item.value("devOnly",false) && !developer)continue;

@@ -16,7 +16,12 @@
         0.09
       ],
       "drive": "door_open",
-      "angle": -84
+      "angle": 0,
+      "slide": [
+        -2.54,
+        0,
+        0
+      ]
     },
     "reader": {
       "pivot": [

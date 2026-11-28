@@ -16,6 +16,7 @@ class Preview {
     void studioBounds(glm::vec3 &low,glm::vec3 &high) const;
     unsigned materialProgram() const { return program; }
     void shadow(unsigned shader, const glm::mat4 &vp, glm::vec4 originRange,bool dynamic=false) const;
+    void relocateProp(size_t root,const glm::mat4 &pose,glm::vec3 delta);
     void setEnabled(size_t node,bool enabled);
     void setNodeLocal(size_t node, const glm::mat4 &local);
     unsigned consumeCasterChanges(const Lighting &rig);

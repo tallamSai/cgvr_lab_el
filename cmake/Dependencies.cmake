@@ -13,7 +13,7 @@ foreach(lib IN ITEMS glfw glm glad assimp stb imgui json)
   FetchContent_Declare(${lib} URL "${archive}" URL_HASH "SHA256=${digest}" SOURCE_SUBDIR "rs_no_auto_build")
   FetchContent_MakeAvailable(${lib})
 endforeach()
-# The Jolt tag archive is staged by tools/fetch.py; audio remains deferred.
+# The Jolt tag archive is staged by tools/fetch.py.
 FetchContent_Declare(jolt URL "${CMAKE_SOURCE_DIR}/downloads/JoltPhysics-5.6.0.tar.gz"
   URL_HASH SHA512=bc6f2436bef91a6ffd09eee98186be645f6e9a9b3f65a7a645abf00432ac40ada03320c1fe946661817a94eda372cf8d88e4889991cdd25f1c16ecf9a4486677
   SOURCE_SUBDIR Build)
@@ -24,9 +24,10 @@ foreach(opt IN ITEMS OVERRIDE_CXX_FLAGS INTERPROCEDURAL_OPTIMIZATION GENERATE_DE
   set(${opt} OFF CACHE BOOL "" FORCE)
 endforeach()
 FetchContent_MakeAvailable(jolt)
-FetchContent_Declare(miniaudio URL "${CMAKE_SOURCE_DIR}/downloads/miniaudio-0.11.26.tar.gz"
-  URL_HASH SHA512=5b5031bc41e57c8f46a3a27c240bc69a7e2e3180d914329c0b73122ad7d678a77dfb5e5018042ef36ccd25bf00151802908dc8166c906edbf739029bf6017c29
-  SOURCE_SUBDIR "rs_no_auto_build")
+string(JSON audioDigest GET "${deps}" miniaudio sha256)
+FetchContent_Declare(miniaudio URL "${CMAKE_SOURCE_DIR}/downloads/miniaudio.h"
+  URL_HASH "SHA256=${audioDigest}" DOWNLOAD_NO_EXTRACT TRUE SOURCE_SUBDIR "rs_no_auto_build")
+FetchContent_MakeAvailable(miniaudio)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)

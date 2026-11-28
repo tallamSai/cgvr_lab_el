@@ -56,11 +56,12 @@ struct Node {
     glm::mat4 local{1}, world{1};
     std::vector<size_t> meshes;
 };
-struct SocketSpec {std::string name,shape;glm::vec3 position{},dimensions{},tolerance{.002f};ModeVisibility modes{};bool acceptAny=false;};
+struct SocketSpec {std::string name,shape;glm::vec3 position{},dimensions{},tolerance{.002f};ModeVisibility modes{};bool acceptAny=false;int prerequisite=-1,output=-1;bool requireUse=false;};
 enum class EditTool { None, Resize, StretchAxis, Morph };
 struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{};float density=160.f;ModeVisibility modes; EditTool tool=EditTool::None;int axis=0; };
-struct PropJoint {int signal=-1;glm::vec3 pivot{},axis{0,1,0};float angle=0,phase=0;};
-struct PropNode {size_t node;glm::mat4 rest;int joint=-1,signal=-1;bool when=true;};
+struct PropJoint {int signal=-1;glm::vec3 pivot{},axis{0,1,0};float angle=0,phase=0;glm::vec3 slide{};
+    float eased()const{return phase*phase*(3-2*phase);}};
+struct PropNode {size_t node;glm::mat4 rest;int joint=-1,signal=-1;bool when=true;int hide=-1,mount=-1;};
 enum class UseVerb { Use, Open, Press, Take, Insert };
 struct PropControl {glm::vec3 point;ModeVisibility modes;int signal=-1,order=0,joint=-1,sequence=-1;
     UseVerb verb=UseVerb::Press;
@@ -73,7 +74,9 @@ struct PropRig {
     std::vector<PropJoint> joints;
     std::vector<PropNode> nodes;
     std::vector<PropControl> controls;
-    struct Sequence {int output,length,next=1;};
+    struct Mount {size_t root;glm::mat4 rest;glm::vec3 offset;int signal;bool mounted=false;};
+    std::vector<Mount> mounts;
+    struct Sequence {int output,length,next=1,fault=-1;float flash=0;};
     std::vector<Sequence> sequences;
     int slot(const std::string &name){
         if(name.empty())return -1;
@@ -81,7 +84,7 @@ struct PropRig {
         names.push_back(name);signals.push_back(0);return int(names.size()-1);
     }
 };
-struct StaticCollider {int joint=-1;std::string name;glm::vec3 center{},size{};std::vector<glm::vec3> hull;};
+struct StaticCollider {int joint=-1,hide=-1,mount=-1;glm::vec3 mountOffset{};std::string name;glm::vec3 center{},size{};std::vector<glm::vec3> hull;};
 struct Scene {
     struct ViewItem {std::string id;};
     std::vector<ViewItem> viewItems;

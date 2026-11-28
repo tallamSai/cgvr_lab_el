@@ -20,15 +20,24 @@ void GeometryLab::press(size_t index,ViewMode mode){
     auto &button=buttons.at(index);
     if(button.propControl<0){button.pressed=!button.pressed;return;}
     const auto &ctrl=props.controls[button.propControl];
+    if(ctrl.needs>=0 && !props.signals[ctrl.needs]){
+        if(ctrl.hint>=0)props.signals[ctrl.hint]=1;
+        return;
+    }
     if(ctrl.sequence<0){
-        props.signals[ctrl.signal]^=1;
+        if(ctrl.latched)props.signals[ctrl.signal]=1;
+        else props.signals[ctrl.signal]^=1;
+        if(ctrl.grant>=0)props.signals[ctrl.grant]=1;
+        if(ctrl.consume>=0)props.signals[ctrl.consume]=0;
+        checkMatches=true;
         button.pressed=props.signals[ctrl.signal]!=0;
         return;
     }
     auto &sequence=props.sequences[ctrl.sequence];
     if(sequence.next>sequence.length)return;
     if(ctrl.order!=sequence.next){
-        sequence.next=1;
+        sequence.next=1;sequence.flash=.38f;
+        if(sequence.fault>=0)props.signals[sequence.fault]=1;
         for(auto &other:buttons){
             if(other.propControl<0)continue;
             const auto &member=props.controls[other.propControl];
@@ -251,7 +260,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         }
         selected = editableAim()?aimed:-1;
         if(selected<0 && (aimedSurface||pressTarget>=0) && (mode==ViewMode::Normal||mode==ViewMode::Wire))deniedTime=.8f;
-        if(editing())axis=objects[selected].spec.axis;
+        if(editing()){axis=objects[selected].spec.axis;objects[selected].seated=false;checkMatches=true;}
         brush = stroke = false;
     }
     if (!editing())
@@ -373,17 +382,26 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         if (uploaded)
             checkMatches = true;
     }
+    for(auto &mount:props.mounts){
+        bool mounted=props.signals[mount.signal]!=0;
+        if(mounted==mount.mounted)continue;
+        auto d=mounted?mount.offset:-mount.offset;
+        preview.relocateProp(mount.root,glm::translate(mount.rest,mounted?mount.offset:glm::vec3(0)),d);
+        mount.mounted=mounted;
+    }
     for(auto &part:props.nodes){
         if(part.joint>=0){
-            auto &j=props.joints[part.joint];float t=j.phase;
-            preview.setNodeLocal(part.node,glm::rotate(part.rest,j.angle*t*t*(3-2*t),j.axis));
+            auto &j=props.joints[part.joint];float t=j.eased();
+            preview.setNodeLocal(part.node,glm::rotate(glm::translate(part.rest,j.slide*t),j.angle*t,j.axis));
         }
-        if(part.signal>=0)preview.setEnabled(part.node,bool(props.signals[part.signal])==part.when);
+        if(part.signal>=0 || part.hide>=0)preview.setEnabled(part.node,
+            (part.signal<0 || bool(props.signals[part.signal])==part.when) &&
+            (part.hide<0 || !props.signals[part.hide] || (part.mount>=0 && props.signals[part.mount])));
     }
     for(auto &b:buttons)if(b.propControl>=0){
         const auto &c=props.controls[b.propControl];if(c.joint<0)continue;
-        const auto &j=props.joints[c.joint];float t=j.phase;
-        b.position=j.pivot+glm::angleAxis(j.angle*t*t*(3-2*t),j.axis)*(c.point-j.pivot);
+        const auto &j=props.joints[c.joint];float t=j.eased();
+        b.position=j.pivot+j.slide*t+glm::angleAxis(j.angle*t,j.axis)*(c.point-j.pivot);
     }
     if (!checkMatches)
         return bytes;
@@ -393,10 +411,11 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         for (auto &o : objects) {
             if (!s.spec.acceptAny && &s != &sockets[o.socket])
                 continue;
+            if(o.spec.tool==EditTool::None)continue;
             const auto &b = o.shape.collider();
             fits |= glm::all(glm::lessThanEqual(glm::abs(b.dimensions() - s.spec.dimensions),
                                                 s.spec.tolerance + glm::vec3(.000001f)));
-            if (b.transitioning || b.shape != s.shape ||
+            if ((s.spec.requireUse && !o.seated) || b.transitioning || b.shape != s.shape ||
                 glm::any(glm::greaterThan(b.maxBrushOffset, s.spec.tolerance)))
                 continue;
             auto basis=glm::mat3_cast(o.rotation);auto local=b.dimensions();
@@ -414,7 +433,7 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         if (fits && !s.dimensionsMatched && onDimensionsMatched)
             onDimensionsMatched(s.spec);
         s.dimensionsMatched = fits;
-        for(size_t k=0;k<props.names.size();++k)if(props.names[k]==s.spec.name)props.signals[k]=s.matched;
+        if(s.spec.output>=0)props.signals[s.spec.output]=s.matched && (s.spec.prerequisite<0 || props.signals[s.spec.prerequisite]);
         preview.socketState(s.mesh, s.spec.position, fits,s.spec.modes);
     }
     checkMatches = false;

@@ -89,6 +89,16 @@
       ],
       "signal": "@s3",
       "when": true
+    },
+    "fault": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "@fault",
+      "when": true,
+      "temperature": 82
     }
   },
   "colliders": [
@@ -107,8 +117,8 @@
     }
   ],
   "triangles": [
-    1218,
-    762,
-    312
+    1262,
+    806,
+    324
   ]
 }

@@ -9,6 +9,15 @@
         0
       ]
     },
+    "cell indicator": {
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "signal": "cell_inserted",
+      "when": true
+    },
     "standby": {
       "pivot": [
         0,
@@ -891,8 +900,8 @@
     }
   ],
   "triangles": [
-    3178,
-    2154,
-    1120
+    3458,
+    2338,
+    1240
   ]
 }

@@ -8,7 +8,7 @@ struct Editable {
     EditableSpec spec;
     MorphMesh shape;
     size_t mesh, node, socket = 0;
-    bool moved = false;
+    bool moved = false,seated=false;
     glm::vec3 position = spec.position;
     glm::quat rotation{1,0,0,0};
 };
@@ -29,6 +29,10 @@ class GeometryLab {
     void rejected(size_t index);
     bool previewing(size_t index) const { return int(index) == selected && (stroke || dragSign); }
     void advance(float dt) {
+        for(auto &seq:props.sequences)if(seq.flash>0){
+            seq.flash=glm::max(0.f,seq.flash-dt);
+            if(seq.flash==0 && seq.fault>=0)props.signals[seq.fault]=0;
+        }
         deniedTime=glm::max(0.f,deniedTime-dt);
         for(auto &j:props.joints)j.phase=glm::clamp(j.phase+(props.signals[j.signal]?dt:-dt)*2.2f,0.f,1.f);
         for (size_t i = 0; i < objects.size(); ++i)
@@ -43,6 +47,7 @@ class GeometryLab {
     bool editing() const { return selected >= 0; }
     void (*onDimensionsMatched)(const SocketSpec &) = nullptr;
     int aimed = -1, pressTarget = -1;
+    bool canInsert=false;
     bool developer=false, aimedSurface=false, aimedDirect=false;
     float deniedTime=0;
     ViewMode lastView=ViewMode::Normal;

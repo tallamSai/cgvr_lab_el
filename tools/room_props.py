@@ -264,7 +264,7 @@ def security_door(m):
         m.box([x,1.47,0],[.23,2.94,.36],'petrol',solid=True)
         m.box([x,1.48,.187],[.125,2.55,.025],'steel')
     m.box([0,2.83,0],[2.52,.22,.36],'petrol',solid=True)
-    m.group('leaf',[-1.232,0,.09],drive='door_open',angle=-84)
+    m.group('leaf',[-1.232,0,.09],drive='door_open',angle=0,slide=[-2.54,0,0])
     m.box([0,1.36,.025],[2.46,2.70,.13],'enamel',solid=True)
     for side in [-1,1]:
         m.box([0,.48,side*.083+.025],[2.27,.76,.032],'ink')
@@ -334,6 +334,9 @@ def switch_panel(m):
         m.group('lamp'+str(i),signal='@s'+str(i),when=True)
         m.box([x,.46,.092],[.12,.023,.013],'green')
         m.group('housing')
+
+    m.group('fault',signal='@fault',when=True,temperature=82)
+    m.box([.563,.46,.085],[.085,.03,.014],'red')
 
 @recipe
 def service_panel(m):
@@ -429,6 +432,10 @@ def portal(m):
                 m.colliders.append(dict(center=[0,0,0],points=pts,part=m.current))
     hoop(1.38,1.46,.20,.34,'steel',True)
     hoop(1.32,1.40,.085,.366,'petrol')
+    m.ring([1.14,.814,0],.148,.111,.052,'bronze',sides=16)
+    m.box([1.14,.78,.224],[.14,.08,.036],'rubber')
+    m.group('cell indicator',signal='cell_inserted',when=True)
+    m.box([1.14,.78,.246],[.076,.025,.012],'green')
     m.group('standby',signal='Stabilizer socket',when=False)
     hoop(1.202,1.282,.031,.352,'ink')
     m.group('energized',signal='Stabilizer socket',when=True,temperature=72)
