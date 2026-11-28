@@ -137,7 +137,7 @@ int main(int argc, char **argv) {
     }
     if (benchmark) {
         if(physBench && (!pathBench || morphSequence))throw std::runtime_error("--phys requires --bench and its own run");
-        if (morphSequence && !pathBench) throw std::runtime_error("--morph requires --bench");
+        if (morphSequence && (!pathBench || !developer)) throw std::runtime_error("--morph requires --dev --bench");
         if (pathBench) {
             SYSTEM_POWER_STATUS power{};
             if (!GetSystemPowerStatus(&power) || power.ACLineStatus != 1) {

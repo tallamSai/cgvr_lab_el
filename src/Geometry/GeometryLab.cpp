@@ -86,7 +86,7 @@ void GeometryLab::load(Scene &scene) {
         node.meshes.push_back(object.mesh);
         scene.meshes.push_back(std::move(mesh));
         scene.nodes.push_back(std::move(node));
-        history.emplace_back(object.shape.geometry().vertices.size());
+        history.emplace_back(object.shape.geometry().vertices.size(),developer);
         objects.push_back(std::move(object));
     }
 }
@@ -293,7 +293,7 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
             cyclePuzzleShape();
         morphHeld = false;
     }
-    if (tool)
+    if (developer && tool)
         brush = !brush;
     if (developer && input.held(Action::Translate) && wheel != 0) {
         o.position[axis] += .05f * wheel;

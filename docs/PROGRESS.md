@@ -145,3 +145,5 @@
 - G5D 1. Four declared puzzle bodies in player mode. Test fixtures require --dev and lack edit permission.
 
 - G5D 2. Resize handles, wheel, numeric entry and morph cycling consult the active puzzle tool. Cylinder morph uses a direct radial transition.
+
+- G5D 3. Player history reserves 10 entries, developer history 50. Brush, translation, free blend and scripted sculpt inspection require --dev.

@@ -21,7 +21,7 @@ class EditHistory {
         State before{}, after{};
         std::vector<Delta> deltas;
     };
-    static constexpr int capacity = 50;
+    int capacity;
     std::vector<Entry> entries;
     std::vector<glm::vec3> scratch;
     State start{};
@@ -29,7 +29,7 @@ class EditHistory {
     bool open = false;
 
   public:
-    explicit EditHistory(size_t vertices) : entries(capacity), scratch(vertices) {
+    explicit EditHistory(size_t vertices,bool developer=false) : capacity(developer?50:10),entries(capacity), scratch(vertices) {
         for (auto &e : entries)
             e.deltas.reserve(vertices);
     }
