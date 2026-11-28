@@ -139,3 +139,5 @@
 - G5C validation and viewer. Prop milestones 1–13 run from 222e868 through b152b47. Final hardware uses 39 GLBs, shared cabinet mesh instances, 1K BC materials and named, data-driven switch outputs. The door opens onto a short service recess. The key and field cell are static discovery props. The cell is visible only in Thermal and X-ray.
 - Verified Release and Debug builds, five Release edit-test PASS groups, 13/13 offline prop checks and 13 RTX 3060 contact sheets. The sheet validator also checked the actual pixels for the key, cell and receiver mode masks. The chamber smoke loaded all assets with zero GL errors. The final material/sequence update was exercised by the Release sheet exporter.
 - Budget: 38,791 room triangles with all instances at LOD0, all alternate states, all socket ghosts and strips counted. Assets 84.45 MB. Remaining acceptance: interactive playthrough at 0.3 m, load hitch and same-power AC Normal benchmark within 15% of baseline. Run the High Normal benchmark and compare its summary line.
+
+- G5D 0. Verified clean main at 7c5157d before changes.
