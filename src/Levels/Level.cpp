@@ -22,7 +22,7 @@ fs::path resourceRoot() {
     }
     throw std::runtime_error("Place assets and shaders beside the executable or in its project tree");
 }
-static Scene load(const fs::path &assets, const fs::path &level,bool viewer) {
+static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool developer=false) {
     std::ifstream input(level);
     if (!input)
         throw std::runtime_error("Cannot open level: " + level.string());
@@ -81,6 +81,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer) {
         return m;
     };
     for (const auto &item : j.at("models")) {
+        if(item.value("devOnly",false) && !developer)continue;
         const auto first = scene.nodes.size();
         loader.append(scene, assets / fs::u8path(item.at("file").get<std::string>()), placement(item),
                       item.at("name"));
@@ -92,6 +93,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer) {
             scene.nodes[i].modes = modes;
         }
         for (const auto &instance : item.value("instances", nlohmann::json::array())) {
+        if(instance.value("devOnly",false) && !developer)continue;
             // Duplicate placements reference the original mesh/material indices.
             const auto newRoot = scene.nodes.size();
             for (auto i = first; i < end; ++i) {
@@ -245,8 +247,18 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer) {
         scene.nodes.push_back(std::move(node));
     }
     ModeVisibility editableDefaults;editableDefaults.interactable.fill(true);
-    for(const auto &item:j.value("manipulables",nlohmann::json::array()))
+    for(const auto &item:j.value("manipulables",nlohmann::json::array())){
+        if(item.value("devOnly",false) && !developer)continue;
         scene.editables.push_back({item.at("name"),item.at("socket"),v(item.at("position")),v(item.at("dimensions")),item.value("density",160.f),modeFields(item,editableDefaults)});
+        auto &spec=scene.editables.back();
+        if(item.contains("editTools")){
+            auto tool=item.at("editTools");
+            if(tool=="resize")spec.tool=EditTool::Resize;
+            else if(tool=="morph")spec.tool=EditTool::Morph;
+            else if(tool=="stretchAxis")spec.tool=EditTool::StretchAxis;
+            else throw std::runtime_error("Unknown editTools on "+spec.name);
+        }
+    }
     for(const auto &item:j.value("sockets",nlohmann::json::array())){
         auto tol = item.value("tolerance", nlohmann::json(.002f));
         auto tolerance=tol.is_number()?glm::vec3(tol.get<float>()):v(tol);
@@ -254,6 +266,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer) {
         scene.sockets.push_back({item.at("name"),item.at("shape"),v(item.at("position")),v(item.at("dimensions")),tolerance,modeFields(item,{}),item.value("acceptAny",false)});
     }
     for(const auto &item:j.value("colliders",nlohmann::json::array())){
+        if(item.value("devOnly",false) && !developer)continue;
         StaticCollider c;c.name=item.at("name");c.center=v(item.at("center"));
         if(item.contains("points")){for(const auto &pt:item.at("points"))c.hull.push_back(v(pt));}
         else c.size=v(item.at("size"));
@@ -261,6 +274,6 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer) {
     }
     return scene;
 }
-Scene loadLevel(const fs::path &assets,const fs::path &level){return load(assets,level,false);}
+Scene loadLevel(const fs::path &assets,const fs::path &level,bool developer){return load(assets,level,false,developer);}
 Scene loadPropStudio(const fs::path &assets){return load(assets,assets/"levels/foundation.json",true);}
 } // namespace rs

@@ -87,6 +87,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
                            : lab.enteringSize() ? "Enter apply   Esc cancel"
                            : lab.brushing()     ? "Left push   Right pull   Wheel radius   B resize   F done"
                                                 : "Drag handle   Wheel resize   F done   H help";
+        if(lab.deniedTime>0 && (lab.lastView==ViewMode::Normal || lab.lastView==ViewMode::Wire))hint="Can't reshape this";
         int hintWidth = int(std::strlen(hint)) * 10 + 20;
         panel(std::max(0, (w - hintWidth) / 2), h - 45, hintWidth, 28);
         label(std::max(0, (w - hintWidth) / 2) + 10, h - 39, hint);

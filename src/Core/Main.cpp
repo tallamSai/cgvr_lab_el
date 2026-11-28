@@ -53,6 +53,7 @@ int main(int argc, char **argv) {
     int preset = 2;
     bool physBench=false,dropStarted=false;
     bool benchGovernor=false,capExplicit=false;
+    bool developer=false;
     bool propViewer=false, sheets=false;
     bool morphSequence=false;
     double morphStart=-1;
@@ -62,6 +63,7 @@ int main(int argc, char **argv) {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
             if(a=="--prop-viewer" || a=="--prop-sheets"){propViewer=true;sheets |= a=="--prop-sheets";continue;}
+            if(a=="--dev"){developer=true;continue;}
             if(a=="--phys"){physBench=true;continue;}
             if (a == "--governor"){benchGovernor=true;continue;}
             if (a == "--morph") {morphSequence=true;continue;}
@@ -197,7 +199,7 @@ int main(int argc, char **argv) {
             return errors.load()?1:0;
         }
         const auto assets = root / "assets";
-        auto loading = std::async(std::launch::async, rs::loadLevel, assets, assets / "levels" / levelName);
+        auto loading = std::async(std::launch::async, rs::loadLevel, assets, assets / "levels" / levelName,developer);
         rs::Pipeline pipeline(root);
         if(pathBench)pipeline.prepareBenchmark();
         rs::Preview preview(root / "shaders");
@@ -206,6 +208,7 @@ int main(int argc, char **argv) {
         rs::CameraStatus statusIndicator(root);
         rs::EditHud editHud(root);
         rs::GeometryLab lab;
+        lab.developer=developer;
         rs::Physics physics;
         if (borderless)
             input.fullscreen();

@@ -141,3 +141,5 @@
 - Budget: 38,791 room triangles with all instances at LOD0, all alternate states, all socket ghosts and strips counted. Assets 84.45 MB. Remaining acceptance: interactive playthrough at 0.3 m, load hitch and same-power AC Normal benchmark within 15% of baseline. Run the High Normal benchmark and compare its summary line.
 
 - G5D 0. Verified clean main at 7c5157d before changes.
+
+- G5D 1. Four declared puzzle bodies in player mode. Test fixtures require --dev and lack edit permission.

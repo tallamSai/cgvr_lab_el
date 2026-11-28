@@ -390,7 +390,7 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
 bool Physics::holding() const { return p->held >= 0; }
 void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir) const {
     lab.aimed = lab.pressTarget = -1;
-    lab.canLift = false;
+    lab.canLift = false;lab.aimedSurface=false;
     auto side = glm::normalize(glm::cross(dir, glm::vec3(0, 1, 0))), up = glm::cross(side, dir);
     IgnoreSingleBodyFilter ignore(p->player ? p->player->GetInnerBodyID() : BodyID{});
     auto &bi = p->world.GetBodyInterface();
@@ -400,6 +400,7 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
         RayCastResult hit;
         bool found =
             p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye), jv(2.5f * aim)), hit, {}, {}, ignore);
+        if(ray==0)lab.aimedSurface=found;
         float reach = found ? hit.mFraction * 2.5f : 2.5f;
         for (int i = 0; i < int(lab.buttons.size()); ++i) {
             const auto &button = lab.buttons[i];

@@ -15,7 +15,7 @@
         0,
         0
       ],
-      "signal": "TEST shrink socket",
+      "signal": "Gauge socket",
       "when": true
     }
   },

@@ -29,6 +29,7 @@ class GeometryLab {
     void rejected(size_t index);
     bool previewing(size_t index) const { return int(index) == selected && (stroke || dragSign); }
     void advance(float dt) {
+        deniedTime=glm::max(0.f,deniedTime-dt);
         for(auto &j:props.joints)j.phase=glm::clamp(j.phase+(props.signals[j.signal]?dt:-dt)*2.2f,0.f,1.f);
         for (size_t i = 0; i < objects.size(); ++i)
             if (!travel || int(i) != selected)
@@ -42,6 +43,10 @@ class GeometryLab {
     bool editing() const { return selected >= 0; }
     void (*onDimensionsMatched)(const SocketSpec &) = nullptr;
     int aimed = -1, pressTarget = -1;
+    bool developer=false, aimedSurface=false;
+    float deniedTime=0;
+    ViewMode lastView=ViewMode::Normal;
+    bool editableAim()const{return aimed>=0 && objects[aimed].spec.tool!=EditTool::None;}
     bool canLift = false;
     struct PressTarget {
         glm::vec3 position;

@@ -359,7 +359,7 @@ def pedestal(m):
         m.box([x,1.269,0],[.082,.05,.46],'steel',solid=True)
         m.box([x,1.298,0],[.026,.009,.298],'bronze',detail=0)
     m.plate_id([0,.71,.210],.15,5)
-    m.group('indicator',signal='TEST shrink socket',when=True)
+    m.group('indicator',signal='Gauge socket',when=True)
     m.box([0,1.184,.315],[.25,.027,.012],'green')
 
 @recipe
@@ -377,9 +377,9 @@ def generator(m):
     for x in [-.59,.59]:
         m.box([x,.72,-.398],[.21,.435,.042],'oxide')
         m.bolts([x,.72,-.429],.078,.18)
-    m.group('excited',signal='TEST sphere socket',when=True,temperature=63)
+    m.group('excited',signal='Generator socket',when=True,temperature=63)
     m.box([0,.901,.4],[.72,.024,.023],'ice')
-    m.group('idle',signal='TEST sphere socket',when=False)
+    m.group('idle',signal='Generator socket',when=False)
     m.box([0,.901,.4],[.72,.024,.023],'ink')
 
 @recipe

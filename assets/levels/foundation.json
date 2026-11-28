@@ -33,7 +33,7 @@
       "name": "Prop_Crate3",
       "file": "kit/glTF/Props/Prop_Crate3.gltf",
       "position": [1.65, 0.5, -0.2],
-      "instances":[{"position":[-3.25,0.3,2.7],"scale":[0.6,0.6,0.6]},{"position":[-1.55,0.3,2.7],"scale":[0.6,0.6,0.6]}]
+      "instances":[{"devOnly":true,"position":[-3.25,0.3,2.7],"scale":[0.6,0.6,0.6]},{"devOnly":true,"position":[-1.55,0.3,2.7],"scale":[0.6,0.6,0.6]}]
     },
     {
       "name": "Column_Pipes",
@@ -157,21 +157,25 @@
     {"name": "south wall", "center": [0, 1.5, 9.9], "size": [16, 3, 0.5]},
     {"name": "chest", "center": [-1.7, 0.43, 0.1], "size": [1.6, 0.86, 0.9]},
     {"name": "crate", "center": [1.65, 0.5, -0.2], "size": [1, 1, 1]},
-    {"name": "west test support", "center": [-3.25, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
-    {"name": "east test support", "center": [-1.55, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
+    {"devOnly":true,"name": "west test support", "center": [-3.25, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
+    {"devOnly":true,"name": "east test support", "center": [-1.55, 0.3, 2.7], "size": [0.6, 0.6, 0.6]},
     {"name": "glass", "center": [1.25, 1.1, 1.05], "points": [[-0.8128, -1.1, -0.1445], [-0.8211, -1.1, -0.0851], [-0.8128, 1.1, -0.1445], [-0.8211, 1.1, -0.0851], [0.8211, -1.1, 0.0851], [0.8128, -1.1, 0.1445], [0.8211, 1.1, 0.0851], [0.8128, 1.1, 0.1445]]},
     {"name": "console", "center": [0, 0, 0], "points": [[-0.39, 0, -0.4], [-0.39, 0, 0.4], [0.39, 0, -0.4], [0.39, 0, 0.4], [-0.58, 1.45, -0.45], [-0.58, 1.45, 0.45], [0.58, 1.45, -0.45], [0.58, 1.45, 0.45]]}
   ],
   "manipulables": [
-    {"name":"TEST shrink cube","position":[0,1.45,2.15],"dimensions":[0.7,0.7,0.7],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST shrink socket"},
-    {"name":"TEST stretch bar","position":[-2.4,1.20,2.70],"dimensions":[0.6,0.6,0.6],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST bar socket"},
-    {"name":"TEST sphere","position":[-5,0.361,5],"xrayReveal":true,"dimensions":[0.5,0.5,0.5],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"TEST sphere socket"}
+    {"name":"Calibration cube","position":[0,0.35,2.8],"dimensions":[0.7,0.7,0.7],"editTools":"resize","socket":"Gauge socket","density":120},
+    {"name":"Induction cube","position":[-5,0.361,5],"dimensions":[0.5,0.5,0.5],"editTools":"morph","xrayReveal":true,"socket":"Generator socket","density":120},
+    {"name":"Bridge blank","position":[-3.25,0.15,7],"dimensions":[0.3,0.3,0.3],"editTools":"stretchAxis","stretchAxis":"x","socket":"Bridge socket","density":120},
+    {"name":"Stabilizer core","position":[3.8,0.25,6.2],"dimensions":[0.5,0.5,0.5],"editTools":"morph","socket":"Stabilizer socket","density":120},
+    {"name":"TEST shrink cube","position":[-3.0,0.4,2.7],"dimensions":[0.7,0.7,0.7],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"Gauge socket","devOnly":true},
+    {"name":"TEST stretch bar","position":[-2.2,0.4,2.7],"dimensions":[0.6,0.6,0.6],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"Bridge socket","devOnly":true},
+    {"name":"TEST sphere","position":[-1.4,0.4,2.7],"xrayReveal":true,"dimensions":[0.5,0.5,0.5],"density":120,"interactable":{"normal":true,"thermal":true,"depth":true,"wire":true,"xray":true},"socket":"Generator socket","devOnly":true}
   ],
   "sockets": [
-    {"name":"TEST shrink socket","shape":"cube","dimensions":[0.4,0.4,0.4],"position":[0.9,1.45,2.15],"tolerance":0.002},
-    {"name":"TEST bar socket","shape":"cube","dimensions":[2.4,0.3,0.3],"position":[-2,0.15,8],"tolerance":0.002},
-    {"name":"TEST sphere socket","shape":"sphere","dimensions":[0.5,0.5,0.5],"position":[5,1.2975,4],"tolerance":0.002},
-    {"name":"Stabilizer socket","shape":"cylinder","position":[3.18,0.4,6.6],"dimensions":[0.5,0.5,0.5],"wireOnly":true,"acceptAny":true}
+    {"name":"Gauge socket","shape":"cube","dimensions":[0.4,0.4,0.4],"position":[0.9,1.45,2.15],"tolerance":0.002},
+    {"name":"Bridge socket","shape":"cube","dimensions":[2.4,0.3,0.3],"position":[-2,0.15,8],"tolerance":0.002},
+    {"name":"Generator socket","shape":"sphere","dimensions":[0.5,0.5,0.5],"position":[5,1.2975,4],"tolerance":0.002},
+    {"name":"Stabilizer socket","shape":"cylinder","position":[3.18,0.4,6.6],"dimensions":[0.5,0.5,0.5],"wireOnly":true}
   ],
   "strips": [
     {"name": "Ceiling emitter", "temperature": 29, "center": [-1.8, 2.84, -1], "size": [1.65, 0.085], "radiance": [18, 24, 30]},

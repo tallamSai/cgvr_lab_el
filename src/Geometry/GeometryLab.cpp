@@ -199,6 +199,7 @@ bool GeometryLab::drag(Controls &input, glm::vec3 eye, glm::vec3 dir, bool click
 }
 void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive, bool dab,
                            ViewMode mode, int height, float fov) {
+    lastView=mode;
     const bool toggle = input.pressed(Action::Edit), cycle = input.pressed(Action::Morph),
                tool = input.pressed(Action::Brush);
     const bool reset = input.pressed(Action::Reset);
@@ -235,7 +236,8 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
             wheelResidual = 0;
             return;
         }
-        selected = aimed;
+        selected = editableAim()?aimed:-1;
+        if(selected<0 && (aimedSurface||pressTarget>=0) && (mode==ViewMode::Normal||mode==ViewMode::Wire))deniedTime=.8f;
         brush = stroke = false;
     }
     if (!editing())
