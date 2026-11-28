@@ -15,7 +15,7 @@
 #include <stdexcept>
 namespace rs {
 Preview::Preview(const fs::path &shaders)
-    : ghostProgram(loadProgram(shaders/"socket.vert",shaders/"socket.frag")),program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")),
+    : outlineProgram(loadProgram(shaders/"edit-outline.vert",shaders/"edit-outline.frag")),ghostProgram(loadProgram(shaders/"socket.vert",shaders/"socket.frag")),program(loadProgram(shaders / "preview.vert", shaders / "preview.frag")),
       wireProgram(loadProgram(shaders/"diagnostic.vert", shaders/"wire.frag", shaders/"wire.geom")),
       diagnosticProgram(loadProgram(shaders/"diagnostic.vert", shaders/"diagnostic.frag")) {}
 Preview::~Preview() {
@@ -28,6 +28,7 @@ Preview::~Preview() {
     glDeleteTextures(static_cast<int>(textures.size()), textures.data());
     glDeleteProgram(program);
     glDeleteProgram(ghostProgram);
+    glDeleteProgram(outlineProgram);
     glDeleteProgram(wireProgram);
     glDeleteProgram(diagnosticProgram);
 }
@@ -163,7 +164,9 @@ void Preview::upload(Scene scene) {
         return std::tie(geometry[a.mesh].material, a.mesh) < std::tie(geometry[b.mesh].material, b.mesh);
     });
     for(size_t k=0;k<instances.size();++k){
-        const auto &i=instances[k]; const auto &m=nodes[i.node].modes;
+        const auto &i=instances[k];
+        if(nodes[i.node].outline)outlined.push_back(k);
+        const auto &m=nodes[i.node].modes;
         if(nodes[i.node].viewerGroup>=0)candidates[8].push_back(k);
         for(int mode=0;mode<5;++mode){
             if(!m.visible(ViewMode(mode)))continue;
@@ -205,7 +208,7 @@ void Preview::socketState(size_t id,glm::vec3 pos,bool matched,ModeVisibility mo
     ghosts.push_back({id,pos,matched,modes});
 }
 void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telemetry &stats,int width,int height,ViewMode mode) const{
-    if(ghosts.empty())return;
+    if(ghosts.empty() && outlined.empty())return;
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_CULL_FACE);glCullFace(GL_BACK);glEnable(GL_FRAMEBUFFER_SRGB);glUseProgram(ghostProgram);
     glProgramUniformMatrix4fv(ghostProgram,0,1,GL_FALSE,glm::value_ptr(vp));
@@ -218,6 +221,21 @@ void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telem
         const auto &g=geometry[s.mesh];
         glBindVertexArray(g.vao);glDrawElements(GL_TRIANGLES,g.count,GL_UNSIGNED_INT,nullptr);
         ++stats.draws;stats.triangles+=g.count/3;
+    }
+    if(mode==ViewMode::Normal && !outlined.empty()){
+        glUseProgram(outlineProgram);glCullFace(GL_FRONT);
+        glProgramUniformMatrix4fv(outlineProgram,0,1,GL_FALSE,glm::value_ptr(vp));
+        glProgramUniform2f(outlineProgram,8,float(width),float(height));
+        glProgramUniform1f(outlineProgram,9,float(glfwGetTime()));
+        for(size_t k:outlined){
+            const auto &i=instances[k];const auto &n=nodes[i.node];
+            if(!n.enabled || !n.modes.visible(mode))continue;
+            glProgramUniformMatrix4fv(outlineProgram,4,1,GL_FALSE,glm::value_ptr(n.world));
+            const auto &g=geometry[i.mesh];
+            glBindVertexArray(g.vao);glDrawElements(GL_TRIANGLES,g.count,GL_UNSIGNED_INT,nullptr);
+            ++stats.draws;stats.triangles+=g.count/3;
+        }
+        glCullFace(GL_BACK);
     }
     glDisable(GL_CULL_FACE);glDisable(GL_BLEND);glDisable(GL_FRAMEBUFFER_SRGB);
 }

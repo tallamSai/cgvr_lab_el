@@ -45,7 +45,7 @@ struct Material {
     bool doubleSided = false;
 };
 struct Node {
-    bool pressable = false, enabled=true;
+    bool pressable = false, enabled=true, outline=false;
     int lod=-1,viewerGroup=-1;
     glm::vec3 lodOrigin{};
     float lodRadius=1;

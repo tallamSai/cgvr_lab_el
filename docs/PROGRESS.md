@@ -149,3 +149,5 @@
 - G5D 3. Player history reserves 10 entries, developer history 50. Brush, translation, free blend and scripted sculpt inspection require --dev.
 
 - G5D 4. Context bar and H help derive from editTools; axis readouts and handles are limited to the permitted dimensions.
+
+- G5D 5. F requires an unobstructed central physics ray within 2.5 m. A depth-tested native-resolution silhouette marks the four editable meshes.

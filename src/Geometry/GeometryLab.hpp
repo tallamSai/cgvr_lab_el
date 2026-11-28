@@ -43,10 +43,10 @@ class GeometryLab {
     bool editing() const { return selected >= 0; }
     void (*onDimensionsMatched)(const SocketSpec &) = nullptr;
     int aimed = -1, pressTarget = -1;
-    bool developer=false, aimedSurface=false;
+    bool developer=false, aimedSurface=false, aimedDirect=false;
     float deniedTime=0;
     ViewMode lastView=ViewMode::Normal;
-    bool editableAim()const{return aimed>=0 && objects[aimed].spec.tool!=EditTool::None;}
+    bool editableAim()const{return aimedDirect && aimed>=0 && objects[aimed].spec.tool!=EditTool::None;}
     bool axisAllowed(int k)const{
         if(!editing())return false;
         const auto &s=objects[selected].spec;

@@ -390,7 +390,7 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
 bool Physics::holding() const { return p->held >= 0; }
 void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir) const {
     lab.aimed = lab.pressTarget = -1;
-    lab.canLift = false;lab.aimedSurface=false;
+    lab.canLift = false;lab.aimedSurface=lab.aimedDirect=false;
     auto side = glm::normalize(glm::cross(dir, glm::vec3(0, 1, 0))), up = glm::cross(side, dir);
     IgnoreSingleBodyFilter ignore(p->player ? p->player->GetInnerBodyID() : BodyID{});
     auto &bi = p->world.GetBodyInterface();
@@ -415,6 +415,7 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
         if (found)
             for (int i = 0; i < int(p->bodies.size()); ++i) {
                 if (hit.mBodyID == p->bodies[i].id && lab.editables()[i].spec.modes.canInteract(mode)) {
+                    lab.aimedDirect=ray==0;
                     lab.aimed = i;
                     lab.canLift = bi.GetShape(hit.mBodyID)->GetMassProperties().mMass <= 45;
                     return;

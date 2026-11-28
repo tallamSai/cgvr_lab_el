@@ -60,7 +60,8 @@ class Preview {
     void updateBounds(Instance &);
     struct Ghost {size_t mesh;glm::vec3 position;bool matched;ModeVisibility modes;};
     std::vector<Ghost> ghosts;
-    unsigned ghostProgram{},program{}, wireProgram{}, diagnosticProgram{};
+    std::vector<size_t> outlined;
+    unsigned outlineProgram{},ghostProgram{},program{}, wireProgram{}, diagnosticProgram{};
 };
 void captureFrame(const fs::path &filename, int width, int height);
 } // namespace rs

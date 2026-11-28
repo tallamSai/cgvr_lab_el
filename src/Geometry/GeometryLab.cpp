@@ -82,6 +82,7 @@ void GeometryLab::load(Scene &scene) {
         Node node;
         node.name = spec.name;
         node.local = node.world = glm::translate(glm::mat4(1), spec.position);
+        node.outline=spec.tool!=EditTool::None;
         node.modes=spec.modes;
         node.meshes.push_back(object.mesh);
         scene.meshes.push_back(std::move(mesh));
