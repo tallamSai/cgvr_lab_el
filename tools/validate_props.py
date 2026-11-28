@@ -151,7 +151,7 @@ def kit_triangles(item):
                 require(p.get("mode",4)==4,"unexpected kit topology")
                 total+=g["accessors"][p.get("indices",p["attributes"]["POSITION"])]["count"]//3
         return total+sum(node(k) for k in n.get("children",[]))
-    return sum(node(i) for i in g["scenes"][g.get("scene",0)]["nodes"])*(1+len(item.get("instances",[])))
+    return sum(node(i) for i in g["scenes"][g.get("scene",0)]["nodes"])*(1+sum(not i.get("devOnly",False) for i in item.get("instances",[])))
 
 def check_sheets():
     from PIL import Image
@@ -184,7 +184,7 @@ def main():
     if fail:return 1
     kit=sum(kit_triangles(i) for i in level["models"])
     cells=int(re.search(r"int cells = (\d+)",(ROOT/"src/Geometry/MorphMesh.hpp").read_text()).group(1))
-    dynamic=12*cells*cells*(len(level["manipulables"])+len(level["sockets"]))
+    dynamic=12*cells*cells*(sum(not i.get("devOnly",False) for i in level["manipulables"])+len(level["sockets"]))
     room=total+kit+dynamic+2*len(level["strips"])
     asset_bytes=sum(p.stat().st_size for p in ASSETS.rglob("*") if p.is_file())
     require(room<40000 and asset_bytes<1500000000,f"room/assets over budget: {room}, {asset_bytes}")

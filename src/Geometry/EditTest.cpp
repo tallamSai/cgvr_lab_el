@@ -1,5 +1,6 @@
 #include "Geometry/GeometryLab.hpp"
 #include "Physics/Physics.hpp"
+#include "Levels/Level.hpp"
 #include <cstdio>
 #include <cstring>
 #include <stdexcept>
@@ -14,6 +15,8 @@ int GeometryLab::editTest() {
         scene.sockets.push_back({"goal", "cube", {}, {.4f, .3f, 2.4f}, glm::vec3(.002f)});
         scene.editables.push_back({"test", "goal", {}, {.7f, .7f, .7f}});
         GeometryLab lab;
+        lab.developer=true;
+        scene.editables.front().tool=EditTool::Resize;
         lab.load(scene);
         lab.selected = 0;
         auto &o = lab.objects[0];
@@ -111,6 +114,38 @@ int GeometryLab::editTest() {
             ++count;
         check(count == 50, "history capacity");
         std::puts("PASS bit-identical undo and redo, 50 retained edits");
+        const auto assets=resourceRoot()/"assets";
+        auto room=loadLevel(assets,assets/"levels/foundation.json");
+        GeometryLab player;player.load(room);
+        check(player.objects.size()==4,"expected four player puzzle objects");
+        int resizeCount=0,stretchCount=0,sphereCount=0,cylinderCount=0;
+        for(int i=0;i<4;++i){
+            player.selected=i;
+            auto &body=player.objects[i];
+            check(room.nodes[body.node].outline,"missing editable outline");
+            for(int k=0;k<3;++k){
+                player.axis=k;auto before=body.shape.parameters();
+                bool allowed=body.spec.tool==EditTool::Resize || (body.spec.tool==EditTool::StretchAxis && k==body.spec.axis);
+                check(player.enterSize("0.63")==allowed,"axis permission");
+                if(!allowed)check(body.shape.parameters()==before,"denied axis mutated mesh");
+            }
+            player.cyclePuzzleShape();
+            if(player.morphAllowed()){
+                auto goal=player.sockets[body.socket].shape;
+                check(body.shape.targetShape()==goal,"wrong morph target");
+                sphereCount+=goal==Shape::Sphere;cylinderCount+=goal==Shape::Cylinder;
+                player.cyclePuzzleShape();check(body.shape.targetShape()==Shape::Cube,"morph return");
+            }else{
+                check(body.shape.targetShape()==Shape::Cube,"resize can morph");
+                resizeCount+=body.spec.tool==EditTool::Resize;stretchCount+=body.spec.tool==EditTool::StretchAxis;
+            }
+        }
+        check(resizeCount==1 && stretchCount==1 && sphereCount==1 && cylinderCount==1,"tool inventory");
+        auto &body=player.objects[0];auto &undo=player.history[0];
+        for(int i=0;i<12;++i){undo.begin(body);body.position.x+=.01f;undo.finish(body);}
+        count=0;while(undo.travel(body,false))++count;
+        check(count==10,"player history capacity");
+        std::puts("PASS four puzzle tools, restricted axes, binary morphs, Normal outlines and ten player undo steps");
         return 0;
     } catch (const std::exception &e) {
         std::fprintf(stderr, "FAIL --edit-test: %s\n", e.what());

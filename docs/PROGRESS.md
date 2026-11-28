@@ -151,3 +151,5 @@
 - G5D 4. Context bar and H help derive from editTools; axis readouts and handles are limited to the permitted dimensions.
 
 - G5D 5. F requires an unobstructed central physics ray within 2.5 m. A depth-tested native-resolution silhouette marks the four editable meshes.
+
+- G5D 6. Release edit-test passed six groups including both history limits, four authored tools and shape pairs.
