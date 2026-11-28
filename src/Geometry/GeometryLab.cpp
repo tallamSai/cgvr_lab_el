@@ -8,7 +8,15 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <stdexcept>
 namespace rs {
-void GeometryLab::press(size_t index){
+bool GeometryLab::available(size_t index,ViewMode mode)const{
+    const auto &b=buttons.at(index);
+    if(!b.modes.canInteract(mode))return false;
+    if(b.propControl<0)return true;
+    int hidden=props.controls[b.propControl].hideAfter;
+    return hidden<0 || !props.signals[hidden];
+}
+void GeometryLab::press(size_t index,ViewMode mode){
+    if(!available(index,mode))return;
     auto &button=buttons.at(index);
     if(button.propControl<0){button.pressed=!button.pressed;return;}
     const auto &ctrl=props.controls[button.propControl];

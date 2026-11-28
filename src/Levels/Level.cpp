@@ -184,6 +184,20 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
             auto part=ctrl.value("part",std::string{});
             scene.props.controls.push_back({origin+v(ctrl.at("point")),m,slot(ctrl.at("signal")),
                 order,joints.count(part)?joints.at(part):-1,sequence});
+            auto &action=scene.props.controls.back();
+            const std::string verb=ctrl.value("verb",std::string("Press"));
+            if(verb=="Open")action.verb=UseVerb::Open;
+            else if(verb=="Take")action.verb=UseVerb::Take;
+            else if(verb=="Insert")action.verb=UseVerb::Insert;
+            else if(verb=="Use")action.verb=UseVerb::Use;
+            else if(verb!="Press")throw std::runtime_error("Unknown interaction verb "+verb);
+            action.hideAfter=slot(ctrl.value("hideAfter",std::string{}));
+            action.needs=slot(ctrl.value("needs",std::string{}));
+            action.grant=slot(ctrl.value("grant",std::string{}));
+            action.consume=slot(ctrl.value("consume",std::string{}));
+            action.hint=slot(ctrl.value("hintSignal",std::string{}));
+            action.hintText=ctrl.value("hintText",std::string{});
+            action.latched=ctrl.value("latched",false);
         }
     }
     auto &rig = scene.lighting;

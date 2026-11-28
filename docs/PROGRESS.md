@@ -153,3 +153,5 @@
 - G5D 5. F requires an unobstructed central physics ray within 2.5 m. A depth-tested native-resolution silhouette marks the four editable meshes.
 
 - G5D 6. Release edit-test passed six groups including both history limits, four authored tools and shape pairs.
+
+- G5D 7. Aim and action dispatch both enforce ModeVisibility. Direct line-of-sight rejects interactions through solid barriers; item use verbs and eligibility come from JSON.

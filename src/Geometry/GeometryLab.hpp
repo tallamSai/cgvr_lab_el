@@ -63,7 +63,8 @@ class GeometryLab {
     };
     std::vector<PressTarget> buttons;
     PropRig props;
-    void press(size_t index);
+    bool available(size_t index,ViewMode mode)const;
+    void press(size_t index,ViewMode mode);
     bool help = false;
     SurfaceHit hit{};
     bool hasHit = false;

@@ -407,7 +407,10 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
             auto offset = button.position - eye;
             float d = glm::dot(offset, aim);
             if (d > 0 && glm::length(offset) <= 2.5f && d <= reach + .02f &&
-                glm::length(offset - aim * d) < .09f && button.modes.canInteract(mode)) {
+                glm::length(offset - aim * d) < .09f && lab.available(i,mode)) {
+                RayCastResult obstruction;
+                if(p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye),jv(offset)),obstruction,{},{},ignore) &&
+                   (1.f-obstruction.mFraction)*glm::length(offset)>.022f)continue;
                 lab.pressTarget = i;
                 return;
             }
@@ -442,7 +445,7 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
     if (!toggle)
         return;
     if (lab.pressTarget >= 0) {
-        lab.press(lab.pressTarget);
+        lab.press(lab.pressTarget,mode);
         return;
     }
     if (lab.aimed >= 0 && lab.canLift) {
