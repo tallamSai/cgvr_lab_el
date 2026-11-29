@@ -16,6 +16,7 @@ class Physics {
     ~Physics();
     void load(const Scene &scene, GeometryLab &lab, bool debugDrawing = true);
     glm::vec3 collisionDimensions(size_t index) const;
+    void warpPlayer(glm::vec3 eye);
     void restoreRoom(GeometryLab &lab);
     void interpolate(GeometryLab &lab, float alpha);
     void synchronize(GeometryLab &lab, int scripted = -1);

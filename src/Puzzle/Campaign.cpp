@@ -118,6 +118,13 @@ void Campaign::update(){
     if(!pending || finished)return;
     pending=false;
     auto &s=current();
+    for(auto &c:s.all){
+        if(c.kind==Kind::Inventory)c.seen=lab->props.signals[c.slot]!=0;
+        if(c.kind==Kind::Socket){
+            c.seen=false;
+            for(auto &socket:lab->socketEntities())if(socket.spec.output==c.slot){c.seen=socket.matched;break;}
+        }
+    }
     if(!std::all_of(s.all.begin(),s.all.end(),[](const Condition &c){return c.seen;}))return;
     apply(s);++revision;hintLevel=0;hintUntil=0;
     if(++step==int(rooms[room].steps.size())){

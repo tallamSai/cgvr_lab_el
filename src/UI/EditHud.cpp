@@ -146,10 +146,10 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
             label(left + 8, 20, details,lab.matchFlash>0?1:0);
         }
         if(lab.campaign){
-            if(auto hint=lab.campaign->hint(glfwGetTime())){
-                int width=int(std::strlen(hint))*10+24;
+            if(auto nudge=lab.campaign->hint(glfwGetTime())){
+                int width=int(std::strlen(nudge))*10+24;
                 int left=std::max(0,(w-width)/2);
-                panel(left,h-83,width,30);label(left+10,h-76,hint);
+                panel(left,h-83,width,30);label(left+10,h-76,nudge);
             }
         }
         if (lab.help) {

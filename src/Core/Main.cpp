@@ -39,6 +39,7 @@ static void GLAPIENTRY debugMessage(GLenum, GLenum type, GLuint, GLenum severity
         std::fprintf(stderr, "OpenGL: %s\n", msg);
 }
 int main(int argc, char **argv) {
+    if(argc==2 && std::strcmp(argv[1],"--puzzle-test")==0)return rs::puzzleTest();
     if(argc==2 && std::strcmp(argv[1],"--carry-test")==0)return rs::GeometryLab::carryTest();
     if (argc == 2 && std::strcmp(argv[1], "--edit-test") == 0)
         return rs::GeometryLab::editTest();
@@ -310,7 +311,7 @@ int main(int argc, char **argv) {
                 play.row = (play.row + int(down) - int(up) + rows) % rows;
                 if(enter && (play.row==8 || play.row==9)){
                     campaign.restore({play.row==8?campaign.roomIndex():0,0,false});
-                    physics.restoreRoom(lab);camera.previous=camera.current=campaign.spawn();
+                    physics.restoreRoom(lab);camera.previous=camera.current=campaign.spawn();physics.warpPlayer(camera.current);
                     camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
                     transition=-1;play.roomFade=0;requestedMode=rs::ViewMode::Normal;togglePause();enter=false;
                 }
@@ -388,7 +389,7 @@ int main(int argc, char **argv) {
                 physics.load(scene,lab);
                 if(story){
                     campaign.restore(checkpoint->read());physics.restoreRoom(lab);
-                    camera.previous=camera.current=campaign.spawn();camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
+                    camera.previous=camera.current=campaign.spawn();physics.warpPlayer(camera.current);camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
                     savedRevision=campaign.version();
                 }
                 size_t cooked = 0;
@@ -490,7 +491,7 @@ int main(int argc, char **argv) {
                         play.roomFade=glm::smoothstep(.36f,.62f,transition)*(1-glm::smoothstep(.70f,1.02f,transition));
                         if(transition>=.62f && !switchedRoom){
                             campaign.restore(campaign.position());physics.restoreRoom(lab);
-                            camera.previous=camera.current=campaign.spawn();camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
+                            camera.previous=camera.current=campaign.spawn();physics.warpPlayer(camera.current);camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
                             display.mode=requestedMode=rs::ViewMode::Normal;display.dissolve=0;
                             switchedRoom=true;input.discardEdges();
                         }

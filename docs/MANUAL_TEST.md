@@ -64,16 +64,13 @@ The optional Windows regression check launches its own game window and needs for
 
 Hardware responsiveness, subjective image quality and external 1440p display presentation require a person at the target display. The stage report identifies the automated checks and measured settings.
 
-## Reshape and place a puzzle object
+## Player controls and campaign
 
-1. In Command Prompt, enter `cd /d "G:\\CGVR LAB"` and run `".\\build\\Release\\RealityShift.exe"`. Click the game and press **Tab** to capture the mouse. Use **WASD** to move and the mouse to look.
-2. Press **Q** for Normal. Aim directly at the outlined calibration cube within 2.5 m and press **F**. Drag a face handle or use **X/Y/Z** and the wheel. **Enter** accepts an exact size, such as `40cm`. Resize each axis to 40 cm.
-3. Press **F** to finish. Aim at the cube and press **E** to take it. Carry it close to the pedestal, aim at its ghost, then press **E** when the crosshair says **Insert**.
-4. The induction cube in the locker uses **M** to toggle cube/sphere. The bridge blank stretches on **X** only, to 2.4 m. The stabilizer core uses **M** to toggle cube/cylinder. Seat the cylinder while Wire is active.
-5. **H** shows help for the active object. **Backspace** restores its starting shape and pose. **Ctrl+Z / Ctrl+Y** undo or redo up to ten changes. Normal and Wire show brief feedback when a surface cannot be reshaped.
-6. **1/2/3/4** select Wire, Thermal, X-ray and Depth. **Q** returns to Normal, **G** switches fly/walk, and **F11** toggles fullscreen. Use **E** for the verb shown at the crosshair.
-
-The `--dev` option exposes the test fixtures, brush, blend scrolling, translation and 50-step history. Run `".\\build\\Release\\RealityShift.exe" --edit-test` to check the player and developer tool limits and interaction rules.
+- Tab captures or releases the mouse. Use WASD and mouse look. Q restores Normal; 1–4 select Wire, Thermal, X-ray and Depth. H gives a current-step hint even with a free cursor. Further nudges unlock at 20-second intervals.
+- When a puzzle needs shaping, look for its subtle outline in Normal. Aim within 2.5 m and press F. Wheel uniformly scales the archive cube or changes only the bridge length. M toggles the induction cube to a sphere or the stabilizer core to a cylinder. F exits. Backspace resets and Ctrl+Z undoes up to ten changes.
+- E takes the aimed object. While carrying, use the wheel to change reach. Move the upright object to within 0.6 m of a compatible ghost. E on Insert seats it; E elsewhere sets it down. Left-click has no throw action in player mode.
+- Solved steps autosave. Relaunch to continue. Esc offers Continue, Restart room and New game. Check the fade and the room label after each exit. The rooms currently share the foundation chamber.
+- Developer inspection uses `--dev`. The automated checks are `--edit-test`, `--carry-test` and `--puzzle-test`.
 
 - [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only case release against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
 - [ ] On AC, compare High runs with `--bench --preset High --mode 0` and with `--morph` added. `morph_cpu_ms` is mean CPU deformation plus upload submission per measured frame. `morph_active_ms` averages frames that upload vertices; `morph_max_ms` is the slowest update and `upload_bytes` is the run total.
@@ -82,7 +79,7 @@ The `--dev` option exposes the test fixtures, brush, blend scrolling, translatio
 
 - [ ] Capture with Tab and switch to Walk with G. Try acceleration, the room walls, glass, ceiling, a crate edge and Space just after leaving a ledge. Enable optional head bob in Debug and check that Fly still moves freely.
 - [ ] In Debug enable **Static collider outlines** and compare the collision boxes and convex surfaces with their props. The overlay shows per-step CPU time, active editable bodies and live contacts.
-- [ ] Aim at a settled test object within 2.5 m. E picks it up, E drops it, and left-click throws it. Try holding against a wall. The spring releases on capsule overlap or sustained separation above 0.8 m. Bodies above 45 kg cannot be lifted.
+- [ ] In `--dev`, aim at a settled test object within 2.5 m. E picks it up, E drops it, and left-click throws it. Try holding against a wall. The spring releases on capsule overlap or sustained separation above 0.8 m. Bodies above 45 kg cannot be lifted.
 - [ ] Edit a cube on the floor and attempt to grow it downward into the floor. Verify the mesh and dimensions stay at their last accepted state. Exit edit mode, lift it with E and set it down in a clear space before editing again.
 - [ ] Check moving shadows on old and new faces of the cube shadow map. In Wire look along the ceiling. In Normal inspect the cool shaft on the upper left.
 - [ ] High starts capped at 90 FPS. Debug → Renderer → Adaptive quality shows tier and scale. Under load the scene scales down first; the HUD stays native. After 3 seconds of 20% headroom quality can recover one tier.
@@ -98,7 +95,7 @@ The `--dev` option exposes the test fixtures, brush, blend scrolling, translatio
 - In the chamber, aim at each cabinet or locker handle and press **E**. Check that the door, its fittings and collider turn together. Look through the first cabinet in X-ray, then open it and change to Normal. The archive key is X-ray only.
 - In Thermal, press the three switches with **E** in order of increasing temperature. A wrong press clears the sequence and briefly flashes the red lamp. Completing it emits SWITCH_ORDER_OK. Open the first cabinet, take its key in X-ray, and use the security reader. Its lamp turns green and the slab slides aside.
 - Use Wire for the service contact and Depth for the case release. Inspect the cell through the case window in Thermal and X-ray. Check that it disappears in the other three modes even with the lid raised.
-- Seat the 40 cm cube at the pedestal and a 50 cm sphere at the generator. Compare the idle and powered lamps. Open the case using its Depth release. Take its cell in Thermal or X-ray and insert it at the portal foot. Seat a 50 cm cylinder at the wire-only receiver to light the charged portal ring. Test the 2.4 m beam across the maintenance pit in Walk.
+- Seat the 40 cm cube at the pedestal and a 50 cm sphere at the generator. Compare the idle and powered lamps. Open the case using its Depth release. Inspect the cell in both Thermal and X-ray, then take it. Seat the 50 cm cylinder at the wire-only receiver, then insert the cell at the portal foot to finish. Test the 2.4 m beam across the maintenance pit in Walk.
 - Approach to 0.3 m and inspect bevels, fittings, labels, joints and edge wear. Step back through both LOD changes and inspect silhouettes. Use the interactive viewer to inspect rear and underside surfaces.
 
 For the 0.2 ms interaction target, inspect **Interaction** in the Debug overlay while using objects. The AC benchmark reports `interaction_cpu_ms` for the fixed camera path, including aim queries, interaction state updates, transform synchronization and mesh uploads. User input is disabled on that path.

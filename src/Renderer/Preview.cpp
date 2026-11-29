@@ -216,7 +216,7 @@ void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telem
     glProgramUniform3fv(ghostProgram,5,1,glm::value_ptr(eye));glBindTextureUnit(15,depth);
     glProgramUniform1f(ghostProgram, 7, float(glfwGetTime()));
     for(const auto &s:ghosts){
-        if(!s.modes.visible(mode))continue;
+        if((storyGhosts && int(s.mesh)!=storyGhost) || !s.modes.visible(mode))continue;
         glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,float(s.matched || int(s.mesh)==placementGhost));
         const auto &g=geometry[s.mesh];
         glBindVertexArray(g.vao);glDrawElements(GL_TRIANGLES,g.count,GL_UNSIGNED_INT,nullptr);
@@ -229,7 +229,7 @@ void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telem
         glProgramUniform1f(outlineProgram,9,float(glfwGetTime()));
         for(size_t k:outlined){
             const auto &i=instances[k];const auto &n=nodes[i.node];
-            if(!n.enabled || !n.modes.visible(mode))continue;
+            if(!n.enabled || !n.outline || !n.modes.visible(mode))continue;
             glProgramUniformMatrix4fv(outlineProgram,4,1,GL_FALSE,glm::value_ptr(n.world));
             const auto &g=geometry[i.mesh];
             glBindVertexArray(g.vao);glDrawElements(GL_TRIANGLES,g.count,GL_UNSIGNED_INT,nullptr);

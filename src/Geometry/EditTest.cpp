@@ -230,6 +230,8 @@ int GeometryLab::carryTest(){
         ModeVisibility visible;visible.interactable.fill(true);
         scene.sockets.push_back({"seat","cube",{0,1,-1.5f},glm::vec3(.4f),glm::vec3(.002f),visible});
         scene.editables.push_back({"cube","seat",{0,1,0},glm::vec3(.4f),120,visible,EditTool::Resize});
+        StaticCollider wall;wall.name="carry-test wall";wall.center={0,1,-2.25f};wall.size={5,4,.2f};
+        scene.colliders.push_back(wall);
         GeometryLab lab;lab.load(scene);Physics physics;physics.load(scene,lab,false);
         glm::vec3 dir(0,0,-1),eye(0,1,1);
         physics.aim(lab,ViewMode::Normal,eye,dir);physics.carry(lab,ViewMode::Normal,eye,dir,true,true,false);
@@ -245,7 +247,22 @@ int GeometryLab::carryTest(){
         for(int i=0;i<30;++i){physics.step(1.f/120);physics.interpolate(lab,1);}
         float error=glm::distance(o.position,scene.sockets[0].position),angle=glm::degrees(glm::angle(o.rotation));
         if(!o.seated || physics.holding() || error>=.002f || angle>=1.f)throw std::runtime_error("placement pose");
-        std::printf("PASS upright pickup, movement and eased placement: %.4f mm, %.4f degrees\n",error*1000,angle);
+        physics.aim(lab,ViewMode::Normal,eye,dir);
+        physics.carry(lab,ViewMode::Normal,eye,dir,true,true,false);
+        for(int i=0;i<90;++i){
+            physics.carry(lab,ViewMode::Normal,eye,dir,true,false,false,i==0?20.f:0.f);
+            physics.step(1.f/120);physics.interpolate(lab,1);
+        }
+        if(!physics.holding() || o.position.z< -1.953f || o.position.z> -1.9f)throw std::runtime_error("hold distance or wall sweep");
+        eye={2,1,1};
+        for(int i=0;i<100;++i){physics.carry(lab,ViewMode::Normal,eye,dir,true,false,false);physics.step(1.f/120);physics.interpolate(lab,1);}
+        physics.carry(lab,ViewMode::Normal,eye,dir,true,true,false);
+        if(o.seated || physics.holding())throw std::runtime_error("gentle drop");
+        bool respawned=false;
+        for(int i=0;i<240 && !respawned;++i){physics.synchronize(lab);physics.step(1.f/120);physics.interpolate(lab,1);
+            respawned=o.reveal==0 && glm::distance(o.position,o.spec.position)<.002f;}
+        if(!respawned)throw std::runtime_error("out-of-bounds respawn");
+        std::printf("PASS wall sweep, drop, respawn, upright pickup, movement and eased placement: %.4f mm, %.4f degrees\n",error*1000,angle);
         return 0;
     }catch(const std::exception &ex){std::fprintf(stderr,"FAIL --carry-test: %s\n",ex.what());return 1;}
 }

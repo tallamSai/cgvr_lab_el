@@ -5,6 +5,7 @@
 #include <array>
 namespace rs {
 class GeometryLab;
+int puzzleTest();
 class Campaign {
     enum class Kind { Event, Order, Socket, Inventory, Mode };
     struct Condition {

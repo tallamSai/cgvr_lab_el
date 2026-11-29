@@ -443,7 +443,9 @@ void GeometryLab::scripted(double seconds) {
 size_t GeometryLab::update(Preview &preview, float dt) {
     size_t bytes = 0;
     for (auto &o : objects) {
-        if(o.reveal<1){o.reveal=glm::min(1.f,o.reveal+dt/.32f);preview.reveal(o.node,o.reveal);}
+        if(campaign)preview.outline(o.node,campaign->allowsBody(o.spec.socket));
+        if(o.reveal<1){o.reveal=glm::min(1.f,o.reveal+dt/.32f);}
+        preview.reveal(o.node,o.reveal);
         if (o.moved) {
             preview.setNodeLocal(o.node, glm::translate(glm::mat4(1), o.position)*glm::mat4_cast(o.rotation));
             o.moved = false;
@@ -453,6 +455,10 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         bytes += uploaded;
         if (uploaded)
             checkMatches = true;
+    }
+    if(campaign){
+        preview.storyGhosts=true;preview.storyGhost=-1;
+        for(auto &s:sockets)if(campaign->allowsBody(s.spec.name)){preview.storyGhost=int(s.mesh);break;}
     }
     preview.placementGhost=previewSocket>=0?int(sockets[previewSocket].mesh):-1;
     for(auto &mount:props.mounts){

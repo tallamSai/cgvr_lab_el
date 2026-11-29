@@ -312,7 +312,9 @@ void Physics::debugDraw(const glm::mat4 &vp) const {
     glDrawArrays(GL_LINES, 0, p->lineCount);
 }
 void Physics::restoreRoom(GeometryLab &lab){
-    p->held=p->snapping=-1;p->distance=1.2f;p->player=nullptr;
+    p->held=p->snapping=-1;p->distance=1.2f;
+    if(p->player){p->player->SetLinearVelocity(Vec3::sZero());p->grace=0;}
+
     auto &bi=p->world.GetBodyInterface();
     for(size_t i=0;i<p->bodies.size();++i){
         auto &b=p->bodies[i];auto &o=lab.editables()[i];
@@ -323,6 +325,9 @@ void Physics::restoreRoom(GeometryLab &lab){
         b.kinematic=o.seated;b.previewShape=false;b.accepted=o.shape;
         b.previous=b.current={o.position,o.rotation};
     }
+}
+void Physics::warpPlayer(glm::vec3 eye){
+    if(p->player){p->player->SetPosition(jv(eye-glm::vec3(0,1.65f,0)));p->player->SetLinearVelocity(Vec3::sZero());}
 }
 void Physics::interpolate(GeometryLab &lab, float alpha) {
     for (size_t i = 0; i < p->bodies.size(); ++i) {
@@ -458,7 +463,7 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
         lab.observed=lab.editables()[i].spec.name;
         if(!lab.bodyAllowed(i) || i==p->snapping)return;
         lab.aimedDirect=true;lab.aimed=i;
-        lab.canLift=p->world.GetBodyInterface().GetShape(hit.mBodyID)->GetMassProperties().mMass<=45;
+        lab.canLift=(p->upright && lab.editables()[i].spec.tool!=EditTool::None) || p->world.GetBodyInterface().GetShape(hit.mBodyID)->GetMassProperties().mMass<=45;
         return;
     }
 }
@@ -558,7 +563,7 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
         lab.press(lab.pressTarget,mode);
         return;
     }
-    if (lab.aimed >= 0 && lab.aimed!=p->snapping && lab.canLift) {
+    if (lab.aimed >= 0 && p->snapping<0 && lab.canLift) {
         p->held = lab.aimed;lab.editables()[p->held].seated=false;lab.editables()[p->held].moved=true;
         auto id = p->bodies[p->held].id;
         p->heldMass = bi.GetShape(id)->GetMassProperties().mMass;
@@ -661,7 +666,14 @@ void Physics::step(float dt) {
         IgnoreSingleBodyFilterChained filter(p->player?p->player->GetInnerBodyID():BodyID{},self);
         auto sweep=[&](glm::vec3 from,glm::vec3 displacement){
             if(glm::dot(displacement,displacement)<1e-10f)return 1.f;
-            ClosestHitCollisionCollector<CastShapeCollector> hit;
+            struct SweepHit : ClosestHitCollisionCollector<CastShapeCollector>{
+                Vec3 direction;
+                void AddHit(const ShapeCastResult &h)override{
+                    if(h.mFraction>0 || h.mPenetrationAxis.Dot(direction)>.000001f)
+                        ClosestHitCollisionCollector<CastShapeCollector>::AddHit(h);
+                }
+            } hit;
+            hit.direction=jv(displacement);
             auto cast=RShapeCast::sFromWorldTransform(shape,Vec3::sReplicate(1),RMat44::sTranslation(jv(from)),jv(displacement));
             p->world.GetNarrowPhaseQuery().CastShape(cast,{},RVec3::sZero(),hit,{},{},filter);
             return hit.HadHit()?glm::clamp(hit.mHit.mFraction-.002f/glm::length(displacement),0.f,1.f):1.f;
