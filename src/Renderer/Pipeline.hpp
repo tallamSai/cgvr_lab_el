@@ -28,7 +28,8 @@ class Pipeline {
     glm::mat4 spotMatrix{1};
     bool pendingProbe = false, loaded = false;
     unsigned shadowDirty = 3, dynamicFaces=127;
-    GLuint staticSpot{},staticPoint{};
+    GLuint staticSpot{},staticPoint{},spotLayers{},cachedLayers{};
+    std::array<glm::mat4,3> auxiliaryVP{};
     void resizeShadows(int size);
     void shadows(Preview &, int count);
     void cullLights(const glm::mat4 &, const glm::mat4 &, int, int, int);

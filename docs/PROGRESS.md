@@ -173,3 +173,4 @@
 - G5E 10. TEMP: all three rooms reuse foundation.json with room-specific spawn, controls and available shaping tools. Restore happens under the fade. Activating the final portal displays the end screen.
 - G5E 11. Release and Debug passed --edit-test, --carry-test and all three rooms of --puzzle-test including invalid inputs, checkpoint recovery, restart and END. The carry fixture measured 0.0000 mm and 0.0000 degrees of final pose error. One short Release chamber smoke on the RTX 3060 reported zero GL errors. Manual three-room playthrough, the 0.05 ms puzzle budget, allocations and hitch measurements remain unverified.
 - G6 0. Verified clean main at 28b0b6d before starting room production.
+- G6 1. Added a 7 x 9 m calibration archive, a glazed sample bay, cabinets, technician bench and four shadow-casting lights. Release smoke loaded it on RTX 3060 with zero GL errors. Cleared the shadow sampler before grading after inspecting the smoke warning.

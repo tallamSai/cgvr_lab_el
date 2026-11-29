@@ -300,8 +300,8 @@ unsigned Preview::consumeCasterChanges(const Lighting &rig) {
     for (auto &i : instances)
         if (i.moved) {
             if(!geometry[i.mesh].dynamic) mask |= 128;
-            for (int bit = 0; bit < 2; ++bit) {
-                int id = bit == 0 ? rig.spot : rig.point;
+            for (int bit = 0; bit < 2+rig.auxiliaryCount; ++bit) {
+                int id = bit == 0 ? rig.spot : bit == 1 ? rig.point : rig.auxiliarySpots[bit-2];
                 if (id < 0)
                     continue;
                 auto &light = rig.lights[id];
@@ -318,7 +318,7 @@ unsigned Preview::consumeCasterChanges(const Lighting &rig) {
                 };
                 if (overlaps(i.oldCenter, i.oldExtent) || overlaps(i.center, i.extent))
                 {
-                    if(bit==0){mask|=1;continue;}
+                    if(bit!=1){mask|=(bit==0?1u:256u<<(bit-2));continue;}
                     for(int f=0;f<6;++f){
                         auto inFace=[&](glm::vec3 c,glm::vec3 e){
                             auto d=c-glm::vec3(light.positionRange);

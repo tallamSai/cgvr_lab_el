@@ -1,0 +1,655 @@
+{
+  "name": "01   /   Calibration archive",
+  "camera": [
+    0.2,
+    1.48,
+    3.85
+  ],
+  "cameraPitch": -5,
+  "playBounds": {
+    "min": [
+      -4,
+      -2,
+      -5.2
+    ],
+    "max": [
+      4,
+      4.5,
+      5.2
+    ]
+  },
+  "props": [
+    {
+      "id": "cabinet",
+      "name": "Archive 1",
+      "position": [
+        -2.72,
+        0,
+        -2.62
+      ],
+      "temperature": 19,
+      "controls": [
+        {
+          "point": [
+            0.428,
+            0.59,
+            0.39
+          ],
+          "part": "leaf",
+          "signal": "@open",
+          "verb": "Open",
+          "event": "CABINET_TOGGLED"
+        }
+      ]
+    },
+    {
+      "id": "cabinet",
+      "name": "Archive 2",
+      "position": [
+        -1.52,
+        0,
+        -2.62
+      ],
+      "temperature": 20,
+      "controls": [
+        {
+          "point": [
+            0.428,
+            0.59,
+            0.39
+          ],
+          "part": "leaf",
+          "signal": "@open",
+          "verb": "Open",
+          "event": "CABINET_TOGGLED"
+        }
+      ]
+    },
+    {
+      "id": "cabinet",
+      "name": "Archive 3",
+      "position": [
+        -0.32,
+        0,
+        -2.62
+      ],
+      "temperature": 21,
+      "controls": [
+        {
+          "point": [
+            0.428,
+            0.59,
+            0.39
+          ],
+          "part": "leaf",
+          "signal": "@open",
+          "verb": "Open",
+          "event": "CABINET_TOGGLED"
+        }
+      ]
+    },
+    {
+      "id": "pass_key",
+      "name": "Archive pass key",
+      "position": [
+        -2.66,
+        0.545,
+        -2.51
+      ],
+      "xrayHidden": true,
+      "lodRadius": 0.2,
+      "temperature": 20,
+      "hideAfter": "key_taken",
+      "controls": [
+        {
+          "point": [
+            -0.012,
+            0.04,
+            0.009
+          ],
+          "signal": "key_taken",
+          "verb": "Take",
+          "grant": "key_carried",
+          "hideAfter": "key_taken",
+          "latched": true,
+          "event": "KEY_TAKEN"
+        }
+      ]
+    },
+    {
+      "id": "security_door",
+      "name": "Security door",
+      "position": [
+        1.05,
+        0,
+        -4.5
+      ],
+      "temperature": 20,
+      "lodRadius": 1.6,
+      "controls": [
+        {
+          "verb": "Use",
+          "point": [
+            1.36,
+            1.27,
+            0.283
+          ],
+          "signal": "door_open",
+          "needs": "key_carried",
+          "consume": "key_carried",
+          "hideAfter": "door_open",
+          "hintSignal": "key_hint",
+          "hintText": "Needs key",
+          "latched": true,
+          "event": "DOOR_UNLOCKED"
+        },
+        {
+          "verb": "Use",
+          "point": [
+            1.36,
+            1.27,
+            0.283
+          ],
+          "signal": "exit_used",
+          "needs": "door_open",
+          "event": "EXIT_USED",
+          "latched": true,
+          "showWhen": "door_open"
+        }
+      ]
+    },
+    {
+      "id": "service_panel",
+      "name": "Flush service cover",
+      "position": [
+        -2.74,
+        1.44,
+        -4.39
+      ],
+      "controls": [
+        {
+          "point": [
+            0.17,
+            0.33,
+            0.11
+          ],
+          "signal": "service",
+          "interactable": {
+            "wire": true
+          },
+          "wireOnly": true,
+          "event": "BUTTON_PRESSED"
+        }
+      ],
+      "temperature": 18
+    },
+    {
+      "id": "pedestal",
+      "name": "Gauge pedestal",
+      "position": [
+        1.93,
+        0,
+        -1.72
+      ],
+      "temperature": 18
+    }
+  ],
+  "models": [
+    {
+      "name": "g6_archive",
+      "file": "props/g6_archive.0.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "temperature": 20,
+      "instances": []
+    }
+  ],
+  "colliders": [
+    {
+      "name": "Floor",
+      "center": [
+        0,
+        -0.09,
+        0
+      ],
+      "size": [
+        7.1,
+        0.18,
+        9.1
+      ]
+    },
+    {
+      "name": "Soffit",
+      "center": [
+        0,
+        3.56,
+        0
+      ],
+      "size": [
+        7.1,
+        0.12,
+        9.1
+      ]
+    },
+    {
+      "name": "Port wall",
+      "center": [
+        -3.57,
+        1.75,
+        0
+      ],
+      "size": [
+        0.14,
+        3.5,
+        9.1
+      ]
+    },
+    {
+      "name": "Starboard wall",
+      "center": [
+        3.57,
+        1.75,
+        0
+      ],
+      "size": [
+        0.14,
+        3.5,
+        9.1
+      ]
+    },
+    {
+      "name": "Return wall",
+      "center": [
+        0,
+        1.75,
+        4.57
+      ],
+      "size": [
+        7,
+        3.5,
+        0.14
+      ]
+    },
+    {
+      "name": "Exit left",
+      "center": [
+        -1.95,
+        1.75,
+        -4.57
+      ],
+      "size": [
+        3.1,
+        3.5,
+        0.14
+      ]
+    },
+    {
+      "name": "Exit right",
+      "center": [
+        3,
+        1.75,
+        -4.57
+      ],
+      "size": [
+        1,
+        3.5,
+        0.14
+      ]
+    },
+    {
+      "name": "Exit lintel",
+      "center": [
+        1.05,
+        3.23,
+        -4.57
+      ],
+      "size": [
+        2.95,
+        0.54,
+        0.14
+      ]
+    },
+    {
+      "name": "Observation partition",
+      "center": [
+        -1.29,
+        1.29,
+        1.14
+      ],
+      "size": [
+        0.065,
+        2.58,
+        1.54
+      ]
+    },
+    {
+      "name": "Clean bench",
+      "center": [
+        2.68,
+        0.46,
+        2.3
+      ],
+      "size": [
+        1.35,
+        0.92,
+        1.06
+      ]
+    },
+    {
+      "name": "Sample rack",
+      "center": [
+        -2.925,
+        0.94,
+        2.07
+      ],
+      "size": [
+        0.65,
+        1.88,
+        2.16
+      ]
+    }
+  ],
+  "manipulables": [
+    {
+      "name": "Calibration cube",
+      "position": [
+        1.28,
+        0.35,
+        0.63
+      ],
+      "dimensions": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "editTools": "resize",
+      "socket": "Gauge socket",
+      "density": 120
+    }
+  ],
+  "sockets": [
+    {
+      "name": "Gauge socket",
+      "shape": "cube",
+      "dimensions": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "position": [
+        1.93,
+        1.45,
+        -1.72
+      ],
+      "tolerance": 0.002,
+      "requireUse": true
+    }
+  ],
+  "strips": [
+    {
+      "name": "Suspended fluorescent",
+      "center": [
+        -1.22,
+        3.365,
+        -3.2699999999999996
+      ],
+      "size": [
+        1.59,
+        0.12
+      ],
+      "temperature": 38,
+      "radiance": [
+        11,
+        16,
+        18
+      ]
+    },
+    {
+      "name": "Suspended fluorescent",
+      "center": [
+        1.22,
+        3.365,
+        -3.2699999999999996
+      ],
+      "size": [
+        1.59,
+        0.12
+      ],
+      "temperature": 38,
+      "radiance": [
+        11,
+        16,
+        18
+      ]
+    },
+    {
+      "name": "Suspended fluorescent",
+      "center": [
+        -1.22,
+        3.365,
+        -0.9199999999999999
+      ],
+      "size": [
+        1.59,
+        0.12
+      ],
+      "temperature": 38,
+      "radiance": [
+        11,
+        16,
+        18
+      ]
+    },
+    {
+      "name": "Suspended fluorescent",
+      "center": [
+        1.22,
+        3.365,
+        -0.9199999999999999
+      ],
+      "size": [
+        1.59,
+        0.12
+      ],
+      "temperature": 38,
+      "radiance": [
+        11,
+        16,
+        18
+      ]
+    },
+    {
+      "name": "Suspended fluorescent",
+      "center": [
+        -1.22,
+        3.365,
+        1.43
+      ],
+      "size": [
+        1.59,
+        0.12
+      ],
+      "temperature": 38,
+      "radiance": [
+        11,
+        16,
+        18
+      ]
+    },
+    {
+      "name": "Suspended fluorescent",
+      "center": [
+        1.22,
+        3.365,
+        1.43
+      ],
+      "size": [
+        1.59,
+        0.12
+      ],
+      "temperature": 38,
+      "radiance": [
+        11,
+        16,
+        18
+      ]
+    },
+    {
+      "name": "Suspended fluorescent",
+      "center": [
+        -1.22,
+        3.365,
+        3.83
+      ],
+      "size": [
+        1.59,
+        0.12
+      ],
+      "temperature": 38,
+      "radiance": [
+        11,
+        16,
+        18
+      ]
+    },
+    {
+      "name": "Suspended fluorescent",
+      "center": [
+        1.22,
+        3.365,
+        3.83
+      ],
+      "size": [
+        1.59,
+        0.12
+      ],
+      "temperature": 38,
+      "radiance": [
+        11,
+        16,
+        18
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "type": "spot",
+      "position": [
+        -2.3,
+        3.14,
+        -0.82
+      ],
+      "color": [
+        0.7,
+        0.88,
+        1
+      ],
+      "intensity": 56,
+      "range": 8,
+      "shadow": true,
+      "direction": [
+        0.1,
+        -0.8,
+        -0.65
+      ],
+      "inner": 23,
+      "outer": 47
+    },
+    {
+      "type": "point",
+      "position": [
+        2.5,
+        2.56,
+        2.15
+      ],
+      "color": [
+        1,
+        0.59,
+        0.3
+      ],
+      "intensity": 12,
+      "range": 8,
+      "shadow": true
+    },
+    {
+      "type": "spot",
+      "position": [
+        2.2,
+        3.16,
+        -2.1
+      ],
+      "color": [
+        0.72,
+        0.9,
+        1
+      ],
+      "intensity": 47,
+      "range": 8,
+      "shadow": true,
+      "direction": [
+        -0.38,
+        -1,
+        -0.25
+      ],
+      "inner": 23,
+      "outer": 47
+    },
+    {
+      "type": "spot",
+      "position": [
+        -2.55,
+        3.16,
+        2.85
+      ],
+      "color": [
+        0.53,
+        0.86,
+        1
+      ],
+      "intensity": 38,
+      "range": 8,
+      "shadow": true,
+      "direction": [
+        0.42,
+        -1,
+        -0.4
+      ],
+      "inner": 23,
+      "outer": 47
+    }
+  ],
+  "probe": {
+    "min": [
+      -3.5,
+      0,
+      -4.5
+    ],
+    "max": [
+      3.5,
+      3.5,
+      4.5
+    ],
+    "position": [
+      0,
+      1.75,
+      -0.3
+    ],
+    "environment": "environments/workshop/workshop_1k.hdr"
+  },
+  "glass": {
+    "center": [
+      -1.29,
+      1.29,
+      1.14
+    ],
+    "yaw": 90,
+    "width": 1.44,
+    "height": 2.52,
+    "thickness": 0.04,
+    "roughness": 0.28
+  },
+  "architectureTriangles": 4926
+}

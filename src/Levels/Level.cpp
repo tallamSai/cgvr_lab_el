@@ -244,8 +244,13 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         if (light.value("shadow", false)) {
             if (kind == 0)
                 rig.point = i;
-            if (kind == 1)
-                rig.spot = i;
+            if (kind == 1) {
+                if(rig.spot<0)rig.spot=i;
+                else if(rig.auxiliaryCount<int(rig.auxiliarySpots.size())){
+                    l.cone.z=float(rig.auxiliaryCount+1);
+                    rig.auxiliarySpots[rig.auxiliaryCount++]=i;
+                }else throw std::runtime_error("At most four shadowed spots per room");
+            }
         }
     }
     for (const auto &strip : j.value("strips", nlohmann::json::array())) {

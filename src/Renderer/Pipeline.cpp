@@ -64,8 +64,8 @@ Pipeline::~Pipeline() {
     glDeleteVertexArrays(1, &vao);
     GLuint buffers[] = {lightBuffer, tileBuffer};
     glDeleteBuffers(2, buffers);
-    GLuint tex[] = {pointMap, spotMap,staticSpot,staticPoint};
-    glDeleteTextures(4, tex);
+    GLuint tex[] = {pointMap, spotMap,staticSpot,staticPoint,spotLayers,cachedLayers};
+    glDeleteTextures(6, tex);
     glDeleteFramebuffers(1, &shadowFbo);
 }
 void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
@@ -93,11 +93,14 @@ void Pipeline::updateLight(int index, const Light &light) {
     if (index == rig.spot && (old.positionRange != light.positionRange ||
                               old.directionType != light.directionType || old.cone.y != light.cone.y))
         shadowDirty |= 1;
+    if(old.positionRange!=light.positionRange || old.directionType!=light.directionType || old.cone.y!=light.cone.y){
+        for(int j=0;j<rig.auxiliaryCount;++j)if(rig.auxiliarySpots[j]==index)shadowDirty|=1;
+    }
     old = light;
     glNamedBufferSubData(lightBuffer, index * sizeof(Light), sizeof(Light), &old);
 }
 void Pipeline::resizeShadows(int size) {
-    if (size == shadowSize)
+    if (size == shadowSize && (rig.auxiliaryCount==0 || spotLayers))
         return;
     shadowSize = size;
     shadowDirty = 3;
@@ -107,6 +110,18 @@ void Pipeline::resizeShadows(int size) {
     glCreateTextures(GL_TEXTURE_CUBE_MAP, 1, &pointMap);
     glDeleteTextures(1,&staticSpot);glDeleteTextures(1,&staticPoint);
     glCreateTextures(GL_TEXTURE_2D,1,&staticSpot);glCreateTextures(GL_TEXTURE_CUBE_MAP,1,&staticPoint);
+    glDeleteTextures(1,&spotLayers);glDeleteTextures(1,&cachedLayers);
+    spotLayers=cachedLayers=0;
+    if(rig.auxiliaryCount){
+        for(auto dest:{&spotLayers,&cachedLayers}){
+            glCreateTextures(GL_TEXTURE_2D_ARRAY,1,dest);
+            glTextureStorage3D(*dest,1,GL_DEPTH_COMPONENT32F,size,size,3);
+            glTextureParameteri(*dest,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+            glTextureParameteri(*dest,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+            glTextureParameteri(*dest,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+            glTextureParameteri(*dest,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        }
+    }
     for (auto t : {spotMap, pointMap,staticSpot,staticPoint}) {
         glTextureStorage2D(t, 1, GL_DEPTH_COMPONENT32F, size, size);
         glTextureParameteri(t, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
@@ -124,13 +139,13 @@ void Pipeline::shadows(Preview &preview, int count) {
     glDepthFunc(GL_LESS);
     glClearDepth(1.);
     auto renderFace=[&](GLuint cache,GLuint live,int layer,bool refresh,const glm::mat4 &vp,glm::vec4 origin){
-        bool cube=cache==staticPoint;
+        bool cube=cache==staticPoint, array=cache==cachedLayers;
         auto attach=[&](GLuint tex){
-            if(cube)glNamedFramebufferTextureLayer(shadowFbo,GL_DEPTH_ATTACHMENT,tex,0,layer);
+            if(cube || array)glNamedFramebufferTextureLayer(shadowFbo,GL_DEPTH_ATTACHMENT,tex,0,layer);
             else glNamedFramebufferTexture(shadowFbo,GL_DEPTH_ATTACHMENT,tex,0);
         };
         if(refresh){attach(cache);glClear(GL_DEPTH_BUFFER_BIT);preview.shadow(depthProgram,vp,origin,false);}
-        GLenum target=cube?GL_TEXTURE_CUBE_MAP:GL_TEXTURE_2D;
+        GLenum target=array?GL_TEXTURE_2D_ARRAY:cube?GL_TEXTURE_CUBE_MAP:GL_TEXTURE_2D;
         glCopyImageSubData(cache,target,0,0,0,layer,live,target,0,0,0,layer,shadowSize,shadowSize,1);
         attach(live);preview.shadow(depthProgram,vp,origin,true);
     };
@@ -141,6 +156,15 @@ void Pipeline::shadows(Preview &preview, int count) {
         spotMatrix = glm::perspectiveRH_ZO(2 * acosf(l.cone.y), 1.f, .05f, l.positionRange.w) *
                      glm::lookAt(pos, pos + d, up);
         renderFace(staticSpot,spotMap,0,shadowDirty&1,spotMatrix,glm::vec4(0));
+    }
+    for(int k=0;k<rig.auxiliaryCount;++k){
+        int id=rig.auxiliarySpots[k];
+        if(id>=count || !(shadowDirty || (dynamicFaces & (256u<<k))))continue;
+        const auto &l=rig.lights[id];
+        glm::vec3 pos(l.positionRange),dir(l.directionType);
+        auto up=std::abs(dir.y)>.98f?glm::vec3(0,0,1):glm::vec3(0,1,0);
+        auxiliaryVP[k]=glm::perspectiveRH_ZO(2*acosf(l.cone.y),1.f,.05f,l.positionRange.w)*glm::lookAt(pos,pos+dir,up);
+        renderFace(cachedLayers,spotLayers,k,shadowDirty!=0,auxiliaryVP[k],glm::vec4(0));
     }
     if (((shadowDirty & 2)||(dynamicFaces & 126)) && rig.point >= 0 && rig.point < count) {
         auto l = rig.lights[rig.point].positionRange;
@@ -185,6 +209,9 @@ void Pipeline::materials(Preview &preview, const RenderSettings &s, glm::vec3 ey
     glProgramUniform4i(p, 26, s.culling, s.ibl, room, s.pbr);
     glProgramUniform2i(p, 27, s.shadows ? rig.spot : -1, s.shadows ? rig.point : -1);
     matrix(p, 28, spotMatrix);
+    glBindTextureUnit(12,spotLayers);glBindSampler(12,compareSampler);
+    glProgramUniform1i(p,41,s.shadows?rig.auxiliaryCount:0);
+    if(rig.auxiliaryCount)glProgramUniformMatrix4fv(p,42,rig.auxiliaryCount,GL_FALSE,glm::value_ptr(auxiliaryVP[0]));
     glProgramUniform3fv(p, 32, 1, glm::value_ptr(rig.boxMin));
     glProgramUniform3fv(p, 33, 1, glm::value_ptr(rig.boxMax));
     glProgramUniform3fv(p, 34, 1, glm::value_ptr(rig.probe));
@@ -331,6 +358,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     if(s.mode != ViewMode::Normal)glProgramUniform2f(tone, 7, p[3][2], p[2][2]);
     glProgramUniform1i(tone, 8, static_cast<int>(s.mode));
     glBindSampler(6, 0);
+    glBindSampler(12, 0);
     float strength = (s.mode == ViewMode::Normal && !ui.channel && !s.shadowView) ? (.55f + .15f * s.preset) : 0.f;
     glBindTextureUnit(12, lut);
     glProgramUniform4f(tone, 5, strength * s.vignette * s.vignetteAmount, strength * s.grain * s.grainAmount,

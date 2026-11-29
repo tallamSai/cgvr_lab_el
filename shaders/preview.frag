@@ -33,21 +33,26 @@ layout(location=28) uniform mat4 spotVP;
 layout(location=32) uniform vec3 boxMin;
 layout(location=33) uniform vec3 boxMax;
 layout(location=34) uniform vec3 probeCenter;
+layout(binding=12) uniform sampler2DArrayShadow auxiliaryDepth;
+layout(location=41) uniform int auxiliaryCount;
+layout(location=42) uniform mat4 auxiliaryVP[3];
 const float pi=3.14159265;
 float visibility(int i,vec3 geom,vec3 l,float distanceToLight){
     // Receiver offset follows the geometric normal. Its scale tracks a shadow texel in world
     // space, avoiding normal-map-dependent acne. Grazing surfaces require a larger bias.
     float nl=clamp(dot(geom,l),0.,1.);
-    if(i==shadowIndices.x){
+    int layer=int(lights[i].cone.z)-1;
+    bool auxiliary=layer>=0 && layer<auxiliaryCount;
+    if(i==shadowIndices.x || auxiliary){
         vec2 texel=1./vec2(textureSize(spotDepth,0));
         float cone=lights[i].cone.y;
         float footprint=2.*distanceToLight*sqrt(max(0.,1.-cone*cone))/max(cone,.001)*texel.x;
         vec3 receiver=world+geom*(.7*footprint*(1.-nl))+l*(footprint*(.08+.55*(1.-nl)));
-        vec4 clip=spotVP*vec4(receiver,1);if(clip.w<=0.)return 1.;
+        vec4 clip=(auxiliary?auxiliaryVP[layer]:spotVP)*vec4(receiver,1);if(clip.w<=0.)return 1.;
         vec3 q=clip.xyz/clip.w;q.xy=q.xy*.5+.5;
         if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return 1.;
         float sum=0.;for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x)
-            sum+=texture(spotDepth,vec3(q.xy+vec2(x,y)*texel,q.z-.000002));
+            sum+=auxiliary?texture(auxiliaryDepth,vec4(q.xy+vec2(x,y)*texel,float(layer),q.z-.000002)):texture(spotDepth,vec3(q.xy+vec2(x,y)*texel,q.z-.000002));
         return sum/9.;
     }
     if(i==shadowIndices.y){
