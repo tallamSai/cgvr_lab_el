@@ -167,3 +167,4 @@
 - G5E 4. Numeric entry, axis selection, handles and sculpt/blend controls stay developer-only. Player hints use at most two keys. Reset and ten-step history remain.
 - G5E 5. Release edit-test and carry-test passed. Moving the camera, ignoring throw input and seating via E produced 0.0000 mm and 0.0000 degrees of pose error.
 - G5E 6. puzzles.json declares ordered room steps, conditions, allowed controls, outputs, checkpoint effects, three hints per step and the final exit event.
+- G5E 7. Five generic condition types consume game events and targeted mode observations. Only current puzzle controls and bodies accept use. Step outputs feed the existing bus.

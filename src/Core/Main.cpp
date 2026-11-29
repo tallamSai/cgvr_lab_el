@@ -1,5 +1,6 @@
 #include "UI/Telemetry.hpp"
 #include "Audio/DoorAudio.hpp"
+#include "Puzzle/Campaign.hpp"
 #include "UI/PropViewer.hpp"
 #include "UI/CameraStatus.hpp"
 #include "UI/EditHud.hpp"
@@ -212,6 +213,8 @@ int main(int argc, char **argv) {
         rs::GeometryLab lab;
         lab.developer=developer;
         rs::Physics physics;
+        rs::Campaign campaign;
+        const bool story=!developer && !benchmark && levelName=="foundation.json";
         std::unique_ptr<rs::DoorAudio> doorAudio;
         if(!benchmark)doorAudio=std::make_unique<rs::DoorAudio>();
         if(doorAudio)lab.events.subscribe(doorAudio.get(),[](void *target,const rs::GameEvent &ev){
@@ -367,6 +370,7 @@ int main(int argc, char **argv) {
                 camera.previous = camera.current = scene.camera;
                 camera.pitch=scene.cameraPitch;
                 lab.load(scene);
+                if(story)campaign.load(assets/"levels/puzzles.json",lab);
                 physics.load(scene,lab);
                 size_t cooked = 0;
                 for (const auto &im : scene.images)
@@ -435,6 +439,7 @@ int main(int argc, char **argv) {
                 physics.aim(lab, telemetry.settings.mode, eye, aim);
             else
                 lab.aimed = lab.pressTarget = -1;
+            if(story && ready && input.captured() && !play.paused && !wasHeld && !lab.editing())campaign.observe(telemetry.settings.mode,lab.observed);
             if (!play.paused)
                 lab.controls(input, eye, aim, !benchmark && ready, dab && !wasHeld, telemetry.settings.mode,
                              height, telemetry.settings.fov);
@@ -456,6 +461,7 @@ int main(int argc, char **argv) {
             const size_t uploaded=lab.update(preview,float(elapsed));
             telemetry.settings.interactionMs=(glfwGetTime()-interactionStart)*1000.;
             if(onPath){bench.interactionMs+=telemetry.settings.interactionMs;++bench.interactionFrames;}
+            if(story && ready && !play.paused)campaign.update();
             if(measureMorph){
                 double cost=glfwGetTime()-startEdit;
                 bench.morphSeconds+=cost;bench.morphBytes+=uploaded;

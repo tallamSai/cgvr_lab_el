@@ -1,5 +1,6 @@
 #include "Geometry/GeometryLab.hpp"
 #include "Core/Controls.hpp"
+#include "Puzzle/Campaign.hpp"
 #include "Renderer/Preview.hpp"
 #include <algorithm>
 #include <cstdio>
@@ -8,6 +9,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <stdexcept>
 namespace rs {
+bool GeometryLab::socketAllowed(int i)const{return !campaign || campaign->allowsBody(sockets[i].spec.name);}
+bool GeometryLab::bodyAllowed(int i)const{return !campaign || campaign->allowsBody(objects[i].spec.socket);}
 const char *GeometryLab::usePrompt() const{
     if(canInsert)return "Insert";
     if(pressTarget<0)return aimed>=0 && canLift?"Take":"";
@@ -28,7 +31,10 @@ bool GeometryLab::available(size_t index,ViewMode mode)const{
     const auto &b=buttons.at(index);
     if(!b.modes.canInteract(mode))return false;
     if(b.propControl<0)return true;
-    int hidden=props.controls[b.propControl].hideAfter;
+    const auto &control=props.controls[b.propControl];
+    if(control.showWhen>=0 && !props.signals[control.showWhen])return false;
+    if(campaign && !campaign->allowsControl(control))return false;
+    int hidden=control.hideAfter;
     return hidden<0 || !props.signals[hidden];
 }
 void GeometryLab::press(size_t index,ViewMode mode){

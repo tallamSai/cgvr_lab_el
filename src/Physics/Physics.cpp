@@ -411,7 +411,7 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
 }
 bool Physics::holding() const { return p->held >= 0; }
 void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir) const {
-    lab.aimed = lab.pressTarget = -1;
+    lab.observed={};lab.aimed = lab.pressTarget = -1;
     lab.canLift = false;lab.aimedSurface=lab.aimedDirect=false;
     IgnoreSingleBodyFilter ignore(p->player?p->player->GetInnerBodyID():BodyID{});
     auto &query=p->world.GetNarrowPhaseQuery();
@@ -428,10 +428,13 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
         if(query.CastRay(RRayCast(jv(eye),jv(offset)),wall,{},{},ignore) &&
            (1.f-wall.mFraction)*std::sqrt(length2)>.022f)continue;
         nearest=d;lab.pressTarget=i;
+        if(lab.buttons[i].propControl>=0)lab.observed=lab.props.controls[lab.buttons[i].propControl].subject;
     }
     if(lab.pressTarget>=0 || !found)return;
     for(int i=0;i<int(p->bodies.size());++i){
         if(hit.mBodyID!=p->bodies[i].id || !lab.editables()[i].spec.modes.canInteract(mode))continue;
+        lab.observed=lab.editables()[i].spec.name;
+        if(!lab.bodyAllowed(i) || i==p->snapping)return;
         lab.aimedDirect=true;lab.aimed=i;
         lab.canLift=p->world.GetBodyInterface().GetShape(hit.mBodyID)->GetMassProperties().mMass<=45;
         return;

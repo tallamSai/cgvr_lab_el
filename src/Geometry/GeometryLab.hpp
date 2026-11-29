@@ -3,6 +3,7 @@
 #include "Geometry/EditHistory.hpp"
 #include "Core/GameEvents.hpp"
 namespace rs {
+class Campaign;
 class Controls;
 class Preview;
 struct Editable {
@@ -52,7 +53,10 @@ class GeometryLab {
     void (*onDimensionsMatched)(const SocketSpec &) = nullptr;
     int aimed = -1, pressTarget = -1;
     int previewSocket=-1;
-    bool socketAllowed(int)const{return true;}
+    Campaign *campaign=nullptr;
+    bool socketAllowed(int i)const;
+    bool bodyAllowed(int i)const;
+    std::string_view observed;
     bool canInsert=false;
     bool developer=false, aimedSurface=false, aimedDirect=false;
     float deniedTime=0;

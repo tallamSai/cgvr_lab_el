@@ -68,7 +68,8 @@ struct PropControl {glm::vec3 point;ModeVisibility modes;int signal=-1,order=0,j
     UseVerb verb=UseVerb::Press;
     int hideAfter=-1,needs=-1,grant=-1,consume=-1,hint=-1;
     bool latched=false;
-    std::string hintText,event;};
+    int showWhen=-1;
+    std::string hintText,event,subject;};
 struct PropRig {
     std::vector<std::string> names;
     std::vector<unsigned char> signals;

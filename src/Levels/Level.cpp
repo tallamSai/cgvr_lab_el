@@ -202,6 +202,8 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
             action.consume=slot(ctrl.value("consume",std::string{}));
             action.hint=slot(ctrl.value("hintSignal",std::string{}));
             action.hintText=ctrl.value("hintText",std::string{});
+            action.showWhen=slot(ctrl.value("showWhen",std::string{}));
+            action.subject=ctrl.value("subject",std::string{});
             action.event=ctrl.value("event",std::string{});
             action.latched=ctrl.value("latched",false);
         }
