@@ -3,7 +3,7 @@ import argparse
 import copy
 import json
 import math
-import random
+import struct
 from pathlib import Path
 from room_props import Model, write_glb, PALETTE, EMISSION
 
@@ -42,6 +42,24 @@ def model(level,name,file,pos,temp=20,instances=()):
 
 def skin(level,name,m,temp=20):
     count=write_glb(name,m)
+    # Assign the real tiling PBR set only to its matching substrate. Other hardware
+    # keeps the shared Metal009 trim. The importer prefers the adjacent BC KTX2.
+    path=ROOT/'assets/props'/f'{name}.0.glb'
+    raw=path.read_bytes();length=struct.unpack_from('<I',raw,12)[0]
+    doc=json.loads(raw[20:20+length]);binary=raw[20+length:]
+    for surface,material in [('interior_tiles','enamelblue'),('concrete_floor_02','basalt')]:
+        matched=[v for v in doc['materials'] if v['name'].removesuffix('_lip')==material]
+        if not matched:continue
+        start=len(doc['images'])
+        for suffix in ['diff_1k.jpg','nor_gl_1k.png','arm_1k.png']:
+            doc['images'].append(dict(uri=f'../surfaces/{surface}/{surface}_{suffix}'))
+            doc['textures'].append(dict(source=len(doc['images'])-1))
+        for v in matched:
+            pbr=v['pbrMetallicRoughness']
+            pbr['baseColorTexture']={'index':start};pbr['metallicRoughnessTexture']={'index':start+2}
+            v['normalTexture']['index']=start+1;v['occlusionTexture']['index']=start+2
+    encoded=json.dumps(doc,separators=(',',':')).encode();encoded+=b' '*(-len(encoded)%4)
+    path.write_bytes(struct.pack('<4sIIII',b'glTF',2,20+len(encoded)+len(binary),len(encoded),0x4e4f534a)+encoded+binary)
     model(level,name,'props/'+name+'.0.glb',[0,0,0],temp)
     return count
 

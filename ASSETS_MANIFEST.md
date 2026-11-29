@@ -116,3 +116,9 @@ Each identifier below names three files `assets/props/<id>.0.glb`, `.1.glb` and 
 - `assets/props/nameplates.png` and `nameplates.ktx2` — original 1K enamel identification atlas, BC7 sRGB with mipmaps. Art and pixel alphabet by REALITY SHIFT, CC0. Used on twelve prop families. [Source](tools/room_props.py)
 - Metal 009 by ambientCG / Lennart Demes, CC0. The shared 1K base colour (BC7 sRGB), tangent normal (BC5) and ORM (BC7 linear) listed above supply the prop surface finish. [Publisher](https://ambientcg.com/view?id=Metal009)
 - `assets/props/liner_Color.png`, `liner_ORM.png` and their KTX2 counterparts — 1K recessed-panel variants derived from ambientCG Metal 009. REALITY SHIFT adds deterministic edge grime, roughness and cavity occlusion for the cabinet, locker, transfer case and pit liner. CC0. [Original surface](https://ambientcg.com/view?id=Metal009)
+
+## G6 chamber architecture
+
+- `assets/props/g6_archive.0.glb` and `g6_works.0.glb` — original metre-scale interiors by REALITY SHIFT, CC0. Cabinet hardware and signs reuse the G5C workshop materials above. [Generator](tools/chambers.py)
+- The archive flooring reuses Poly Haven Interior Tiles, and the boiler shell reuses Poly Haven Concrete Floor 02. The remaining hardware uses ambientCG Metal009. Source authors and attribution are recorded with the existing 1K surface sets above. [Interior Tiles](https://polyhaven.com/a/interior_tiles) · [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02)
+- Rain skyline, motes, steam, sparks and furnace animation are project-authored shader effects by REALITY SHIFT, CC0.

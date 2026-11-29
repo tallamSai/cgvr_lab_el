@@ -413,6 +413,13 @@ int main(int argc, char **argv) {
                 target.physics.load(scene,target.lab);
                 target.pipeline.load(scene.lighting,root);
                 auto spawn=scene.camera;auto pitch=scene.cameraPitch;
+                size_t lod0Triangles=0;
+                for(auto &node:scene.nodes)if(node.lod<=0)
+                    for(auto mesh:node.meshes)lod0Triangles+=scene.meshes[mesh].indices.size()/3;
+                for(auto &socket:target.lab.socketEntities())lod0Triangles+=scene.meshes[socket.mesh].indices.size()/3;
+                if((levels[prepared]=="room1.json" || levels[prepared]=="room2.json") && lod0Triangles>=45000)
+                    throw std::runtime_error("Room exceeds LOD0 triangle budget");
+                std::printf("lod0_triangles=%zu ",lod0Triangles);
                 size_t cooked=0;for(auto &im:scene.images)cooked+=im.format!=rs::Pixels::Rgba;
                 std::printf("level=%s nodes=%zu meshes=%zu materials=%zu textures=%zu BC=%zu\n",
                     levels[prepared].c_str(),scene.nodes.size(),scene.meshes.size(),scene.materials.size(),scene.images.size(),cooked);
