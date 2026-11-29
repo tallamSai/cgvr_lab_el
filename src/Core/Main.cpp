@@ -213,7 +213,9 @@ int main(int argc, char **argv) {
         rs::Physics physics;
         std::unique_ptr<rs::DoorAudio> doorAudio;
         if(!benchmark)doorAudio=std::make_unique<rs::DoorAudio>();
-        int doorSignal=-1;
+        if(doorAudio)lab.events.subscribe(doorAudio.get(),[](void *target,const rs::GameEvent &ev){
+            if(ev.name=="DOOR_UNLOCKED")static_cast<rs::DoorAudio*>(target)->play();
+        });
         if (borderless)
             input.fullscreen();
         rs::Camera camera;
@@ -363,7 +365,6 @@ int main(int argc, char **argv) {
                 auto scene = loading.get();
                 camera.previous = camera.current = scene.camera;
                 lab.load(scene);
-                doorSignal=lab.props.slot("door_open");
                 physics.load(scene,lab);
                 size_t cooked = 0;
                 for (const auto &im : scene.images)
@@ -433,11 +434,9 @@ int main(int argc, char **argv) {
             if (!play.paused)
                 lab.controls(input, eye, aim, !benchmark && ready, dab && !wasHeld, telemetry.settings.mode,
                              height, telemetry.settings.fov);
-            bool doorWasOpen=doorSignal>=0 && lab.props.signals[doorSignal];
             if (!play.paused)
                 physics.carry(lab, telemetry.settings.mode, eye, aim, ready && !benchmark && input.captured(),
                               carryKey, dab && wasHeld);
-            if(doorAudio && doorSignal>=0 && !doorWasOpen && lab.props.signals[doorSignal])doorAudio->play();
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
             if(measureMorph){

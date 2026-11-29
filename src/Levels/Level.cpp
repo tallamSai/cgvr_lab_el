@@ -128,7 +128,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
             if(!fields.contains("drive"))continue;
             joints[part]=int(scene.props.joints.size());
             scene.props.joints.push_back({slot(fields.at("drive")),origin+v(fields.at("pivot")),
-                fields.contains("axis")?v(fields["axis"]):glm::vec3(0,1,0),glm::radians(fields.value("angle",0.f)),fields.contains("slide")?v(fields.at("slide")):glm::vec3(0)});
+                fields.contains("axis")?v(fields["axis"]):glm::vec3(0,1,0),glm::radians(fields.value("angle",0.f)),0.f,fields.contains("slide")?v(fields.at("slide")):glm::vec3(0)});
         }
         auto policy=modeFields(item,{});
         int group=-1;
@@ -201,6 +201,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
             action.consume=slot(ctrl.value("consume",std::string{}));
             action.hint=slot(ctrl.value("hintSignal",std::string{}));
             action.hintText=ctrl.value("hintText",std::string{});
+            action.event=ctrl.value("event",std::string{});
             action.latched=ctrl.value("latched",false);
         }
     }

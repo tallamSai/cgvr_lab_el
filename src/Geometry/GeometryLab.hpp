@@ -1,6 +1,7 @@
 #pragma once
 #include <glm/gtc/quaternion.hpp>
 #include "Geometry/EditHistory.hpp"
+#include "Core/GameEvents.hpp"
 namespace rs {
 class Controls;
 class Preview;
@@ -67,6 +68,7 @@ class GeometryLab {
         int propControl=-1;
     };
     std::vector<PressTarget> buttons;
+    GameEvents events;
     PropRig props;
     bool available(size_t index,ViewMode mode)const;
     void press(size_t index,ViewMode mode);

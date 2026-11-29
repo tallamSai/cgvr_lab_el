@@ -31,11 +31,14 @@ void GeometryLab::press(size_t index,ViewMode mode){
         if(ctrl.consume>=0)props.signals[ctrl.consume]=0;
         checkMatches=true;
         button.pressed=props.signals[ctrl.signal]!=0;
+        events.emit(ctrl.event.empty()?std::string_view("USED"):std::string_view(ctrl.event),button.propControl,button.pressed);
         return;
     }
     auto &sequence=props.sequences[ctrl.sequence];
     if(sequence.next>sequence.length)return;
+    events.emit("SWITCH_PRESSED",button.propControl);
     if(ctrl.order!=sequence.next){
+        events.emit("SWITCH_ORDER_RESET",ctrl.sequence);
         sequence.next=1;sequence.flash=.38f;
         if(sequence.fault>=0)props.signals[sequence.fault]=1;
         for(auto &other:buttons){
@@ -49,7 +52,10 @@ void GeometryLab::press(size_t index,ViewMode mode){
     }
     button.pressed=true;
     props.signals[ctrl.signal]=1;
-    if(++sequence.next>sequence.length)props.signals[sequence.output]=1;
+    if(++sequence.next>sequence.length){
+        props.signals[sequence.output]=1;
+        events.emit("SWITCH_ORDER_OK",ctrl.sequence);
+    }
 }
 void GeometryLab::load(Scene &scene) {
     props=scene.props;
@@ -406,6 +412,7 @@ size_t GeometryLab::update(Preview &preview, float dt) {
     if (!checkMatches)
         return bytes;
     for (auto &s : sockets) {
+        const bool wasMatched=s.matched;
         bool fits = false;
         s.matched = false;
         for (auto &o : objects) {
@@ -433,7 +440,14 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         if (fits && !s.dimensionsMatched && onDimensionsMatched)
             onDimensionsMatched(s.spec);
         s.dimensionsMatched = fits;
-        if(s.spec.output>=0)props.signals[s.spec.output]=s.matched && (s.spec.prerequisite<0 || props.signals[s.spec.prerequisite]);
+        if(s.matched!=wasMatched)events.emit(s.matched?"SOCKET_MATCHED":"SOCKET_RELEASED",s.spec.output,s.matched);
+        if(s.spec.output>=0){
+            bool active=s.matched && (s.spec.prerequisite<0 || props.signals[s.spec.prerequisite]);
+            if(active!=bool(props.signals[s.spec.output])){
+                props.signals[s.spec.output]=active;
+                events.emit("SOCKET_POWER",s.spec.output,active);
+            }
+        }
         preview.socketState(s.mesh, s.spec.position, fits,s.spec.modes);
     }
     checkMatches = false;
