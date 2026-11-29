@@ -306,8 +306,7 @@
             }
           ],
           "allowControls": [
-            "CONTAINER_TOGGLED",
-            "CELL_TAKEN"
+            "CONTAINER_TOGGLED"
           ],
           "allowBodies": [],
           "emit": "CELL_IDENTIFIED",

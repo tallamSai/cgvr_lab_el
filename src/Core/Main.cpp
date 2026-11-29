@@ -318,6 +318,7 @@ int main(int argc, char **argv) {
                 input.fullscreen();
             // Tab and F11 are reserved window controls. Widgets own ordinary
             // shortcuts while editing; captured gameplay always owns look and movement.
+            if(story && ready && !play.paused && input.pressed(rs::Action::Help))campaign.requestHint(glfwGetTime());
             const bool shortcuts =
                 !play.paused && !benchmark && (input.captured() || !telemetry.wantsKeyboard());
             constexpr rs::Action viewActions[] = {rs::Action::Normal, rs::Action::Wire, rs::Action::Thermal, rs::Action::Xray, rs::Action::Depth};

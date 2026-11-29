@@ -423,12 +423,15 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
     for(int i=0;i<int(lab.buttons.size());++i){
         const auto offset=lab.buttons[i].position-eye;
         float d=glm::dot(offset,dir),length2=glm::dot(offset,offset);
-        if(d<=0 || d>nearest || length2>6.25f || length2-d*d>.09f*.09f || !lab.available(i,mode))continue;
+        if(d<=0 || d>nearest || length2>6.25f || length2-d*d>.09f*.09f || !lab.buttons[i].modes.visible(mode))continue;
         RayCastResult wall;
         if(query.CastRay(RRayCast(jv(eye),jv(offset)),wall,{},{},ignore) &&
            (1.f-wall.mFraction)*std::sqrt(length2)>.022f)continue;
-        nearest=d;lab.pressTarget=i;
-        if(lab.buttons[i].propControl>=0)lab.observed=lab.props.controls[lab.buttons[i].propControl].subject;
+        if(lab.buttons[i].propControl>=0){
+            const auto &c=lab.props.controls[lab.buttons[i].propControl];
+            if((c.hideAfter<0 || !lab.props.signals[c.hideAfter]) && !c.subject.empty())lab.observed=c.subject;
+        }
+        if(lab.available(i,mode)){nearest=d;lab.pressTarget=i;}
     }
     if(lab.pressTarget>=0 || !found)return;
     for(int i=0;i<int(p->bodies.size());++i){

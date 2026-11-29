@@ -83,6 +83,11 @@ void Campaign::observe(ViewMode mode,std::string_view subject){
         c.seen=true;pending=true;
     }
 }
+void Campaign::requestHint(double now){
+    if(finished || now<nextHint)return;
+    hintText=current().hints[hintLevel].c_str();
+    hintLevel=std::min(2,hintLevel+1);nextHint=now+20.;hintUntil=now+9.;
+}
 void Campaign::apply(const Step &completed){
     for(auto [id,value]:completed.signals)lab->props.signals[id]=value;
 }
@@ -91,7 +96,7 @@ void Campaign::update(){
     pending=false;
     auto &s=current();
     if(!std::all_of(s.all.begin(),s.all.end(),[](const Condition &c){return c.seen;}))return;
-    apply(s);++revision;
+    apply(s);++revision;hintLevel=0;hintUntil=0;
     if(++step==int(rooms[room].steps.size())){
         step=0;
         if(room+1==int(rooms.size()))finished=s.emit==exitEvent;

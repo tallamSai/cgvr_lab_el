@@ -1,4 +1,6 @@
 #include "UI/EditHud.hpp"
+#include "Puzzle/Campaign.hpp"
+#include <GLFW/glfw3.h>
 #include "Core/PlayOptions.hpp"
 #include "Assets/Images.hpp"
 #include "Geometry/GeometryLab.hpp"
@@ -143,12 +145,19 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
             panel(left, 14, 526, 84);
             label(left + 8, 20, details,lab.matchFlash>0?1:0);
         }
+        if(lab.campaign){
+            if(auto hint=lab.campaign->hint(glfwGetTime())){
+                int width=int(std::strlen(hint))*10+24;
+                int left=std::max(0,(w-width)/2);
+                panel(left,h-83,width,30);label(left+10,h-76,hint);
+            }
+        }
         if (lab.help) {
             const char *help=lab.toolHelp();
             panel(10,16,int(std::strlen(help))*10+24,34);
             label(20, 22, help);
         }
-        if (play.hints && play.hint >= 0 && !lab.editing() && !lab.help) {
+        if (!lab.campaign && play.hints && play.hint >= 0 && !lab.editing() && !lab.help) {
             const char *tips[] = {"1 to 4 change view   Q returns to normal",
                                   "Drag a face to match the ghost. F when done.",
                                   "Carry to the ghost. E to set down."};

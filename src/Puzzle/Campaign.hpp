@@ -25,6 +25,9 @@ class Campaign {
     int room=0,step=0;
     bool pending=false,finished=false;
     uint64_t revision=0;
+    int hintLevel=0;
+    double nextHint=0,hintUntil=0;
+    const char *hintText=nullptr;
     void receive(const GameEvent &event);
     Step &current(){return rooms.at(room).steps.at(step);}
     void apply(const Step &completed);
@@ -34,6 +37,8 @@ public:
     bool allowsControl(const PropControl &c)const;
     bool allowsBody(std::string_view socket)const;
     void update();
+    void requestHint(double now);
+    const char *hint(double now)const{return now<hintUntil?hintText:nullptr;}
     int roomIndex()const{return room;}
     int stepIndex()const{return step;}
     bool ended()const{return finished;}
