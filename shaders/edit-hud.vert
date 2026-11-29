@@ -14,6 +14,7 @@ void main(){
         p=(vec2(g.xy)+corner.x*d+(corner.y-.5)*2.*perp)/viewport;
     }
     gl_Position=vec4(p.x*2.-1.,1.-2.*p.y,0,1);
+    if(id==-9){gl_Position=vec4(corner*2.-1.,0,1);uv=corner;return;}
     if(id==-8){uv=corner;return;}
     uv=(vec2(max(id,0)%16,max(id,0)/16)+corner)/vec2(16,6);
 }

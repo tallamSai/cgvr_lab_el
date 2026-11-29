@@ -216,6 +216,8 @@ int main(int argc, char **argv) {
         rs::Campaign campaign;
         std::unique_ptr<rs::CheckpointFile> checkpoint;
         uint64_t savedRevision=0;
+        float transition=-1;
+        bool switchedRoom=false;
         const bool story=!developer && !benchmark && levelName=="foundation.json";
         std::unique_ptr<rs::DoorAudio> doorAudio;
         if(story)checkpoint=std::make_unique<rs::CheckpointFile>(root/"campaign.save");
@@ -310,7 +312,7 @@ int main(int argc, char **argv) {
                     campaign.restore({play.row==8?campaign.roomIndex():0,0,false});
                     physics.restoreRoom(lab);camera.previous=camera.current=campaign.spawn();
                     camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
-                    requestedMode=rs::ViewMode::Normal;togglePause();enter=false;
+                    transition=-1;play.roomFade=0;requestedMode=rs::ViewMode::Normal;togglePause();enter=false;
                 }
                 if (enter && play.row == 7)
                     break;
@@ -329,8 +331,9 @@ int main(int argc, char **argv) {
             // Tab and F11 are reserved window controls. Widgets own ordinary
             // shortcuts while editing; captured gameplay always owns look and movement.
             if(story && ready && !play.paused && input.pressed(rs::Action::Help))campaign.requestHint(glfwGetTime());
+            const bool activeRoom=!story || (transition<0 && !campaign.ended());
             const bool shortcuts =
-                !play.paused && !benchmark && (input.captured() || !telemetry.wantsKeyboard());
+                activeRoom && !play.paused && !benchmark && (input.captured() || !telemetry.wantsKeyboard());
             constexpr rs::Action viewActions[] = {rs::Action::Normal, rs::Action::Wire, rs::Action::Thermal, rs::Action::Xray, rs::Action::Depth};
             for (int i = 0; i < int(std::size(viewActions)); ++i)
                 if (input.pressed(viewActions[i]) && shortcuts) requestedMode = rs::ViewMode(i);
@@ -408,14 +411,14 @@ int main(int argc, char **argv) {
             if (!play.paused)
                 accumulator = std::min(accumulator + elapsed, 8 * tick);
             auto mouse = input.mouseDelta();
-            if (!play.paused)
+            if (!play.paused && activeRoom)
                 camera.look(mouse *
                             glm::vec2(play.sensitivity, play.sensitivity * (play.invert ? -1.f : 1.f)));
             const bool onPath=pathBench && ready && rendered>=warmup;
             if(onPath && physBench && !dropStarted){physics.beginDropStudy(lab);dropStarted=true;}
             while (accumulator >= tick) {
                 bool jump=input.pressed(rs::Action::Jump) && input.captured() && !benchmark;
-                if(ready)physics.character(camera,input,float(tick),jump,telemetry.settings.headBob);
+                if(ready && activeRoom)physics.character(camera,input,float(tick),jump,telemetry.settings.headBob);
                 if(ready){
                     physics.step(float(tick));const auto &data=physics.stats;
                     telemetry.settings.physicsMs=data.stepMs;telemetry.settings.activeBodies=data.active;
@@ -451,16 +454,16 @@ int main(int argc, char **argv) {
             const double interactionStart=glfwGetTime();
             bool wasHeld=physics.holding();
             float holdWheel=wasHeld && !developer?input.takeWheel():0;
-            if (ready && !play.paused && (onPath || (!benchmark && input.captured())) && !lab.editing() && !wasHeld)
+            if (activeRoom && ready && !play.paused && (onPath || (!benchmark && input.captured())) && !lab.editing() && !wasHeld)
                 physics.aim(lab, telemetry.settings.mode, eye, aim);
             else
                 lab.aimed = lab.pressTarget = -1;
-            if(story && ready && input.captured() && !play.paused && !wasHeld && !lab.editing())campaign.observe(telemetry.settings.mode,lab.observed);
+            if(story && activeRoom && ready && input.captured() && !play.paused && !wasHeld && !lab.editing())campaign.observe(telemetry.settings.mode,lab.observed);
             if (!play.paused)
-                lab.controls(input, eye, aim, !benchmark && ready, dab && !wasHeld, telemetry.settings.mode,
+                lab.controls(input, eye, aim, activeRoom && !benchmark && ready, dab && !wasHeld, telemetry.settings.mode,
                              height, telemetry.settings.fov);
             if (!play.paused)
-                physics.carry(lab, telemetry.settings.mode, eye, aim, ready && !benchmark && input.captured(),
+                physics.carry(lab, telemetry.settings.mode, eye, aim, activeRoom && ready && !benchmark && input.captured(),
                               carryKey, dab && wasHeld, holdWheel);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
@@ -478,7 +481,22 @@ int main(int argc, char **argv) {
             telemetry.settings.interactionMs=(glfwGetTime()-interactionStart)*1000.;
             if(onPath){bench.interactionMs+=telemetry.settings.interactionMs;++bench.interactionFrames;}
             if(story && ready){
-                if(!play.paused)campaign.update();
+                if(!play.paused){
+                    int oldRoom=campaign.roomIndex();
+                    if(transition<0)campaign.update();
+                    if(campaign.roomIndex()!=oldRoom){transition=0;switchedRoom=false;}
+                    if(transition>=0){
+                        transition+=float(elapsed);
+                        play.roomFade=glm::smoothstep(.36f,.62f,transition)*(1-glm::smoothstep(.70f,1.02f,transition));
+                        if(transition>=.62f && !switchedRoom){
+                            campaign.restore(campaign.position());physics.restoreRoom(lab);
+                            camera.previous=camera.current=campaign.spawn();camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
+                            display.mode=requestedMode=rs::ViewMode::Normal;display.dissolve=0;
+                            switchedRoom=true;input.discardEdges();
+                        }
+                        if(transition>=1.02f){transition=-1;play.roomFade=0;}
+                    }
+                }
                 if(savedRevision!=campaign.version()){
                     checkpoint->save(campaign.position());savedRevision=campaign.version();
                 }

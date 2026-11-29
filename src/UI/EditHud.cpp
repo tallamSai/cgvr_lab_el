@@ -167,6 +167,20 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
             label(std::max(0, (w - width) / 2) + 10, h - 74, tip);
         }
     }
+    if(lab.campaign && !play.paused){
+        if(play.roomFade>0 || lab.campaign->ended()){
+            float opacity=lab.campaign->ended()?1.f:play.roomFade;
+            glyph[count++]={0,0,-9,int(opacity*255)};
+        }
+        if(lab.campaign->ended()){
+            label(w/2-65,h/2-15,"ESCAPE COMPLETE",1);
+            label(w/2-85,h/2+9,"Esc opens the menu");
+        }else if(play.roomFade>.97f){
+            auto room=lab.campaign->label();label(w/2-int(std::strlen(room))*5,h/2,room);
+        }else if(play.roomFade<=0){
+            label(16,16,lab.campaign->label());
+        }
+    }
     glNamedBufferSubData(buffer, 0, count * sizeof(glyph[0]), glyph);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 7, buffer);
     glEnable(GL_BLEND);
