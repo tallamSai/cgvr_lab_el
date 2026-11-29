@@ -29,6 +29,8 @@ EditHud::~EditHud() {
 }
 void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool holding, const glm::mat4 &vp,
                    glm::vec3 eye, const PlayOptions &play) const {
+    const float scale=PlayOptions::hudScale(w,h);
+    w=int(w/scale);h=int(h/scale);
     glm::ivec4 glyph[1024];
     int count = 0;
     auto label = [&](int left, int top, const char *s, int color = 0) {
@@ -88,8 +90,8 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
                          : lab.canLift && lab.aimed>=0?"E take":"H help";
         if(lab.deniedTime>0 && (lab.lastView==ViewMode::Normal || lab.lastView==ViewMode::Wire))hint="Can't reshape this";
         int hintWidth = int(std::strlen(hint)) * 10 + 20;
-        panel(std::max(0, (w - hintWidth) / 2), h - 45, hintWidth, 28);
-        label(std::max(0, (w - hintWidth) / 2) + 10, h - 39, hint);
+        if(play.hints)panel(std::max(0, (w - hintWidth) / 2), h - 45, hintWidth, 28);
+        if(play.hints)label(std::max(0, (w - hintWidth) / 2) + 10, h - 39, hint);
         if (lab.editing()) {
             const auto &o = lab.editables()[lab.selectedIndex()];
             auto project = [&](glm::vec3 local) {
@@ -177,8 +179,21 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
             label(w/2-85,h/2+9,"Esc opens the menu");
         }else if(play.roomFade>.97f){
             auto room=lab.campaign->label();label(w/2-int(std::strlen(room))*5,h/2,room);
-        }else if(play.roomFade<=0){
-            label(16,16,lab.campaign->label());
+        }else if(play.roomFade<=0 && play.hud){
+            const char *objective=lab.campaign->objective();
+            int width=int(std::strlen(objective))*10+24;
+            panel(16,16,width,32);label(28,23,objective);
+            char mode[56];
+            std::snprintf(mode,sizeof(mode),play.hints?"%s   Q / 1-4":"%s",modeNames[play.viewMode]);
+            int right=int(std::strlen(mode))*10+24;
+            panel(w-right-16,16,right,32);label(w-right-4,23,mode,1);
+            const char *item=holding?"Carrying puzzle object":nullptr;
+            for(size_t i=0;i<lab.props.names.size();++i)if(lab.props.signals[i]){
+                if(lab.props.names[i]=="key_carried")item="Inventory   Archive key";
+                if(lab.props.names[i]=="cell_carried")item="Inventory   Energy cell";
+            }
+            if(item)label(w-int(std::strlen(item))*10-24,h-40,item);
+            if(play.toast && glfwGetTime()<play.toastEnd)label(28,56,play.toast,1);
         }
     }
     glNamedBufferSubData(buffer, 0, count * sizeof(glyph[0]), glyph);

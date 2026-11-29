@@ -13,7 +13,7 @@ class Campaign {
         int slot=-1,progress=0;bool seen=false;
     };
     struct Step {
-        std::string id,emit;
+        std::string id,emit,objective;
         std::vector<Condition> all;
         std::vector<std::string> controls,bodies;
         std::vector<std::pair<int,bool>> signals;
@@ -50,6 +50,7 @@ public:
     glm::vec3 spawn()const{return rooms.at(room).spawn;}
     float yaw()const{return rooms.at(room).yaw;}
     float pitch()const{return rooms.at(room).pitch;}
+    const char *objective()const{return finished?"Transit complete":rooms.at(room).steps.at(step).objective.c_str();}
     const char *label()const{return rooms.at(room).label.c_str();}
 };
 }

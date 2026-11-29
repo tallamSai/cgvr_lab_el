@@ -551,6 +551,13 @@ int main(int argc, char **argv) {
                     }
                 }
                 if(savedRevision!=campaign.version()){
+                    bool pickup=false;
+                    for(const auto &c:lab.props.controls)
+                        if(c.grant>=0 && lab.props.signals[c.grant] && (c.event=="KEY_TAKEN" || c.event=="CELL_TAKEN")){
+                            pickup=(campaign.stepIndex()==1 && c.event=="KEY_TAKEN") || (campaign.stepIndex()==4 && c.event=="CELL_TAKEN");
+                            if(pickup)break;
+                        }
+                    play.toast=pickup?"Item acquired":"Step solved";play.toastEnd=now+1.7;
                     checkpoint->save(campaign.position());savedRevision=campaign.version();
                 }
             }
@@ -567,13 +574,14 @@ int main(int argc, char **argv) {
                 physics.debugDraw(glm::perspectiveRH_ZO(glm::radians(telemetry.settings.fov),
                                                         float(width) / height, 150.f, .05f) *
                                   view);
-            statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
+            play.viewMode=int(telemetry.settings.mode);
+            if(play.hud && !play.paused)statusIndicator.draw(width, height, input.captured(), camera.flying, telemetry.settings.mode);
             if (ready && !benchmark && !play.paused && input.captured()) {
                 play.offer(lab.editing() ? 1 : physics.holding() ? 2 : 0, now);
             }
             if (now >= play.hintEnd)
                 play.hint = -1;
-            if (ready && !benchmark)
+            if (ready && !benchmark && (play.hud || play.paused || play.roomFade>0 || (story && campaign.ended())))
                 editHud.draw(width, height, lab, input.captured(), physics.holding(),
                              glm::perspectiveRH_ZO(glm::radians(telemetry.settings.fov),
                                                    float(width) / height, 150.f, .05f) *

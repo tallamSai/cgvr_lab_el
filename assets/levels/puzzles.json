@@ -37,7 +37,8 @@
             "key_taken": 1,
             "key_carried": 1
           },
-          "seat": []
+          "seat": [],
+          "objective": "Find a way through the door"
         },
         {
           "id": "SERVICE_ON",
@@ -60,7 +61,8 @@
           "signals": {
             "service": 1
           },
-          "seat": []
+          "seat": [],
+          "objective": "Restore power to the service panel"
         },
         {
           "id": "GAUGE_READY",
@@ -83,7 +85,8 @@
           "signals": {},
           "seat": [
             "Gauge socket"
-          ]
+          ],
+          "objective": "Calibrate the cube at the pedestal"
         },
         {
           "id": "ARCHIVE_COMPLETE",
@@ -107,7 +110,8 @@
             "door_open": 1,
             "key_carried": 0
           },
-          "seat": []
+          "seat": [],
+          "objective": "Unlock the archive exit"
         }
       ]
     },
@@ -157,7 +161,8 @@
             "Thermal interlock@s2": 1,
             "Thermal interlock@s3": 1
           },
-          "seat": []
+          "seat": [],
+          "objective": "Restore the thermal interlock"
         },
         {
           "id": "INDUCTION_FOUND",
@@ -181,7 +186,8 @@
           "signals": {
             "Equipment locker@open": 1
           },
-          "seat": []
+          "seat": [],
+          "objective": "Inspect the equipment locker"
         },
         {
           "id": "GENERATOR_ON",
@@ -208,7 +214,8 @@
           },
           "seat": [
             "Generator socket"
-          ]
+          ],
+          "objective": "Power the induction generator"
         },
         {
           "id": "INDUCTION_COMPLETE",
@@ -229,7 +236,8 @@
             "Press E at the open security door."
           ],
           "signals": {},
-          "seat": []
+          "seat": [],
+          "objective": "Leave the induction works"
         }
       ]
     },
@@ -266,7 +274,8 @@
           "signals": {},
           "seat": [
             "Bridge socket"
-          ]
+          ],
+          "objective": "Span the maintenance pit"
         },
         {
           "id": "CASE_OPEN",
@@ -289,7 +298,8 @@
           "signals": {
             "Sealed transfer case@release": 1
           },
-          "seat": []
+          "seat": [],
+          "objective": "Release the sealed case"
         },
         {
           "id": "CELL_IDENTIFIED",
@@ -318,7 +328,8 @@
           "signals": {
             "Sealed transfer case@release": 1
           },
-          "seat": []
+          "seat": [],
+          "objective": "Identify the energy cell"
         },
         {
           "id": "CELL_RECOVERED",
@@ -343,7 +354,8 @@
             "cell_taken": 1,
             "cell_carried": 1
           },
-          "seat": []
+          "seat": [],
+          "objective": "Recover the energy cell"
         },
         {
           "id": "STABILIZED",
@@ -366,7 +378,8 @@
           "signals": {},
           "seat": [
             "Stabilizer socket"
-          ]
+          ],
+          "objective": "Seat the stabilizer core"
         },
         {
           "id": "PORTAL_ACTIVE",
@@ -394,7 +407,8 @@
             "cell_carried": 0,
             "cell_inserted": 1
           },
-          "seat": []
+          "seat": [],
+          "objective": "Charge the transit aperture"
         }
       ]
     }

@@ -1,3 +1,4 @@
+#include "Core/PlayOptions.hpp"
 #include "UI/CameraStatus.hpp"
 #include "Assets/Images.hpp"
 #include "Renderer/Program.hpp"
@@ -37,7 +38,8 @@ void CameraStatus::draw(int width, int height, bool captured, bool flying, ViewM
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glUseProgram(program);
-    glProgramUniform2f(program, 0, static_cast<float>(width), static_cast<float>(height));
+    const float scale=PlayOptions::hudScale(width,height);
+    glProgramUniform2f(program,0,width/scale,height/scale);
     glProgramUniform1i(program, 1, (captured ? 2 : 0) + (flying ? 0 : 1));
     glBindSampler(0, 0);
     glBindTextureUnit(0, texture);

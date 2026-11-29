@@ -14,7 +14,7 @@ void Campaign::load(const fs::path &file,GeometryLab &world,int bindingRoom){
         auto pos=r.at("spawn").get<std::array<float,3>>();next.spawn={pos[0],pos[1],pos[2]};
         const bool local=bindingRoom<0 || bindingRoom==int(rooms.size());
         for(const auto &s:r.at("steps")){
-            Step st;st.id=s.at("id");st.emit=s.at("emit");st.controls=s.at("allowControls").get<std::vector<std::string>>();
+            Step st;st.objective=s.at("objective");st.id=s.at("id");st.emit=s.at("emit");st.controls=s.at("allowControls").get<std::vector<std::string>>();
             st.bodies=s.at("allowBodies").get<std::vector<std::string>>();st.hints=s.at("hints").get<std::array<std::string,3>>();
             for(const auto &[key,val]:s.at("signals").items())st.signals.emplace_back(world.props.slot(key),val.get<int>()!=0);
             for(const auto &key:s.at("seat")){

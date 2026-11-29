@@ -13,6 +13,12 @@ struct PlayOptions {
     int cap = 90, seen = 0, row = 0, hint = -1;
     double hintEnd = 0;
     float roomFade=0;
+    bool hud=true;
+    const char *toast=nullptr;
+    double toastEnd=0;
+    int viewMode=0;
+    static float hudScale(int width,int height){return std::clamp(std::min(width/1280.f,height/720.f),.65f,2.5f);}
+
     static constexpr int caps[] = {0, 60, 90, 120, 144};
     static constexpr const char *labels[] = {"Continue",           "Sensitivity",  "Invert Y",
                                              "Field of view",    "Auto quality", "Frame cap",
@@ -63,6 +69,7 @@ struct PlayOptions {
             invert = j.value("invertY", false);
             fov = std::clamp(j.value("fov", 80.f), 70.f, 100.f);
             automatic = j.value("autoQuality", true);
+            hud=j.value("hud",true);
             hints = j.value("hints", true);
             seen = j.value("seenHints", 0) & 7;
             int c = j.value("cap", cap);
@@ -80,7 +87,7 @@ struct PlayOptions {
                                                    : nlohmann::json::object();
             j["play"] = {{"sensitivity", sensitivity}, {"invertY", invert}, {"fov", fov},
                          {"autoQuality", automatic},   {"cap", cap},        {"hints", hints},
-                         {"seenHints", seen}};
+                         {"hud",hud},{"seenHints", seen}};
             std::ofstream out(temp);
             out.exceptions(std::ios::badbit | std::ios::failbit);
             out << j.dump(2) << '\n';
