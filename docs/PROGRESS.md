@@ -169,3 +169,4 @@
 - G5E 6. puzzles.json declares ordered room steps, conditions, allowed controls, outputs, checkpoint effects, three hints per step and the final exit event.
 - G5E 7. Five generic condition types consume game events and targeted mode observations. Only current puzzle controls and bodies accept use. Step outputs feed the existing bus.
 - G5E 8. Campaign hints use three authored nudges, nine seconds of display and a 20-second cooldown, accessible without capturing or freeing the mouse.
+- G5E 9. Small atomic checkpoints are written off the game thread and flushed at exit. Continue restores the current room, inventory, powered sockets and checkpoint geometry; Esc offers Restart room and New game.

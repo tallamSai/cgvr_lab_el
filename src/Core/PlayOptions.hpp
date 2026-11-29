@@ -13,9 +13,9 @@ struct PlayOptions {
     int cap = 90, seen = 0, row = 0, hint = -1;
     double hintEnd = 0;
     static constexpr int caps[] = {0, 60, 90, 120, 144};
-    static constexpr const char *labels[] = {"Resume",           "Sensitivity",  "Invert Y",
+    static constexpr const char *labels[] = {"Continue",           "Sensitivity",  "Invert Y",
                                              "Field of view",    "Auto quality", "Frame cap",
-                                             "First time hints", "Quit"};
+                                             "First time hints", "Quit","Restart room","New game"};
     void adjust(int direction) {
         switch (row) {
         case 1:

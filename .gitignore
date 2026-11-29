@@ -16,3 +16,6 @@ __pycache__/
 !/screenshots/props/*.png
 /settings.json
 /settings.json.*.tmp
+
+/campaign.save
+/campaign.save.tmp

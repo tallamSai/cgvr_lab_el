@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/GameEvents.hpp"
+#include "Puzzle/Checkpoint.hpp"
 #include "Scene/Scene.hpp"
 #include <array>
 namespace rs {
@@ -37,6 +38,8 @@ public:
     bool allowsControl(const PropControl &c)const;
     bool allowsBody(std::string_view socket)const;
     void update();
+    void restore(Checkpoint point);
+    Checkpoint position()const{return {room,step,finished};}
     void requestHint(double now);
     const char *hint(double now)const{return now<hintUntil?hintText:nullptr;}
     int roomIndex()const{return room;}

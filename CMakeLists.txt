@@ -10,7 +10,7 @@ include("cmake/Dependencies.cmake")
 
 add_executable(RealityShift "src/Core/Main.cpp" "src/Core/Controls.cpp" "src/Core/FrameTrace.cpp" "src/Core/Bench.cpp" "src/Renderer/Targets.cpp" "src/Renderer/Post.cpp" "src/Renderer/Pipeline.cpp" "src/Renderer/Environment.cpp" "src/UI/Telemetry.cpp" "src/UI/PropViewer.cpp")
 target_include_directories(RealityShift SYSTEM PRIVATE "${miniaudio_SOURCE_DIR}")
-target_sources(RealityShift PRIVATE "src/Puzzle/Campaign.cpp" "src/Audio/DoorAudio.cpp" "src/Renderer/Governor.cpp" "src/Physics/Physics.cpp" "src/Geometry/MorphMesh.cpp" "src/Geometry/GeometryLab.cpp" "src/Geometry/EditTest.cpp" "src/UI/EditHud.cpp" "src/Assets/Images.cpp" "src/Assets/Import.cpp" "src/Levels/Level.cpp" "src/Renderer/Preview.cpp" "src/Renderer/Program.cpp" "src/UI/CameraStatus.cpp")
+target_sources(RealityShift PRIVATE "src/Puzzle/Campaign.cpp" "src/Puzzle/Checkpoint.cpp" "src/Audio/DoorAudio.cpp" "src/Renderer/Governor.cpp" "src/Physics/Physics.cpp" "src/Geometry/MorphMesh.cpp" "src/Geometry/GeometryLab.cpp" "src/Geometry/EditTest.cpp" "src/UI/EditHud.cpp" "src/Assets/Images.cpp" "src/Assets/Import.cpp" "src/Levels/Level.cpp" "src/Renderer/Preview.cpp" "src/Renderer/Program.cpp" "src/UI/CameraStatus.cpp")
 target_include_directories(RealityShift PRIVATE "src")
 target_compile_definitions(RealityShift PRIVATE GLFW_INCLUDE_NONE NOMINMAX WIN32_LEAN_AND_MEAN "$<$<CONFIG:Debug>:RS_DEBUG>")
 target_compile_options(RealityShift PRIVATE /W4 /permissive- /utf-8)

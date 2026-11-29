@@ -214,8 +214,11 @@ int main(int argc, char **argv) {
         lab.developer=developer;
         rs::Physics physics;
         rs::Campaign campaign;
+        std::unique_ptr<rs::CheckpointFile> checkpoint;
+        uint64_t savedRevision=0;
         const bool story=!developer && !benchmark && levelName=="foundation.json";
         std::unique_ptr<rs::DoorAudio> doorAudio;
+        if(story)checkpoint=std::make_unique<rs::CheckpointFile>(root/"campaign.save");
         if(!benchmark)doorAudio=std::make_unique<rs::DoorAudio>();
         if(doorAudio)lab.events.subscribe(doorAudio.get(),[](void *target,const rs::GameEvent &ev){
             if(ev.name=="DOOR_UNLOCKED")static_cast<rs::DoorAudio*>(target)->play();
@@ -301,7 +304,14 @@ int main(int argc, char **argv) {
             bool left = input.pressed(rs::Action::MenuLeft), right = input.pressed(rs::Action::MenuRight),
                  enter = input.pressed(rs::Action::Confirm);
             if (play.paused) {
-                play.row = (play.row + int(down) - int(up) + 8) % 8;
+                const int rows=story && ready?10:8;
+                play.row = (play.row + int(down) - int(up) + rows) % rows;
+                if(enter && (play.row==8 || play.row==9)){
+                    campaign.restore({play.row==8?campaign.roomIndex():0,0,false});
+                    physics.restoreRoom(lab);camera.previous=camera.current=campaign.spawn();
+                    camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
+                    requestedMode=rs::ViewMode::Normal;togglePause();enter=false;
+                }
                 if (enter && play.row == 7)
                     break;
                 if (enter && play.row == 0)
@@ -373,6 +383,11 @@ int main(int argc, char **argv) {
                 lab.load(scene);
                 if(story)campaign.load(assets/"levels/puzzles.json",lab);
                 physics.load(scene,lab);
+                if(story){
+                    campaign.restore(checkpoint->read());physics.restoreRoom(lab);
+                    camera.previous=camera.current=campaign.spawn();camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
+                    savedRevision=campaign.version();
+                }
                 size_t cooked = 0;
                 for (const auto &im : scene.images)
                     if (im.format != rs::Pixels::Rgba)
@@ -462,7 +477,12 @@ int main(int argc, char **argv) {
             const size_t uploaded=lab.update(preview,float(elapsed));
             telemetry.settings.interactionMs=(glfwGetTime()-interactionStart)*1000.;
             if(onPath){bench.interactionMs+=telemetry.settings.interactionMs;++bench.interactionFrames;}
-            if(story && ready && !play.paused)campaign.update();
+            if(story && ready){
+                if(!play.paused)campaign.update();
+                if(savedRevision!=campaign.version()){
+                    checkpoint->save(campaign.position());savedRevision=campaign.version();
+                }
+            }
             if(measureMorph){
                 double cost=glfwGetTime()-startEdit;
                 bench.morphSeconds+=cost;bench.morphBytes+=uploaded;

@@ -79,6 +79,20 @@ void GeometryLab::press(size_t index,ViewMode mode){
         events.emit("SWITCH_ORDER_OK",ctrl.sequence);
     }
 }
+void GeometryLab::resetRoom(){
+    selected=transaction=aimed=pressTarget=previewSocket=-1;
+    travel=dragSign=0;entry=nullptr;stroke=brush=help=morphHeld=canInsert=false;
+    wheelResidual=matchFlash=deniedTime=0;observed={};checkMatches=true;
+    std::fill(props.signals.begin(),props.signals.end(),0);
+    for(auto &s:props.sequences){s.next=1;s.flash=0;}
+    for(auto &j:props.joints)j.phase=0;
+    for(auto &b:buttons)b.pressed=false;
+    for(auto &s:sockets)s.matched=s.dimensionsMatched=false;
+    for(size_t i=0;i<objects.size();++i){
+        auto &o=objects[i];history[i].clear();o.shape.reset();o.position=o.spec.position;
+        o.rotation={1,0,0,0};o.seated=false;o.moved=true;o.reveal=1;
+    }
+}
 void GeometryLab::load(Scene &scene) {
     props=scene.props;
     for(int i=0;i<int(props.controls.size());++i){

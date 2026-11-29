@@ -33,6 +33,7 @@ class EditHistory {
         for (auto &e : entries)
             e.deltas.reserve(vertices);
     }
+    void clear(){first=cursor=count=0;open=false;}
     bool pending() const { return open; }
     template <class Object> void begin(const Object &o) {
         if (open)

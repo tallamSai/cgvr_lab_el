@@ -59,6 +59,7 @@ struct Dynamic {
     Pose previous, current;
     MorphMesh accepted;
     bool kinematic = false, previewShape = false;
+    RefConst<JPH::Shape> original,goal;
 };
 RefConst<JPH::Shape> meshHull(const Array<Vec3> &points, float density, int depth = 0) {
     ConvexHullShapeSettings hull(points, 0.f);
@@ -283,6 +284,11 @@ void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
             throw std::runtime_error("Cannot create editable body");
         Pose pose{o.position, o.rotation};
         p->bodies.push_back({id, pose, pose, o.shape});
+        auto &body=p->bodies.back();body.original=shape;
+        auto goal=o;
+        const auto &socket=lab.socketEntities()[o.socket];
+        goal.shape.resize(socket.spec.dimensions);goal.shape.setShape(socket.shape);goal.shape.advance(1);
+        body.goal=collisionShape(goal);
     }
     p->world.OptimizeBroadPhase();
     if (!debugDrawing)
@@ -304,6 +310,19 @@ void Physics::debugDraw(const glm::mat4 &vp) const {
     glProgramUniformMatrix4fv(p->shader, 0, 1, GL_FALSE, glm::value_ptr(vp));
     glBindVertexArray(p->vao);
     glDrawArrays(GL_LINES, 0, p->lineCount);
+}
+void Physics::restoreRoom(GeometryLab &lab){
+    p->held=p->snapping=-1;p->distance=1.2f;p->player=nullptr;
+    auto &bi=p->world.GetBodyInterface();
+    for(size_t i=0;i<p->bodies.size();++i){
+        auto &b=p->bodies[i];auto &o=lab.editables()[i];
+        bi.SetMotionType(b.id,o.seated?EMotionType::Kinematic:EMotionType::Dynamic,EActivation::Activate);
+        bi.SetShape(b.id,o.seated?b.goal:b.original,true,EActivation::Activate);
+        bi.SetPositionAndRotation(b.id,jv(o.position),jq(o.rotation),EActivation::Activate);
+        bi.SetLinearAndAngularVelocity(b.id,Vec3::sZero(),Vec3::sZero());
+        b.kinematic=o.seated;b.previewShape=false;b.accepted=o.shape;
+        b.previous=b.current={o.position,o.rotation};
+    }
 }
 void Physics::interpolate(GeometryLab &lab, float alpha) {
     for (size_t i = 0; i < p->bodies.size(); ++i) {

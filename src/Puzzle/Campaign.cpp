@@ -91,6 +91,29 @@ void Campaign::requestHint(double now){
 void Campaign::apply(const Step &completed){
     for(auto [id,value]:completed.signals)lab->props.signals[id]=value;
 }
+void Campaign::restore(Checkpoint point){
+    if(point.room<0 || point.room>=int(rooms.size()) || point.step<0 ||
+       point.step>=int(rooms[point.room].steps.size()) || (point.end && point.room+1!=int(rooms.size())))point={};
+    room=point.room;step=point.step;finished=point.end;pending=false;hintLevel=0;hintUntil=nextHint=0;
+    lab->resetRoom();
+    auto &steps=rooms[room].steps;
+    for(auto &s:steps)for(auto &c:s.all){c.seen=false;c.progress=0;}
+    for(int i=0;i<(finished?int(steps.size()):step);++i){
+        apply(steps[i]);
+        for(int id:steps[i].seats){
+            const auto &socket=lab->socketEntities()[id];
+            for(auto &o:lab->editables())if(o.socket==size_t(id) && o.spec.tool!=EditTool::None){
+                o.shape.resize(socket.spec.dimensions);o.shape.setShape(socket.shape);o.shape.advance(1);
+                o.position=socket.spec.position;o.seated=o.moved=true;
+            }
+        }
+    }
+    for(auto &s:lab->props.sequences)if(lab->props.signals[s.output])s.next=s.length+1;
+    for(auto &j:lab->props.joints)j.phase=lab->props.signals[j.signal]?1.f:0.f;
+    for(auto &b:lab->buttons)if(b.propControl>=0)b.pressed=lab->props.signals[lab->props.controls[b.propControl].signal]!=0;
+    lab->evaluateSockets();pending=false;
+    ++revision;
+}
 void Campaign::update(){
     if(!pending || finished)return;
     pending=false;

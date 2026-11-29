@@ -47,10 +47,10 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
         glyph[count++] = {x, y, -3, (width << 16) | height};
     };
     if (play.paused) {
-        int x = std::max(0, (w - 440) / 2), y = std::max(0, (h - 252) / 2);
-        panel(x, y, 440, 252);
+        int x = std::max(0, (w - 440) / 2), y = std::max(0, (h - 292) / 2);
+        panel(x, y, 440, 292);
         label(x + 16, y + 12, "Paused");
-        for (int i = 0; i < 8; ++i) {
+        for (int i = 0; i < (lab.campaign?10:8); ++i) {
             char value[24]{}, item[80];
             if (i == 1)
                 std::snprintf(value, sizeof(value), "%.1fx", play.sensitivity);
@@ -70,7 +70,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
                           v);
             label(x + 16, y + 40 + 20 * i, item, i == play.row ? 1 : 0);
         }
-        label(x + 16, y + 215, "Arrows select or adjust   Enter apply");
+        label(x + 16, y + 255, "Arrows select or adjust   Enter apply");
     } else {
         const char *prompt=lab.usePrompt();
         bool usable=captured && !lab.editing() && ((holding && lab.canInsert) || (!holding && prompt[0]));
