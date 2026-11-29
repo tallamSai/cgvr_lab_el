@@ -217,7 +217,7 @@ void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telem
     glProgramUniform1f(ghostProgram, 7, float(glfwGetTime()));
     for(const auto &s:ghosts){
         if(!s.modes.visible(mode))continue;
-        glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,float(s.matched));
+        glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,float(s.matched || int(s.mesh)==placementGhost));
         const auto &g=geometry[s.mesh];
         glBindVertexArray(g.vao);glDrawElements(GL_TRIANGLES,g.count,GL_UNSIGNED_INT,nullptr);
         ++stats.draws;stats.triangles+=g.count/3;
@@ -388,6 +388,7 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
                 nodes[instances[visible[end]].node].modes.xrayTransparent == nodes[first.node].modes.xrayTransparent)))
             ++end;
         const auto &g = geometry[first.mesh];
+        glProgramUniform1f(shader,36,nodes[first.node].reveal);
         glProgramUniform1i(shader, 4, static_cast<int>(start));
         const auto &s = surfaces[g.material];
         const auto &m = s.material;

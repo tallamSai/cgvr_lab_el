@@ -162,3 +162,4 @@
 - G5D 11. Release and Debug compiled and passed eight edit-test groups, including scene-level Jolt use, occlusion, sequence reset, pickup and actual E seating. One Release chamber smoke captured the outlined cube on the RTX 3060 with zero GL errors. Audio and geometry prepare at startup. The CPU timer covers aim, interaction dispatch, pose synchronization and geometry updates. The 0.2 ms AC target, allocation tracing, perceived audio and full manual playthrough await user verification.
 - G5E 0. Clean main at 41bee4e before changes.
 - G5E 1. The player hold distance starts at 1.2 m. Fixed-step exponential damping and two convex sweeps constrain upright movement. Developer mode retains spring carry.
+- G5E 2. Player placement checks compatible sockets within 0.6 m and sweeps the path. Drops clear velocity. Out-of-bounds puzzle bodies reset and dissolve back in.

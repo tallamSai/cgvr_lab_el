@@ -6,7 +6,9 @@ layout(location=0) out vec4 color;
 layout(binding=0) uniform sampler2D baseMap;
 layout(location=8) uniform vec2 alphaMask;
 layout(location=9) uniform int uvSet;
+layout(location=36) uniform float reveal;
 void main(){
+    if(reveal<1. && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>reveal)discard;
     if(alphaMask.x>=0. && alphaMask.y*(uvSet<0?1.:texture(baseMap,uv).a)<alphaMask.x) discard;
     // Screen-linear barycentrics divided by their derivatives give edge distance in pixels.
     vec3 distancePx=bary/max(fwidth(bary),vec3(.00001));

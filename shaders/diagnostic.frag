@@ -29,7 +29,9 @@ vec3 iron(float temp){
     float t=clamp((temp-10.)/80.,0.,1.)*5.;
     int i=min(4,int(t)); return mix(colors[i],colors[i+1],t-float(i));
 }
+layout(location=36) uniform float reveal;
 void main(){
+    if(reveal<1. && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>reveal)discard;
     if(alphaMask.x>=0. && alphaMask.y*(uvSet<0?1.:texture(baseMap,uv).a)<alphaMask.x) discard;
     if(viewMode==2){
         float heat=smoothstep(30.,85.,info.x);

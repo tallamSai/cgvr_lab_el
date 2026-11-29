@@ -117,7 +117,9 @@ vec4 sampleMap(int i,vec4 fallback){
     if(coords[i]<0)return fallback;
     return texture(maps[i],coords[i]==0?uv0:uv1);
 }
+layout(location=36) uniform float reveal;
 void main(){
+    if(reveal<1. && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>reveal)discard;
     vec4 albedo=base*sampleMap(0,vec4(1));
     if(albedo.a<cutoff)discard;
     vec3 n=normalize(N);

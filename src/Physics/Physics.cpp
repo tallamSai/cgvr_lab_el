@@ -172,6 +172,9 @@ struct Physics::Impl {
     int held = -1;
     GeometryLab *lab=nullptr;
     bool upright=false;
+    int snapping=-1;
+    float snapTime=0;
+    glm::vec3 snapStart{},snapEnd{},worldMin{},worldMax{};
     float distance=1.2f;
     glm::vec3 direction{0,0,-1};
     glm::vec3 holdTarget{}, eye{};
@@ -229,7 +232,7 @@ glm::vec3 Physics::collisionDimensions(size_t index) const {
 }
 void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
     std::vector<glm::vec3> lines;
-    p->lab=&lab;p->upright=!lab.developer;
+    p->lab=&lab;p->upright=!lab.developer;p->worldMin=scene.worldMin;p->worldMax=scene.worldMax;
     ShapeStorage::install(lab.editables().size() + 2);
     auto &bi = p->world.GetBodyInterface();
     for (auto &c : scene.colliders) {
@@ -305,7 +308,7 @@ void Physics::debugDraw(const glm::mat4 &vp) const {
 void Physics::interpolate(GeometryLab &lab, float alpha) {
     for (size_t i = 0; i < p->bodies.size(); ++i) {
         auto &b = p->bodies[i];
-        if (b.kinematic && !(p->upright && int(i)==p->held))
+        if (b.kinematic && !(p->upright && (int(i)==p->held || int(i)==p->snapping || lab.editables()[i].seated)))
             continue;
         auto &o = lab.editables()[i];
         auto pos =
@@ -339,7 +342,7 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
     for (size_t i = 0; i < p->bodies.size(); ++i) {
         auto &b = p->bodies[i];
         auto &o = lab.editables()[i];
-        if(p->upright && int(i)==p->held)continue;
+        if(p->upright && (int(i)==p->held || int(i)==p->snapping || o.seated))continue;
         bool edit = int(i) == lab.selectedIndex() || int(i) == scripted;
         const bool finishing = b.previewShape;
         // A drag/stroke is one transaction. Keep the last accepted solid in Jolt until
@@ -436,7 +439,7 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
 }
 void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir, bool enabled, bool toggle,
                     bool toss,float wheel) {
-    lab.canInsert=false;
+    lab.canInsert=false;lab.previewSocket=-1;
     p->direction=dir;p->distance=glm::clamp(p->distance+.12f*wheel,.65f,2.2f);
     p->eye = eye;
     p->holdTarget = eye + dir * 1.4f;
@@ -447,6 +450,48 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
     }
     if (holding()) {
         auto &body=lab.editables()[p->held];
+        if(p->upright){
+            const int index=p->held;
+            auto &dyn=p->bodies[index];auto shape=bi.GetShape(dyn.id);
+            const auto &bounds=body.shape.collider();
+            float nearest=.60001f;int choice=-1;
+            IgnoreSingleBodyFilter ignore(dyn.id);
+            for(size_t k=0;k<lab.socketEntities().size();++k){
+                const auto &s=lab.socketEntities()[k];
+                if(!lab.socketAllowed(int(k)) || (k!=body.socket && !s.spec.acceptAny) || s.matched || !s.spec.modes.canInteract(mode) ||
+                   bounds.transitioning || bounds.shape!=s.shape ||
+                   glm::any(glm::greaterThan(glm::abs(bounds.dimensions()-s.spec.dimensions),s.spec.tolerance+glm::vec3(.00001f))))continue;
+                auto delta=s.spec.position-dyn.current.pos;float distance=glm::length(delta);
+                if(distance>=nearest)continue;
+                // Sweep the whole held volume. Ignore shallow resting contacts parallel to the path.
+                struct Blocker : CastShapeCollector {
+                    Vec3 dir;bool blocked=false;
+                    void AddHit(const ShapeCastResult &hit) override{
+                        if(hit.mFraction<.997f && hit.mPenetrationAxis.Dot(dir)>.0001f){
+                            blocked=true;ForceEarlyOut();
+                        }
+                    }
+                } block;
+                block.dir=jv(delta);
+                if(distance>.0001f){
+                    auto cast=RShapeCast::sFromWorldTransform(shape,Vec3::sReplicate(1),RMat44::sTranslation(jv(dyn.current.pos)),jv(delta));
+                    p->world.GetNarrowPhaseQuery().CastShape(cast,{},RVec3::sZero(),block,{},{},ignore);
+                }
+                if(!block.blocked){nearest=distance;choice=int(k);}
+            }
+            lab.canInsert=choice>=0;lab.previewSocket=choice;
+            if(toggle){
+                if(choice>=0){
+                    p->snapping=index;p->snapStart=dyn.current.pos;
+                    p->snapEnd=lab.socketEntities()[choice].spec.position;p->snapTime=0;
+                }else{
+                    bi.SetMotionType(dyn.id,EMotionType::Dynamic,EActivation::Activate);dyn.kinematic=false;
+                }
+                bi.SetLinearAndAngularVelocity(dyn.id,Vec3::sZero(),Vec3::sZero());
+                p->held=-1;lab.canInsert=false;lab.previewSocket=-1;
+            }
+            return;
+        }
         const auto &socket=lab.socketEntities()[body.socket];
         auto &dyn=p->bodies[p->held];
         const auto &bounds=body.shape.collider();
@@ -488,7 +533,7 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
         lab.press(lab.pressTarget,mode);
         return;
     }
-    if (lab.aimed >= 0 && lab.canLift) {
+    if (lab.aimed >= 0 && lab.aimed!=p->snapping && lab.canLift) {
         p->held = lab.aimed;lab.editables()[p->held].seated=false;lab.editables()[p->held].moved=true;
         auto id = p->bodies[p->held].id;
         p->heldMass = bi.GetShape(id)->GetMassProperties().mMass;
@@ -626,6 +671,14 @@ void Physics::step(float dt) {
             bi.AddForce(id, jv(accel * p->heldMass));
         }
     }
+    if(p->snapping>=0){
+        auto &b=p->bodies[p->snapping];auto &o=p->lab->editables()[p->snapping];
+        p->snapTime=std::min(1.f,p->snapTime+dt/.20f);
+        float t=p->snapTime*p->snapTime*(3-2*p->snapTime);
+        auto pos=glm::mix(p->snapStart,p->snapEnd,t);
+        p->world.GetBodyInterface().SetPositionAndRotation(b.id,jv(pos),Quat::sIdentity(),EActivation::Activate);
+        if(p->snapTime==1){o.position=p->snapEnd;o.rotation={1,0,0,0};o.seated=o.moved=true;p->snapping=-1;}
+    }
     for (auto &b : p->bodies)
         b.previous = b.current;
     if (p->world.Update(dt, 1, &p->temp, &p->jobs) != EPhysicsUpdateError::None)
@@ -636,6 +689,14 @@ void Physics::step(float dt) {
         Quat q;
         bi.GetPositionAndRotation(b.id, x, q);
         b.current = {gv(x), gq(q)};
+        auto index=int(&b-p->bodies.data());auto &o=p->lab->editables()[index];
+        if(p->upright && o.spec.tool!=EditTool::None &&
+           (glm::any(glm::lessThan(b.current.pos,p->worldMin)) || glm::any(glm::greaterThan(b.current.pos,p->worldMax)))){
+            if(p->held==index)p->held=-1;if(p->snapping==index)p->snapping=-1;
+            o.shape.reset();o.rotation={1,0,0,0};o.position=o.spec.position;o.seated=false;o.moved=true;o.reveal=0;
+            bi.SetPositionAndRotation(b.id,jv(o.position),Quat::sIdentity(),EActivation::Activate);
+            bi.SetLinearAndAngularVelocity(b.id,Vec3::sZero(),Vec3::sZero());b.previous=b.current={o.position,o.rotation};
+        }
     }
     stats.active = stats.sleeping = 0;
     for (auto &b : p->bodies) {

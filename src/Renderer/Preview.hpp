@@ -11,6 +11,8 @@ class Preview {
     ~Preview();
     Preview(const Preview &) = delete;
     Preview &operator=(const Preview &) = delete;
+    int placementGhost=-1;
+    void reveal(size_t i,float v){nodes[i].reveal=v;}
     int viewerGroup=-1;
     bool viewerBeauty=false;
     void studioBounds(glm::vec3 &low,glm::vec3 &high) const;

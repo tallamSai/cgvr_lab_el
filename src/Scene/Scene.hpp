@@ -45,6 +45,7 @@ struct Material {
     bool doubleSided = false;
 };
 struct Node {
+    float reveal=1;
     bool pressable = false, enabled=true, outline=false;
     int lod=-1,viewerGroup=-1;
     glm::vec3 lodOrigin{};
@@ -97,6 +98,7 @@ struct Scene {
     std::vector<Node> nodes;
     std::vector<Material> materials;
     std::vector<Image> images;
+    glm::vec3 worldMin{-12,-4,-11},worldMax{12,8,14};
     float cameraPitch=0;
     glm::vec3 camera{0, 1.65f, 4};
 };

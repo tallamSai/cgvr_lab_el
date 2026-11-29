@@ -9,6 +9,7 @@ struct Editable {
     EditableSpec spec;
     MorphMesh shape;
     size_t mesh, node, socket = 0;
+    float reveal=1;
     bool moved = false,seated=false;
     glm::vec3 position = spec.position;
     glm::quat rotation{1,0,0,0};
@@ -48,6 +49,8 @@ class GeometryLab {
     bool editing() const { return selected >= 0; }
     void (*onDimensionsMatched)(const SocketSpec &) = nullptr;
     int aimed = -1, pressTarget = -1;
+    int previewSocket=-1;
+    bool socketAllowed(int)const{return true;}
     bool canInsert=false;
     bool developer=false, aimedSurface=false, aimedDirect=false;
     float deniedTime=0;
