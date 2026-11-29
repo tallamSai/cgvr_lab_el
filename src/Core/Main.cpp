@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
     bool physBench=false,dropStarted=false;
     bool benchGovernor=false,capExplicit=false;
     bool developer=false,presetExplicit=false;
-    bool propViewer=false, sheets=false;
+    bool propViewer=false, sheets=false,roomTour=false;int benchRoom=0;
     bool morphSequence=false;
     double morphStart=-1;
     rs::ViewMode initialMode = rs::ViewMode::Normal;
@@ -66,6 +66,12 @@ int main(int argc, char **argv) {
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
+            if(a=="--room-tour"){roomTour=true;continue;}
+            if(a=="--room"){
+                if(++i>=argc || (std::strcmp(argv[i],"1")!=0 && std::strcmp(argv[i],"2")!=0))
+                    throw std::runtime_error("--room expects 1 or 2");
+                benchRoom=argv[i][0]-'0';continue;
+            }
             if(a=="--prop-viewer" || a=="--prop-sheets"){propViewer=true;sheets |= a=="--prop-sheets";continue;}
             if(a=="--dev"){developer=true;continue;}
             if(a=="--phys"){physBench=true;continue;}
@@ -134,6 +140,9 @@ int main(int argc, char **argv) {
             else
                 throw std::runtime_error("Unknown option " + a);
         }
+        if(benchRoom && !pathBench)throw std::runtime_error("--room requires --bench");
+        if(pathBench && !benchRoom && !physBench && !morphSequence && levelName=="foundation.json")benchRoom=1;
+        if(benchRoom)levelName="room"+std::to_string(benchRoom)+".json";
     } catch (const std::exception &e) {
         std::fprintf(stderr, "%s\n", e.what());
         glfwTerminate();
@@ -173,6 +182,7 @@ int main(int argc, char **argv) {
         glfwWindowHint(GLFW_POSITION_Y, 0);
         borderless = false;
     }
+    if(roomTour){widthHint=1280;heightHint=720;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);}
     if(sheets){widthHint=512;heightHint=384;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);}
     GLFWwindow *w =
         glfwCreateWindow(widthHint, heightHint, "REALITY SHIFT | Asset inspection", nullptr, nullptr);
@@ -196,6 +206,10 @@ int main(int argc, char **argv) {
         if (optimus)
             std::printf("NvOptimusEnablement=%lu\n", *optimus);
         const auto root = rs::resourceRoot();
+        if(roomTour){
+            bool passed=rs::runRoomTour(root,w,errors);
+            glfwDestroyWindow(w);glfwTerminate();return passed?0:1;
+        }
         if(propViewer){
             rs::runPropViewer(root,w,sheets);
             glfwDestroyWindow(w);
@@ -225,7 +239,7 @@ int main(int argc, char **argv) {
         int active=0,prepared=0;
         auto &startupPipeline=resident.front()->pipeline;
         if(pathBench)startupPipeline.prepareBenchmark();
-        glfwSetWindowTitle(w, "REALITY SHIFT | Loading inspection assets");
+        glfwSetWindowTitle(w, "REALITY SHIFT | Loading");
         rs::Controls input(w);
         rs::CameraStatus statusIndicator(root);
         rs::EditHud editHud(root);
@@ -244,7 +258,7 @@ int main(int argc, char **argv) {
             input.fullscreen();
         rs::Camera camera;
         rs::Bench bench(pathBench);
-        bench.morphSequence=morphSequence;bench.physSequence=physBench;bench.governorEnabled=benchGovernor;
+        bench.room=benchRoom;bench.morphSequence=morphSequence;bench.physSequence=physBench;bench.governorEnabled=benchGovernor;
         rs::FramePacer pacer;
         rs::Telemetry telemetry(w);
         telemetry.settings.preset = preset;
@@ -254,6 +268,13 @@ int main(int argc, char **argv) {
         telemetry.settings.governor=!benchmark||benchGovernor;
         const auto settingsFile=root/"settings.json";
         rs::PlayOptions play;
+        if(story)for(auto &room:resident)room->lab.events.subscribe(&play,[](void *context,const rs::GameEvent &event){
+            if(event.active && (event.name=="KEY_TAKEN" || event.name=="CELL_TAKEN")){
+                auto &options=*static_cast<rs::PlayOptions*>(context);
+                options.toast=event.name=="KEY_TAKEN"?"Archive key acquired":"Energy cell acquired";
+                options.toastEnd=glfwGetTime()+1.7;
+            }
+        });
         if (!benchmark) {
             play.cap = cap;
             play.preset=preset;play.load(settingsFile);
@@ -268,6 +289,10 @@ int main(int argc, char **argv) {
                 cap = play.cap;
             telemetry.settings.fov = play.fov;
             telemetry.settings.governor = play.automatic;
+        }
+        for(size_t i=1;i<resident.size();++i){
+            auto startupSettings=telemetry.settings;
+            resident[i]->pipeline.loadGovernor(settingsFile,startupSettings);
         }
         startupPipeline.loadGovernor(settingsFile,telemetry.settings);
         if(telemetry.settings.governor){
@@ -464,7 +489,7 @@ int main(int argc, char **argv) {
                     target.pipeline.finishDisplay(telemetry);
                 }
                 if(++prepared==int(resident.size())){
-                    ready=true;
+                    ready=true;glfwSetWindowTitle(w,"REALITY SHIFT");
                     if(story){
                         destination=checkpoint->read();
                         if(destination.room<0 || destination.room>=int(resident.size()))destination={};
@@ -564,7 +589,7 @@ int main(int argc, char **argv) {
             telemetry.settings.interactionMs=(glfwGetTime()-interactionStart)*1000.;
             if(onPath){bench.interactionMs+=telemetry.settings.interactionMs;++bench.interactionFrames;}
             if(story && ready && !play.paused){
-                if(!play.paused){
+                {
                     int oldRoom=campaign.roomIndex();
                     if(transition<0)campaign.update();
                     if(campaign.roomIndex()!=oldRoom){transition=0;switchedRoom=false;}
@@ -585,13 +610,9 @@ int main(int argc, char **argv) {
                     }
                 }
                 if(savedRevision!=campaign.version()){
-                    bool pickup=false;
-                    for(const auto &c:lab.props.controls)
-                        if(c.grant>=0 && lab.props.signals[c.grant] && (c.event=="KEY_TAKEN" || c.event=="CELL_TAKEN")){
-                            pickup=(campaign.stepIndex()==1 && c.event=="KEY_TAKEN") || (campaign.stepIndex()==4 && c.event=="CELL_TAKEN");
-                            if(pickup)break;
-                        }
-                    play.toast=pickup?"Item acquired":"Step solved";play.toastEnd=now+1.7;
+                    if(!play.toast || play.toastEnd<now+1.5){
+                        play.toast="Step solved";play.toastEnd=now+1.7;
+                    }
                     checkpoint->save(campaign.position());savedRevision=campaign.version();
                 }
             }

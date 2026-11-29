@@ -263,5 +263,7 @@ if __name__=='__main__':
     room=parser.parse_args().room
     result=lab() if room=="1" else boiler() if room=="2" else dict(extends="foundation.json",name="03   /   Void chamber (temporary)")
     art_direction(room,result)
+    if room=='3':
+        result['look']['plannedScenery']=['obsidian slabs','floating debris','aurora curtains','nebula and starfield rift']
     (LEVELS/f'room{room}.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['name'],result.get('architectureTriangles',0),'architectural triangles')

@@ -66,6 +66,12 @@
         1.4
       ],
       "environment": "environments/workshop/workshop_1k.hdr"
-    }
+    },
+    "plannedScenery": [
+      "obsidian slabs",
+      "floating debris",
+      "aurora curtains",
+      "nebula and starfield rift"
+    ]
   }
 }

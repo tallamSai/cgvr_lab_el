@@ -17,7 +17,14 @@ glm::mat4 Bench::view(double now, glm::vec3 &eye) {
         start = previous = now;
     const double t = std::min(1.0, (now - start) / 45.0) * 6.28318530718;
     eye = {float(2.25 * std::sin(t)), float(1.55 + 0.23 * std::sin(2 * t)), float(3.65 + 0.85 * std::cos(t))};
-    return glm::lookAt(eye, glm::vec3(0, 1, -1), glm::vec3(0, 1, 0));
+    glm::vec3 target(0,1,-1);
+    if(room){
+        // Stay in the visitor aisle for the full loop, away from the vessels and bench.
+        eye={float(.38+.52*std::sin(t)),float(1.55+.14*std::sin(2*t)),float(2.86+.63*std::cos(t))};
+        target=room==1?glm::vec3(-.50,1.24,-2.55):glm::vec3(.11,1.55,-2.41);
+        target.x+=float(1.07*std::sin(t));
+    }
+    return glm::lookAt(eye, target, glm::vec3(0, 1, 0));
 }
 bool Bench::complete(double now) {
     if (times.size() == times.capacity())
@@ -67,7 +74,7 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
     std::ofstream out(temp);
     out.exceptions(std::ios::badbit | std::ios::failbit);
     out << std::fixed << std::setprecision(3) << "preset=" << presets[preset]
-        << " avg_fps=" << 1000 * n / std::accumulate(sorted.begin(), sorted.end(), 0.)
+        << " room=" << room << " avg_fps=" << 1000 * n / std::accumulate(sorted.begin(), sorted.end(), 0.)
         << " low_1pct_fps=";
     if(eligible)out<<1000*tail/lowSum;else out<<"unavailable";
     out << " low_1pct_skipped_frames=" << skippedLowFrames

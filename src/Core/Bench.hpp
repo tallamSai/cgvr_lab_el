@@ -22,6 +22,7 @@ class Bench {
     double start = -1, previous = 0;
 
   public:
+    int room=0;
     explicit Bench(bool enabled) {
         if (enabled)
             times.reserve(500000);

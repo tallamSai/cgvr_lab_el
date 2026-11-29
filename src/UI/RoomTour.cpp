@@ -1,0 +1,62 @@
+#include "UI/PropViewer.hpp"
+#include "UI/Telemetry.hpp"
+#include "Levels/Level.hpp"
+#include "Geometry/GeometryLab.hpp"
+#include "Physics/Physics.hpp"
+#include "Renderer/Preview.hpp"
+#include "Renderer/Pipeline.hpp"
+#include <glad/gl.h>
+#include <GLFW/glfw3.h>
+#include <glm/gtc/matrix_transform.hpp>
+#include <cstdio>
+
+namespace rs {
+bool runRoomTour(const fs::path &root, GLFWwindow *window, const std::atomic_int &errors) {
+    glfwSwapInterval(0);
+    int width,height;
+    glfwGetFramebufferSize(window,&width,&height);
+    Telemetry ui(window);
+    ui.settings.governor=false;
+    ui.settings.preset=2;
+    ui.settings.fov=70;
+    const auto output=root/"screenshots/g6";
+    bool allPassed=true;
+    for(int n=1;n<=3;++n){
+        double start=glfwGetTime();
+        const auto name="room"+std::to_string(n);
+        auto scene=loadLevel(root/"assets",root/"assets/levels"/(name+".json"));
+        GeometryLab lab;lab.load(scene);
+        size_t tris=0;
+        for(const auto &node:scene.nodes)if(node.lod<=0)
+            for(auto mesh:node.meshes)tris+=scene.meshes[mesh].indices.size()/3;
+        for(const auto &s:lab.socketEntities())tris+=scene.meshes[s.mesh].indices.size()/3;
+        Physics physics;physics.load(scene,lab,false);
+        Pipeline pipe(root);pipe.load(scene.lighting,root);
+        Preview preview(root/"shaders");preview.upload(std::move(scene));
+        lab.update(preview,0.f);
+        const glm::vec3 eyeStart=n==1?glm::vec3(1.10,1.65,3.63):n==2?glm::vec3(.78,1.67,3.6):glm::vec3(-.4,1.80,8.96);
+        const glm::vec3 focus=n==1?glm::vec3(-1.25,1.4,-1.36):n==2?glm::vec3(-.54,1.70,-1.29):glm::vec3(3.05,1.18,3.55);
+        auto draw=[&](float t){
+            auto eye=eyeStart+glm::vec3(-.48f*t,0,-.72f*t);
+            pipe.render(preview,ui,width,height,glm::lookAt(eye,focus,glm::vec3(0,1,0)),eye,false);
+            pipe.finishDisplay(ui);
+        };
+        ui.settings.mode=ViewMode::Normal;
+        draw(0);
+        // Include GPU upload, shadow caches and probe capture in time to first image.
+        // This synchronization belongs only to the offline screenshot test.
+        glFinish();double seconds=glfwGetTime()-start;
+        int frame=0;
+        for(auto mode:{ViewMode::Normal,ViewMode::Thermal,ViewMode::Xray,ViewMode::Wire}){
+            ui.settings.mode=mode;
+            for(int k=0;k<3;++k){draw(float(frame++)/11);glfwPollEvents();}
+            captureFrame(output/(name+"-"+modeNames[int(mode)]+".png"),width,height);
+        }
+        bool passed=seconds<3. && errors.load()==0 && glGetError()==GL_NO_ERROR && tris<45000;
+        std::printf("%s %s lod0_triangles=%zu load_to_first_image_s=%.3f gl_errors=%d\n",
+                    passed?"PASS":"FAIL",name.c_str(),tris,seconds,errors.load());
+        allPassed&=passed;
+    }
+    return allPassed;
+}
+}

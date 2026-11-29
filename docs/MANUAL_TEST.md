@@ -69,7 +69,9 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 - Tab captures or releases the mouse. Use WASD and mouse look. Q restores Normal; 1–4 select Wire, Thermal, X-ray and Depth. H gives a current-step hint even with a free cursor. Further nudges unlock at 20-second intervals.
 - When a puzzle needs shaping, look for its subtle outline in Normal. Aim within 2.5 m and press F. Wheel uniformly scales the archive cube or changes only the bridge length. M toggles the induction cube to a sphere or the stabilizer core to a cylinder. F exits. Backspace resets and Ctrl+Z undoes up to ten changes.
 - E takes the aimed object. While carrying, use the wheel to change reach. Move the upright object to within 0.6 m of a compatible ghost. E on Insert seats it; E elsewhere sets it down. Left-click has no throw action in player mode.
-- Solved steps autosave. Relaunch to continue. Esc offers Continue, Restart room and New game. Check the fade and the room label after each exit. The rooms currently share the foundation chamber.
+- Solved steps autosave. Choose Continue on the main menu to restore your room and inventory. Esc opens Resume, Restart Room, Settings and Main Menu. Follow the archive exit into the induction works, then enter the temporary third chamber. Check the door walk, fade and next objective.
+- Use the arrow keys and Enter or click a menu row. In Settings, left/right changes a value. Click the left or right half of its row to decrease or increase it. Test HUD and key hints separately.
+- Run `--room-tour` for the HUD-free Normal, Thermal, X-ray and Wire screenshots in `screenshots/g6/`. Run `--bench --preset High --mode 0 --room 1` or `--room 2` on AC for the 1080p path.
 - Developer inspection uses `--dev`. The automated checks are `--edit-test`, `--carry-test` and `--puzzle-test`.
 
 - [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only case release against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
