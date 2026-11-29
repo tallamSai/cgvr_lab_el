@@ -26,6 +26,7 @@
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
 #include <atomic>
@@ -169,6 +170,10 @@ struct Physics::Impl {
     double characterMs = 0;
     float bobPhase = 0, grace = 0, stuck = 0, heldMass = 0;
     int held = -1;
+    GeometryLab *lab=nullptr;
+    bool upright=false;
+    float distance=1.2f;
+    glm::vec3 direction{0,0,-1};
     glm::vec3 holdTarget{}, eye{};
     std::vector<Dynamic> bodies;
     std::vector<BodyID> statics;
@@ -224,6 +229,7 @@ glm::vec3 Physics::collisionDimensions(size_t index) const {
 }
 void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
     std::vector<glm::vec3> lines;
+    p->lab=&lab;p->upright=!lab.developer;
     ShapeStorage::install(lab.editables().size() + 2);
     auto &bi = p->world.GetBodyInterface();
     for (auto &c : scene.colliders) {
@@ -299,7 +305,7 @@ void Physics::debugDraw(const glm::mat4 &vp) const {
 void Physics::interpolate(GeometryLab &lab, float alpha) {
     for (size_t i = 0; i < p->bodies.size(); ++i) {
         auto &b = p->bodies[i];
-        if (b.kinematic)
+        if (b.kinematic && !(p->upright && int(i)==p->held))
             continue;
         auto &o = lab.editables()[i];
         auto pos =
@@ -333,6 +339,7 @@ void Physics::synchronize(GeometryLab &lab, int scripted) {
     for (size_t i = 0; i < p->bodies.size(); ++i) {
         auto &b = p->bodies[i];
         auto &o = lab.editables()[i];
+        if(p->upright && int(i)==p->held)continue;
         bool edit = int(i) == lab.selectedIndex() || int(i) == scripted;
         const bool finishing = b.previewShape;
         // A drag/stroke is one transaction. Keep the last accepted solid in Jolt until
@@ -428,8 +435,9 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
     }
 }
 void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir, bool enabled, bool toggle,
-                    bool toss) {
+                    bool toss,float wheel) {
     lab.canInsert=false;
+    p->direction=dir;p->distance=glm::clamp(p->distance+.12f*wheel,.65f,2.2f);
     p->eye = eye;
     p->holdTarget = eye + dir * 1.4f;
     auto &bi = p->world.GetBodyInterface();
@@ -468,9 +476,9 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
                 }
             }
         }
-        if (toss)
+        if (toss && !p->upright)
             bi.AddImpulse(p->bodies[p->held].id, jv(dir * (p->heldMass * 5.5f)));
-        if (toggle || toss)
+        if (toggle || (toss && !p->upright))
             p->held = -1;
         return;
     }
@@ -485,6 +493,12 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
         auto id = p->bodies[p->held].id;
         p->heldMass = bi.GetShape(id)->GetMassProperties().mMass;
         p->stuck = 0;
+        if(p->upright){
+            bi.SetMotionType(id,EMotionType::Kinematic,EActivation::Activate);
+            bi.SetLinearAndAngularVelocity(id,Vec3::sZero(),Vec3::sZero());
+            bi.SetRotation(id,Quat::sIdentity(),EActivation::Activate);
+            p->bodies[p->held].kinematic=true;
+        }
         bi.ActivateBody(id);
     }
 }
@@ -570,7 +584,23 @@ void Physics::beginDropStudy(GeometryLab &lab) {
 void Physics::step(float dt) {
     auto start = std::chrono::steady_clock::now();
     p->contacts.peak.store(0);
-    if (holding()) {
+    if(holding() && p->upright){
+        auto &bi=p->world.GetBodyInterface();auto &b=p->bodies[p->held];
+        auto shape=bi.GetShape(b.id);
+        IgnoreSingleBodyFilter self(b.id);
+        IgnoreSingleBodyFilterChained filter(p->player?p->player->GetInnerBodyID():BodyID{},self);
+        auto sweep=[&](glm::vec3 from,glm::vec3 displacement){
+            if(glm::dot(displacement,displacement)<1e-10f)return 1.f;
+            ClosestHitCollisionCollector<CastShapeCollector> hit;
+            auto cast=RShapeCast::sFromWorldTransform(shape,Vec3::sReplicate(1),RMat44::sTranslation(jv(from)),jv(displacement));
+            p->world.GetNarrowPhaseQuery().CastShape(cast,{},RVec3::sZero(),hit,{},{},filter);
+            return hit.HadHit()?glm::clamp(hit.mHit.mFraction-.002f/glm::length(displacement),0.f,1.f):1.f;
+        };
+        auto ray=p->direction*p->distance;
+        auto target=p->eye+ray*sweep(p->eye,ray);
+        auto delta=(target-b.current.pos)*float(-std::expm1(-18.f*dt));
+        bi.SetPositionAndRotation(b.id,jv(b.current.pos+delta*sweep(b.current.pos,delta)),Quat::sIdentity(),EActivation::Activate);
+    }else if (holding()) {
         auto &bi = p->world.GetBodyInterface();
         auto id = p->bodies[p->held].id;
         auto pos = gv(bi.GetCenterOfMassPosition(id)), delta = p->holdTarget - pos;

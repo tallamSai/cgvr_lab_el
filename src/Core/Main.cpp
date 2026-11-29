@@ -429,6 +429,7 @@ int main(int argc, char **argv) {
             bool dab=input.brushPressed(),carryKey=input.pressed(rs::Action::Carry);
             const double interactionStart=glfwGetTime();
             bool wasHeld=physics.holding();
+            float holdWheel=wasHeld && !developer?input.takeWheel():0;
             if (ready && !play.paused && (onPath || (!benchmark && input.captured())) && !lab.editing() && !wasHeld)
                 physics.aim(lab, telemetry.settings.mode, eye, aim);
             else
@@ -438,7 +439,7 @@ int main(int argc, char **argv) {
                              height, telemetry.settings.fov);
             if (!play.paused)
                 physics.carry(lab, telemetry.settings.mode, eye, aim, ready && !benchmark && input.captured(),
-                              carryKey, dab && wasHeld);
+                              carryKey, dab && wasHeld, holdWheel);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
             if(measureMorph){
