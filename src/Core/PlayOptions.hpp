@@ -20,34 +20,45 @@ struct PlayOptions {
     static float hudScale(int width,int height){return std::clamp(std::min(width/1280.f,height/720.f),.65f,2.5f);}
 
     static constexpr int caps[] = {0, 60, 90, 120, 144};
-    static constexpr const char *labels[] = {"Continue",           "Sensitivity",  "Invert Y",
-                                             "Field of view",    "Auto quality", "Frame cap",
-                                             "First time hints", "Quit","Restart room","New game"};
-    void adjust(int direction) {
-        switch (row) {
-        case 1:
-            sensitivity = std::clamp(sensitivity + direction * .1f, .1f, 3.f);
-            break;
-        case 2:
-            invert = !invert;
-            break;
-        case 3:
-            fov = std::clamp(fov + direction, 70.f, 100.f);
-            break;
-        case 4:
-            automatic = !automatic;
-            break;
-        case 5: {
-            constexpr int menuCaps[] = {0, 60, 90, 120};
-            int i = 0;
-            while (i < 3 && cap != menuCaps[i])
-                ++i;
-            cap = menuCaps[(i + direction + 4) % 4];
-            break;
-        }
-        case 6:
-            hints = !hints;
-            break;
+    enum class Page { Main, Pause, Settings };
+    Page page=Page::Pause,backPage=Page::Pause;
+    bool loading=false,hasSave=false;
+    int preset=2,master=100,sfx=100,music=75;
+    int rows()const{return page==Page::Settings?12:4;}
+    static constexpr int menuWidth=400,rowHeight=23;
+    int menuY(int h)const{return std::max(4,(h-(rows()*rowHeight+98))/2);}
+    const char *rowName(int n)const{
+        static constexpr const char *mainMenu[]={"New Game","Continue","Settings","Quit"};
+        static constexpr const char *pauseMenu[]={"Resume","Restart Room","Settings","Main Menu"};
+        static constexpr const char *settings[]={"Graphics preset","Auto quality","Frame cap","Field of view",
+            "Sensitivity","Invert Y","Master volume","SFX volume","Music volume","Key hints","HUD","Back"};
+        return page==Page::Main?mainMenu[n]:page==Page::Pause?pauseMenu[n]:settings[n];
+    }
+    void rowValue(int n,char *dest,size_t size)const{
+        if(page==Page::Main && n==1 && !hasSave){std::snprintf(dest,size,"No save");return;}
+        if(page!=Page::Settings)return;
+        constexpr const char *presets[]={"Low","Medium","High","Ultra"};
+        if(n==0)std::snprintf(dest,size,"%s",presets[preset]);
+        if(n==1 || n==5 || n==9 || n==10)std::snprintf(dest,size,"%s",(n==1?automatic:n==5?invert:n==9?hints:hud)?"On":"Off");
+        if(n==2){if(cap)std::snprintf(dest,size,"%d FPS",cap);else std::snprintf(dest,size,"Uncapped");}
+        if(n==3)std::snprintf(dest,size,"%.0f",fov);
+        if(n==4)std::snprintf(dest,size,"%.1fx",sensitivity);
+        if(n>=6 && n<=8)std::snprintf(dest,size,"%d%%",n==6?master:n==7?sfx:music);
+    }
+    void adjust(int d){
+        switch(row){
+        case 0:preset=(preset+d+4)%4;break;
+        case 1:automatic=!automatic;break;
+        case 2:{auto it=std::find(std::begin(caps),std::end(caps),cap);
+            cap=caps[(int(it-std::begin(caps))+5+d)%5];break;}
+        case 3:fov=std::clamp(fov+d,70.f,100.f);break;
+        case 4:sensitivity=std::clamp(sensitivity+d*.1f,.1f,3.f);break;
+        case 5:invert=!invert;break;
+        case 6:master=std::clamp(master+d*5,0,100);break;
+        case 7:sfx=std::clamp(sfx+d*5,0,100);break;
+        case 8:music=std::clamp(music+d*5,0,100);break;
+        case 9:hints=!hints;break;
+        case 10:hud=!hud;break;
         }
     }
     void offer(int mechanic, double now) {
@@ -69,6 +80,8 @@ struct PlayOptions {
             invert = j.value("invertY", false);
             fov = std::clamp(j.value("fov", 80.f), 70.f, 100.f);
             automatic = j.value("autoQuality", true);
+            preset=std::clamp(j.value("preset",preset),0,3);master=std::clamp(j.value("master",100),0,100);
+            sfx=std::clamp(j.value("sfx",100),0,100);music=std::clamp(j.value("music",75),0,100);
             hud=j.value("hud",true);
             hints = j.value("hints", true);
             seen = j.value("seenHints", 0) & 7;
@@ -87,7 +100,7 @@ struct PlayOptions {
                                                    : nlohmann::json::object();
             j["play"] = {{"sensitivity", sensitivity}, {"invertY", invert}, {"fov", fov},
                          {"autoQuality", automatic},   {"cap", cap},        {"hints", hints},
-                         {"hud",hud},{"seenHints", seen}};
+                         {"master",master},{"sfx",sfx},{"music",music},{"preset",preset},{"hud",hud},{"seenHints", seen}};
             std::ofstream out(temp);
             out.exceptions(std::ios::badbit | std::ios::failbit);
             out << j.dump(2) << '\n';

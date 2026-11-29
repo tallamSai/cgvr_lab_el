@@ -12,6 +12,7 @@
 #include <cstdio>
 namespace rs {
 struct DoorAudio::Impl {
+    std::atomic<float> gain{1.f};
     ma_device device{};
     std::array<float,24000> samples{};
     std::atomic<bool> start{false};
@@ -22,7 +23,8 @@ struct DoorAudio::Impl {
         if(s.start.exchange(false,std::memory_order_relaxed))s.cursor=0;
         auto *dst=static_cast<float*>(out);
         size_t n=std::min<size_t>(count,s.samples.size()-s.cursor);
-        std::copy_n(s.samples.data()+s.cursor,n,dst);
+        float gain=s.gain.load(std::memory_order_relaxed);
+        for(size_t i=0;i<n;++i)dst[i]=gain*s.samples[s.cursor+i];
         std::fill(dst+n,dst+count,0.f);s.cursor+=n;
     }
     Impl(){
@@ -43,5 +45,6 @@ DoorAudio::DoorAudio():impl(std::make_unique<Impl>()){
     if(!impl->ready)std::fputs("Door audio output unavailable\n",stderr);
 }
 DoorAudio::~DoorAudio()=default;
+void DoorAudio::volume(float gain) noexcept{impl->gain.store(gain,std::memory_order_relaxed);}
 void DoorAudio::play() noexcept{impl->start.store(true,std::memory_order_relaxed);}
 }

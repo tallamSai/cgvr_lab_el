@@ -7,6 +7,7 @@ class DoorAudio {
 public:
     DoorAudio();
     ~DoorAudio();
+    void volume(float gain) noexcept;
     void play() noexcept;
 };
 }

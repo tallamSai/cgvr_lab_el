@@ -48,32 +48,22 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
     auto panel = [&](int x, int y, int width, int height) {
         glyph[count++] = {x, y, -3, (width << 16) | height};
     };
-    if (play.paused) {
-        int x = std::max(0, (w - 440) / 2), y = std::max(0, (h - 292) / 2);
-        panel(x, y, 440, 292);
-        label(x + 16, y + 12, "Paused");
-        for (int i = 0; i < (lab.campaign?10:8); ++i) {
-            char value[24]{}, item[80];
-            if (i == 1)
-                std::snprintf(value, sizeof(value), "%.1fx", play.sensitivity);
-            if (i == 3)
-                std::snprintf(value, sizeof(value), "%.0f", play.fov);
-            if (i == 5) {
-                if (play.cap)
-                    std::snprintf(value, sizeof(value), "%d", play.cap);
-                else
-                    std::snprintf(value, sizeof(value), "Uncapped");
-            }
-            const char *v = i == 2   ? (play.invert ? "On" : "Off")
-                            : i == 4 ? (play.automatic ? "On" : "Off")
-                            : i == 6 ? (play.hints ? "On" : "Off")
-                                     : value;
-            std::snprintf(item, sizeof(item), "%c %s  %s", play.row == i ? '>' : ' ', PlayOptions::labels[i],
-                          v);
-            label(x + 16, y + 40 + 20 * i, item, i == play.row ? 1 : 0);
+    if(play.loading){
+        glyph[count++]={0,0,-9,225};
+        label(w/2-65,h/2-16,"REALITY SHIFT",1);
+        label(w/2-115,h/2+12,"Preparing chamber systems");
+    }else if(play.paused){
+        int x=(w-play.menuWidth)/2,y=play.menuY(h);
+        panel(x,y,play.menuWidth,play.rows()*play.rowHeight+98);
+        label(x+22,y+17,play.page==PlayOptions::Page::Main?"REALITY SHIFT":play.page==PlayOptions::Page::Pause?"PAUSED":"SETTINGS",1);
+        for(int i=0;i<play.rows();++i){
+            char value[32]{};play.rowValue(i,value,sizeof(value));
+            if(i==play.row)label(x+12,y+54+i*play.rowHeight,">",1);
+            label(x+32,y+54+i*play.rowHeight,play.rowName(i),i==play.row?1:0);
+            label(x+play.menuWidth-int(std::strlen(value))*10-20,y+54+i*play.rowHeight,value);
         }
-        label(x + 16, y + 255, "Arrows select or adjust   Enter apply");
-    } else {
+        label(x+22,y+play.rows()*play.rowHeight+68,"Arrows / Enter     Click to select");
+    }else {
         const char *prompt=lab.usePrompt();
         bool usable=captured && !lab.editing() && ((holding && lab.canInsert) || (!holding && prompt[0]));
         if(usable){
