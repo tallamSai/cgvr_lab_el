@@ -165,7 +165,7 @@ static bool parseDimension(std::string_view text, float &out) {
     return true;
 }
 bool GeometryLab::enterSize(const char *text) {
-    if(!axisAllowed(axis))return false;
+    if(!developer || !axisAllowed(axis))return false;
     float metres;
     if (!parseDimension(text, metres))
         return false;
@@ -504,6 +504,8 @@ void GeometryLab::evaluateSockets(){
     checkMatches = false;
 }
 const char *GeometryLab::toolHint() const{
+    if(!developer)return morphAllowed()?"M change shape   F done":objects[selected].spec.tool==EditTool::StretchAxis?
+        "Wheel stretch   F done":"Wheel scale   F done";
     if(enteringSize())return "Enter apply   Esc cancel";
     if(brushing())return "Click sculpt   Wheel radius   F done";
     if(morphAllowed())return "M change shape   F done";
@@ -511,6 +513,7 @@ const char *GeometryLab::toolHint() const{
     return "Drag a handle   Wheel resize   F done";
 }
 const char *GeometryLab::toolHelp() const{
+    if(!developer)return editing()?toolHint():"F reshape   E use";
     if(!editing())return "F reshape a marked object   E use   H close";
     if(morphAllowed())return "M change shape   Backspace reset   H close";
     if(objects[selected].spec.tool==EditTool::StretchAxis)return "Wheel stretch   Enter exact length   H close";

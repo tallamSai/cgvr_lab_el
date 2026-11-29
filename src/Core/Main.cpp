@@ -275,7 +275,7 @@ int main(int argc, char **argv) {
                 reportedInterval = getInterval ? getInterval() : -1;
             }
             input.editContext = lab.editing() && !play.paused;
-            input.sizeContext=input.editContext && lab.axisAllowed(lab.axisIndex());
+            input.sizeContext=developer && input.editContext && lab.axisAllowed(lab.axisIndex());
             glfwPollEvents();
             bool escape = input.pressed(rs::Action::Quit);
             if (escape && benchmark)

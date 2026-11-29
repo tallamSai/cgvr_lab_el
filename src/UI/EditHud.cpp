@@ -80,7 +80,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
         }else if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};
         const char *hint=!captured?"Tab capture mouse"
                          : lab.editing()?lab.toolHint()
-                         : holding?(lab.canInsert?"E insert":"E drop   Click throw")
+                         : holding?(lab.canInsert?"E insert":lab.developer?"E drop   Click throw":"Wheel distance   E drop")
                          : lab.pressTarget>=0?"E interact"
                          : lab.editableAim()?(lab.canLift?"F reshape   E take":"F reshape")
                          : lab.canLift && lab.aimed>=0?"E take":"H help";
@@ -105,7 +105,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
                                   int((unsigned(d.y) << 16) | (unsigned(d.x) & 65535u))};
             };
             for (int k = 0; k < 3; ++k) {
-                if(!lab.axisAllowed(k))continue;
+                if(!lab.developer || !lab.axisAllowed(k))continue;
                 auto point = project(lab.face(k, lab.faceSign(k, eye)));
                 auto &target = lab.socketEntities()[o.socket].spec;
                 float actual = o.shape.collider().dimensions()[k], gap = actual - target.dimensions[k];
