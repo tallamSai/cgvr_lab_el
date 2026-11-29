@@ -364,6 +364,7 @@ int main(int argc, char **argv) {
             if (!ready && loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                 auto scene = loading.get();
                 camera.previous = camera.current = scene.camera;
+                camera.pitch=scene.cameraPitch;
                 lab.load(scene);
                 physics.load(scene,lab);
                 size_t cooked = 0;
@@ -426,8 +427,9 @@ int main(int argc, char **argv) {
             glm::vec3 aim(-view[0][2],-view[1][2],-view[2][2]);
             physics.interpolate(lab,float(accumulator/tick));
             bool dab=input.brushPressed(),carryKey=input.pressed(rs::Action::Carry);
+            const double interactionStart=glfwGetTime();
             bool wasHeld=physics.holding();
-            if (ready && !benchmark && input.captured() && !lab.editing() && !wasHeld)
+            if (ready && !play.paused && (onPath || (!benchmark && input.captured())) && !lab.editing() && !wasHeld)
                 physics.aim(lab, telemetry.settings.mode, eye, aim);
             else
                 lab.aimed = lab.pressTarget = -1;
@@ -450,6 +452,8 @@ int main(int argc, char **argv) {
             if (!play.paused)
                 lab.finishEdit(input.leftButton() || input.rightButton());
             const size_t uploaded=lab.update(preview,float(elapsed));
+            telemetry.settings.interactionMs=(glfwGetTime()-interactionStart)*1000.;
+            if(onPath){bench.interactionMs+=telemetry.settings.interactionMs;++bench.interactionFrames;}
             if(measureMorph){
                 double cost=glfwGetTime()-startEdit;
                 bench.morphSeconds+=cost;bench.morphBytes+=uploaded;

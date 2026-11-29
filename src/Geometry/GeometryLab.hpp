@@ -68,6 +68,7 @@ class GeometryLab {
         int propControl=-1;
     };
     std::vector<PressTarget> buttons;
+    void evaluateSockets();
     GameEvents events;
     PropRig props;
     const char *usePrompt() const;

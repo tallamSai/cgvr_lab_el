@@ -3,7 +3,7 @@
 #include <array>
 namespace rs {
 struct RenderSettings {
-    double physicsMs=0;unsigned activeBodies=0,contacts=0;
+    double physicsMs=0,interactionMs=0;unsigned activeBodies=0,contacts=0;
     bool colliders=false,headBob=false;
     bool governor=true, thermalSlow=false;
     float fov = 62.f;

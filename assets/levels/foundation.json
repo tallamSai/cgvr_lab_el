@@ -1,5 +1,6 @@
 {
   "name": "Foundation lighting chamber",
+  "cameraPitch": -18,
   "camera": [0, 1.45, 4.8],
   "props": [
     {"id":"security_door","name":"Security door","position":[1,0,-5.57],"temperature":20,"lodRadius":1.6,"controls":[{"verb":"Use","point":[1.36,1.27,0.283],"signal":"door_open","needs":"key_carried","consume":"key_carried","hideAfter":"door_open","hintSignal":"key_hint","hintText":"Needs key","latched":true,"event":"DOOR_UNLOCKED"}]},

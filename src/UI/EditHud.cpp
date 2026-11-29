@@ -71,7 +71,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
         label(x + 16, y + 215, "Arrows select or adjust   Enter apply");
     } else {
         const char *prompt=lab.usePrompt();
-        bool usable=captured && !lab.editing() && ((holding() && lab.canInsert) || (!holding() && prompt[0]));
+        bool usable=captured && !lab.editing() && ((holding && lab.canInsert) || (!holding && prompt[0]));
         if(usable){
             glyph[count++]={w/2-8,h/2-8,-8,0};
             label(w/2-int(std::strlen(prompt))*5,h/2+12,prompt);

@@ -45,6 +45,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         auto f = a.get<std::array<float, 3>>();
         return glm::vec3(f[0], f[1], f[2]);
     };
+    scene.cameraPitch=glm::clamp(j.value("cameraPitch",0.f),-89.f,89.f);
     scene.camera = v(j.at("camera"));
     auto placement = [&](const nlohmann::json &item) {
         glm::mat4 m = glm::translate(glm::mat4(1), v(item.at("position")));

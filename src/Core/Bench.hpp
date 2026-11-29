@@ -29,6 +29,8 @@ class Bench {
     glm::mat4 view(double now, glm::vec3 &eye);
     std::array<double, 3> sections{};
     double morphSeconds=0, morphActiveSeconds=0, morphMaxSeconds=0;
+    double interactionMs=0;
+    size_t interactionFrames=0;
     size_t morphBytes=0, morphFrames=0;
     bool morphSequence=false;
     size_t physSteps=0,activeSum=0,contactSum=0;double physicsSum=0;float maxPenetration=0;unsigned sleeping=0;bool physSequence=false,governorEnabled=false;int peakTier=0;float minScale=1;

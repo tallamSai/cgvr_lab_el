@@ -11,6 +11,7 @@ int GeometryLab::editTest() {
             if (!ok)
                 throw std::runtime_error(why);
         };
+        {
         Scene scene;
         scene.sockets.push_back({"goal", "cube", {}, {.4f, .3f, 2.4f}, glm::vec3(.002f)});
         scene.editables.push_back({"test", "goal", {}, {.7f, .7f, .7f}});
@@ -114,6 +115,7 @@ int GeometryLab::editTest() {
             ++count;
         check(count == 50, "history capacity");
         std::puts("PASS bit-identical undo and redo, 50 retained edits");
+        }
         const auto assets=resourceRoot()/"assets";
         auto room=loadLevel(assets,assets/"levels/foundation.json");
         GeometryLab player;player.load(room);
@@ -143,9 +145,74 @@ int GeometryLab::editTest() {
         check(resizeCount==1 && stretchCount==1 && sphereCount==1 && cylinderCount==1,"tool inventory");
         auto &body=player.objects[0];auto &undo=player.history[0];
         for(int i=0;i<12;++i){undo.begin(body);body.position.x+=.01f;undo.finish(body);}
-        count=0;while(undo.travel(body,false))++count;
+        int count=0;while(undo.travel(body,false))++count;
         check(count==10,"player history capacity");
         std::puts("PASS four puzzle tools, restricted axes, binary morphs, Normal outlines and ten player undo steps");
+        // Start from the same loaded chamber contracts as a normal session.
+        player.selected=-1;
+        for(auto &o:player.objects){o.shape.reset();o.position=o.spec.position;o.rotation={1,0,0,0};}
+        Physics gameplay;gameplay.load(room,player,false);
+        auto control=[&](std::string_view event,int order=0){
+            for(int i=0;i<int(player.props.controls.size());++i){
+                const auto &c=player.props.controls[i];
+                if(order?c.order==order:c.event==event)return i;
+            }
+            throw std::runtime_error("Missing interaction control");
+        };
+        auto use=[&](int id,ViewMode mode,glm::vec3 approach){
+            auto point=player.buttons[id].position;
+            auto eye=point+approach,dir=glm::normalize(-approach);
+            gameplay.aim(player,mode,eye,dir);
+            if(player.pressTarget!=id)return false;
+            gameplay.carry(player,mode,eye,dir,true,true,false);
+            return true;
+        };
+        auto flag=[&](const char *name){return bool(player.props.signals.at(player.props.slot(name)));};
+        const glm::vec3 front(0,0,.84f);
+        int key=control("KEY_TAKEN"),cell=control("CELL_TAKEN"),door=control("DOOR_UNLOCKED");
+        player.pressTarget=door;
+        check(std::string_view(player.usePrompt())=="Locked" && !*player.discoveredHint(),"undiscovered hint");
+        check(use(door,ViewMode::Normal,front) && *player.discoveredHint() && !flag("door_open"),"locked reader hint");
+        check(!use(key,ViewMode::Xray,front),"closed cabinet occlusion");
+        check(use(control("CABINET_TOGGLED"),ViewMode::Normal,front),"cabinet handle");
+        player.advance(.5f);gameplay.synchronize(player);
+        check(!use(key,ViewMode::Normal,front) && use(key,ViewMode::Xray,front),"X-ray key pickup");
+        check(use(door,ViewMode::Normal,front) && flag("door_open") && !flag("key_carried"),"door unlock");
+        check(use(control("LOCKER_TOGGLED"),ViewMode::Normal,front),"locker handle");
+        int wire=control("BUTTON_PRESSED");
+        check(!use(wire,ViewMode::Depth,front) && use(wire,ViewMode::Wire,front),"wire-only use");
+        int first=control("",1),second=control("",2),third=control("",3);
+        check(!use(first,ViewMode::Normal,front) && use(second,ViewMode::Thermal,front),"thermal interlock input");
+        check(player.events.recent().name=="SWITCH_ORDER_RESET" && player.props.sequences[0].flash>0,"wrong switch");
+        for(auto id:{first,second,third})check(use(id,ViewMode::Thermal,front),"ordered switch");
+        check(player.events.recent().name=="SWITCH_ORDER_OK" && flag("interlock_complete"),"switch completion");
+        int lid=control("CONTAINER_TOGGLED");
+        check(!use(lid,ViewMode::Wire,front) && use(lid,ViewMode::Depth,front),"depth release");
+        player.advance(1.f);gameplay.synchronize(player);
+        glm::vec3 above(0,.55f,0);
+        check(!use(cell,ViewMode::Normal,above) && player.available(cell,ViewMode::Xray) &&
+              use(cell,ViewMode::Thermal,above),"cell pickup through open lid");
+        check(use(control("CELL_INSERTED"),ViewMode::Normal,front) && flag("cell_inserted") && !flag("cell_carried"),"cell insertion");
+        check(!player.available(key,ViewMode::Xray) && !player.available(cell,ViewMode::Thermal),"consumed pickup");
+        std::puts("PASS mode-aware Jolt aim/use, occlusion, inventory, lock hints, door, cabinet, locker, panel and cell events");
+        // Put each body near its real socket then use the carry input route for the last placement.
+        for(int i:{1,3}){
+            auto &o=player.objects[i];auto &seat=player.sockets[o.socket];
+            o.shape.setShape(seat.shape);o.shape.advance(1.f);
+            o.position=seat.spec.position+glm::vec3(0,.38f,0);o.moved=true;
+            gameplay.synchronize(player,i);
+            check(glm::distance(o.position,seat.spec.position)<.41f,"socket staging");
+            auto eye=o.position+glm::vec3(0,.25f,.95f);
+            auto mode=i==1?ViewMode::Normal:ViewMode::Wire;
+            auto dir=glm::normalize(o.position-eye);gameplay.aim(player,mode,eye,dir);
+            gameplay.carry(player,mode,eye,dir,true,true,false);check(gameplay.holding(),"take shaped body");
+            dir=glm::normalize(seat.spec.position-eye);
+            if(i==3){gameplay.carry(player,ViewMode::Normal,eye,dir,true,false,false);check(!player.canInsert,"wire receiver gating");}
+            gameplay.carry(player,mode,eye,dir,true,true,false);
+            check(o.seated && !gameplay.holding(),"seat via E");
+            player.evaluateSockets();check(player.props.signals[seat.spec.output],"socket power");
+        }
+        std::puts("PASS sphere insertion powers generator and wire cylinder insertion activates charged portal");
         return 0;
     } catch (const std::exception &e) {
         std::fprintf(stderr, "FAIL --edit-test: %s\n", e.what());

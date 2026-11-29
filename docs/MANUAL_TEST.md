@@ -64,23 +64,16 @@ The optional Windows regression check launches its own game window and needs for
 
 Hardware responsiveness, subjective image quality and external 1440p display presentation require a person at the target display. The stage report identifies the automated checks and measured settings.
 
-## Six-step quick-start
+## Reshape and place a puzzle object
 
-1. In Command Prompt, run `cd /d "G:\CGVR LAB"`, then `".\build\Release\RealityShift.exe"`. Click the game window and press **Tab** until it says **MOUSE CAPTURED**.
-2. Look down at the centre TEST cube. Walk or fly closer with **W**. Within 2.5 m the dot becomes a ring and the bottom bar offers **F edit**. Press **F**.
-3. Press **Backspace** to restore the cube to its authored starting pose. Its target is the nearby translucent ghost. The three measurements show current size, required size and signed gap.
-4. Try pulling a face handle with the left mouse button from a slight angle. The opposite face stays fixed. **Ctrl+Z** undoes the pull. For a centred resize, choose **X**, press **Enter**, type **40cm** and press **Enter** again.
-5. Enter **40cm** on **Y** and then **Z**. Look for three green measurements, a pulsing green ghost and **MATCHED**. The bar and sphere have their own highlighted targets.
-6. To seat the reset cube, select **X**, hold **T** and scroll up 18 notches. The label changes to **MATCHED - SEATED**. Press **F** to leave edit mode and let physics take over.
+1. In Command Prompt, enter `cd /d "G:\\CGVR LAB"` and run `".\\build\\Release\\RealityShift.exe"`. Click the game and press **Tab** to capture the mouse. Use **WASD** to move and the mouse to look.
+2. Press **Q** for Normal. Aim directly at the outlined calibration cube within 2.5 m and press **F**. Drag a face handle or use **X/Y/Z** and the wheel. **Enter** accepts an exact size, such as `40cm`. Resize each axis to 40 cm.
+3. Press **F** to finish. Aim at the cube and press **E** to take it. Carry it close to the pedestal, aim at its ghost, then press **E** when the crosshair says **Insert**.
+4. The induction cube in the locker uses **M** to toggle cube/sphere. The bridge blank stretches on **X** only, to 2.4 m. The stabilizer core uses **M** to toggle cube/cylinder. Seat the cylinder while Wire is active.
+5. **H** shows help for the active object. **Backspace** restores its starting shape and pose. **Ctrl+Z / Ctrl+Y** undo or redo up to ten changes. Normal and Wire show brief feedback when a surface cannot be reshaped.
+6. **1/2/3/4** select Wire, Thermal, X-ray and Depth. **Q** returns to Normal, **G** switches fly/walk, and **F11** toggles fullscreen. Use **E** for the verb shown at the crosshair.
 
-### Edit controls
-
-- Aim at a face handle from an angle where its axis projects across the screen. Dragging measures distance along that local axis. **X/Y/Z + wheel** resizes about the centre. Steps are 1 cm, **Shift** 1 mm, **Ctrl** 10 cm. Within 5 mm the size locks to target. Hold **Alt** for unsnapped dragging or to leave a lock with fine wheel steps. **T + wheel** translates in 5 cm steps along the named world axis.
-- Green is within the socket tolerance (2 mm by default), amber is within 2 cm, red is farther away. **Enter** accepts metres or centimetres for the selected axis. **Esc** cancels typing. Checking a dimension and seating the correct shape are separate milestones.
-- Tap **M** to cycle cube, sphere and cylinder. Hold **M + wheel** to change the blend by 5 percentage points, or **Shift + M + wheel** for 1 point. **B** toggles the brush. Left pushes, right pulls, and the wheel changes the ring radius by 1 cm. Displacement is limited to 10 cm.
-- **Ctrl+Z / Ctrl+Y** undo or redo up to 50 edits per object. **Backspace** restores the object's authored pose and geometry. **H** toggles help. **1–4** change view, **Q** returns to Normal, **G** toggles fly/walk and **E** picks up, drops or presses the target under the ring.
-- **Esc** opens Pause. Up/down select an option, left/right change it, Enter activates it. Sensitivity, invert Y, FOV, automatic quality, cap and first-use hints persist on normal exit.
-- From the project folder run `".\build\Release\RealityShift.exe" --edit-test` in Command Prompt. Expect five PASS lines and exit code 0.
+The `--dev` option exposes the test fixtures, brush, blend scrolling, translation and 50-step history. Run `".\\build\\Release\\RealityShift.exe" --edit-test` to check the player and developer tool limits and interaction rules.
 
 - [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only case release against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
 - [ ] On AC, compare High runs with `--bench --preset High --mode 0` and with `--morph` added. `morph_cpu_ms` is mean CPU deformation plus upload submission per measured frame. `morph_active_ms` averages frames that upload vertices; `morph_max_ms` is the slowest update and `upload_bytes` is the run total.
@@ -90,7 +83,7 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 - [ ] Capture with Tab and switch to Walk with G. Try acceleration, the room walls, glass, ceiling, a crate edge and Space just after leaving a ledge. Enable optional head bob in Debug and check that Fly still moves freely.
 - [ ] In Debug enable **Static collider outlines** and compare the collision boxes and convex surfaces with their props. The overlay shows per-step CPU time, active editable bodies and live contacts.
 - [ ] Aim at a settled test object within 2.5 m. E picks it up, E drops it, and left-click throws it. Try holding against a wall. The spring releases on capsule overlap or sustained separation above 0.8 m. Bodies above 45 kg cannot be lifted.
-- [ ] Edit a cube on the floor and attempt to grow it downward into the floor. Verify the mesh and dimensions stay at their last accepted state. Lift it with T + wheel on Y, edit again and press F to let it fall.
+- [ ] Edit a cube on the floor and attempt to grow it downward into the floor. Verify the mesh and dimensions stay at their last accepted state. Exit edit mode, lift it with E and set it down in a clear space before editing again.
 - [ ] Check moving shadows on old and new faces of the cube shadow map. In Wire look along the ceiling. In Normal inspect the cool shaft on the upper left.
 - [ ] High starts capped at 90 FPS. Debug → Renderer → Adaptive quality shows tier and scale. Under load the scene scales down first; the HUD stays native. After 3 seconds of 20% headroom quality can recover one tier.
 - [ ] At a sustained overload, watch for a step down within about 8 completed GPU samples. The scene can reach 60% scale. After a normal exit, relaunch with the same preset and compare the startup tier and scale with the stable values in `settings.json`. A saved tier 11 lowers High MSAA from 2× to 1× or Ultra from 4× to 2× at launch.
@@ -103,7 +96,9 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 - From the repository in Command Prompt, run `".\build\Release\RealityShift.exe" --prop-viewer`. Left/Right selects hardware, left-drag orbits, Up/Down zooms and Space toggles the mechanism. Q selects Normal, 1 Wire, 2 Thermal, 3 X-ray and 4 Depth. V previews all materials, including hidden components. Esc exits.
 - `".\build\Release\RealityShift.exe" --prop-sheets` exports one PNG per family to `screenshots/props/`. Read across the top for Normal, Wire, Thermal and across the bottom for X-ray, Depth and the actuated material inspection. Empty tiles show mode-exclusive hardware being hidden.
 - In the chamber, aim at each cabinet or locker handle and press **E**. Check that the door, its fittings and collider turn together. Look through the first cabinet in X-ray, then open it and change to Normal. The archive key is X-ray only.
-- In Thermal, press the three switches with **E** in order of increasing temperature. A wrong press clears the sequence. Completing it releases the security door and changes its reader from red to green.
+- In Thermal, press the three switches with **E** in order of increasing temperature. A wrong press clears the sequence and briefly flashes the red lamp. Completing it emits SWITCH_ORDER_OK. Open the first cabinet, take its key in X-ray, and use the security reader. Its lamp turns green and the slab slides aside.
 - Use Wire for the service contact and Depth for the case release. Inspect the cell through the case window in Thermal and X-ray. Check that it disappears in the other three modes even with the lid raised.
-- Seat the 40 cm cube at the pedestal and a 50 cm sphere at the generator. Compare the idle and powered lamps. Seat a 50 cm cylinder at the wire-only receiver to light the portal ring. Test the 2.4 m beam across the maintenance pit in Walk.
+- Seat the 40 cm cube at the pedestal and a 50 cm sphere at the generator. Compare the idle and powered lamps. Open the case using its Depth release. Take its cell in Thermal or X-ray and insert it at the portal foot. Seat a 50 cm cylinder at the wire-only receiver to light the charged portal ring. Test the 2.4 m beam across the maintenance pit in Walk.
 - Approach to 0.3 m and inspect bevels, fittings, labels, joints and edge wear. Step back through both LOD changes and inspect silhouettes. Use the interactive viewer to inspect rear and underside surfaces.
+
+For the 0.2 ms interaction target, inspect **Interaction** in the Debug overlay while using objects. The AC benchmark reports `interaction_cpu_ms` for the fixed camera path, including aim queries, interaction state updates, transform synchronization and mesh uploads. User input is disabled on that path.

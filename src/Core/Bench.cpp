@@ -82,6 +82,7 @@ void Bench::write(const std::filesystem::path &root, int preset, const std::arra
     const double mb = dedicatedMB();
     out << " cpu_shadow_ms=" << 1000 * sections[0] / n << " cpu_opaque_ms=" << 1000 * sections[1] / n
         << " cpu_post_ms=" << 1000 * sections[2] / n;
+    out << " interaction_cpu_ms=" << (interactionFrames?interactionMs/interactionFrames:0.);
     out << " cpu_submit_ms=" << 1000 * submitSeconds / n << " swap_ms=" << 1000 * swapSeconds / n;
     if(gpuTail.frames){
         if(gpuTail.frames!=n) throw std::runtime_error("Incomplete GPU timestamp coverage");

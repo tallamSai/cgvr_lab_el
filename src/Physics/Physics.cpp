@@ -403,39 +403,28 @@ bool Physics::holding() const { return p->held >= 0; }
 void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir) const {
     lab.aimed = lab.pressTarget = -1;
     lab.canLift = false;lab.aimedSurface=lab.aimedDirect=false;
-    auto side = glm::normalize(glm::cross(dir, glm::vec3(0, 1, 0))), up = glm::cross(side, dir);
-    IgnoreSingleBodyFilter ignore(p->player ? p->player->GetInnerBodyID() : BodyID{});
-    auto &bi = p->world.GetBodyInterface();
-    for (int ray = 0; ray < 9; ++ray) {
-        float angle = (ray - 1) * .78539816f;
-        auto aim = ray ? glm::normalize(dir + .06f * (side * std::cos(angle) + up * std::sin(angle))) : dir;
-        RayCastResult hit;
-        bool found =
-            p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye), jv(2.5f * aim)), hit, {}, {}, ignore);
-        if(ray==0)lab.aimedSurface=found;
-        float reach = found ? hit.mFraction * 2.5f : 2.5f;
-        for (int i = 0; i < int(lab.buttons.size()); ++i) {
-            const auto &button = lab.buttons[i];
-            auto offset = button.position - eye;
-            float d = glm::dot(offset, aim);
-            if (d > 0 && glm::length(offset) <= 2.5f && d <= reach + .02f &&
-                glm::length(offset - aim * d) < .09f && lab.available(i,mode)) {
-                RayCastResult obstruction;
-                if(p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye),jv(offset)),obstruction,{},{},ignore) &&
-                   (1.f-obstruction.mFraction)*glm::length(offset)>.022f)continue;
-                lab.pressTarget = i;
-                return;
-            }
-        }
-        if (found)
-            for (int i = 0; i < int(p->bodies.size()); ++i) {
-                if (hit.mBodyID == p->bodies[i].id && lab.editables()[i].spec.modes.canInteract(mode)) {
-                    lab.aimedDirect=ray==0;
-                    lab.aimed = i;
-                    lab.canLift = bi.GetShape(hit.mBodyID)->GetMassProperties().mMass <= 45;
-                    return;
-                }
-            }
+    IgnoreSingleBodyFilter ignore(p->player?p->player->GetInnerBodyID():BodyID{});
+    auto &query=p->world.GetNarrowPhaseQuery();
+    RayCastResult hit;
+    bool found=query.CastRay(RRayCast(jv(eye),jv(dir*2.5f)),hit,{},{},ignore);
+    lab.aimedSurface=found;
+    float nearest=found?hit.mFraction*2.5f+.022f:2.5f;
+    // Use one physical ray for objects. Only nearby control points need a second occlusion ray.
+    for(int i=0;i<int(lab.buttons.size());++i){
+        const auto offset=lab.buttons[i].position-eye;
+        float d=glm::dot(offset,dir),length2=glm::dot(offset,offset);
+        if(d<=0 || d>nearest || length2>6.25f || length2-d*d>.09f*.09f || !lab.available(i,mode))continue;
+        RayCastResult wall;
+        if(query.CastRay(RRayCast(jv(eye),jv(offset)),wall,{},{},ignore) &&
+           (1.f-wall.mFraction)*std::sqrt(length2)>.022f)continue;
+        nearest=d;lab.pressTarget=i;
+    }
+    if(lab.pressTarget>=0 || !found)return;
+    for(int i=0;i<int(p->bodies.size());++i){
+        if(hit.mBodyID!=p->bodies[i].id || !lab.editables()[i].spec.modes.canInteract(mode))continue;
+        lab.aimedDirect=true;lab.aimed=i;
+        lab.canLift=p->world.GetBodyInterface().GetShape(hit.mBodyID)->GetMassProperties().mMass<=45;
+        return;
     }
 }
 void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir, bool enabled, bool toggle,
@@ -461,7 +450,8 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
            glm::all(glm::lessThanEqual(glm::abs(bounds.dimensions()-socket.spec.dimensions),socket.spec.tolerance+glm::vec3(.00001f)))){
             RayCastResult hit;
             IgnoreSingleBodyFilter ignore(dyn.id);
-            bool blocked=p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye),jv(to)),hit,{},{},ignore);
+            IgnoreSingleBodyFilterChained sight(p->player?p->player->GetInnerBodyID():BodyID{},ignore);
+            bool blocked=p->world.GetNarrowPhaseQuery().CastRay(RRayCast(jv(eye),jv(to)),hit,{},{},sight);
             lab.canInsert=!blocked || (1.f-hit.mFraction)*glm::length(to)<.025f;
             if(lab.canInsert && toggle && !toss){
                 auto shape=bi.GetShape(dyn.id);

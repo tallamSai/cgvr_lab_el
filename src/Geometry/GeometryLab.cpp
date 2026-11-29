@@ -169,6 +169,7 @@ bool GeometryLab::enterSize(const char *text) {
     float metres;
     if (!parseDimension(text, metres))
         return false;
+    if(objects[selected].spec.tool==EditTool::StretchAxis)metres=std::round(metres/step)*step;
     resizeAxis(metres, 0, false);
     return true;
 }
@@ -412,8 +413,8 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         mount.mounted=mounted;
     }
     for(auto &part:props.nodes){
-        if(part.joint>=0){
-            auto &j=props.joints[part.joint];float t=j.eased();
+        if(part.joint>=0 && part.appliedPhase!=props.joints[part.joint].phase){
+            const auto &j=props.joints[part.joint];part.appliedPhase=j.phase;float t=j.eased();
             preview.setNodeLocal(part.node,glm::rotate(glm::translate(part.rest,j.slide*t),j.angle*t,j.axis));
         }
         if(part.signal>=0 || part.hide>=0)preview.setEnabled(part.node,
@@ -425,8 +426,13 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         const auto &j=props.joints[c.joint];float t=j.eased();
         b.position=j.pivot+j.slide*t+glm::angleAxis(j.angle*t,j.axis)*(c.point-j.pivot);
     }
-    if (!checkMatches)
-        return bytes;
+    if(checkMatches){
+        evaluateSockets();
+        for(auto &s:sockets)preview.socketState(s.mesh,s.spec.position,s.dimensionsMatched,s.spec.modes);
+    }
+    return bytes;
+}
+void GeometryLab::evaluateSockets(){
     for (auto &s : sockets) {
         const bool wasMatched=s.matched;
         bool fits = false;
@@ -464,10 +470,8 @@ size_t GeometryLab::update(Preview &preview, float dt) {
                 events.emit("SOCKET_POWER",s.spec.output,active);
             }
         }
-        preview.socketState(s.mesh, s.spec.position, fits,s.spec.modes);
     }
     checkMatches = false;
-    return bytes;
 }
 const char *GeometryLab::toolHint() const{
     if(enteringSize())return "Enter apply   Esc cancel";

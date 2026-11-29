@@ -61,7 +61,7 @@ enum class EditTool { None, Resize, StretchAxis, Morph };
 struct EditableSpec { std::string name, socket; glm::vec3 position{}, size{};float density=160.f;ModeVisibility modes; EditTool tool=EditTool::None;int axis=0; };
 struct PropJoint {int signal=-1;glm::vec3 pivot{},axis{0,1,0};float angle=0,phase=0;glm::vec3 slide{};
     float eased()const{return phase*phase*(3-2*phase);}};
-struct PropNode {size_t node;glm::mat4 rest;int joint=-1,signal=-1;bool when=true;int hide=-1,mount=-1;};
+struct PropNode {size_t node;glm::mat4 rest;int joint=-1,signal=-1;bool when=true;int hide=-1,mount=-1;float appliedPhase=0;};
 enum class UseVerb { Use, Open, Press, Take, Insert };
 struct PropControl {glm::vec3 point;ModeVisibility modes;int signal=-1,order=0,joint=-1,sequence=-1;
     UseVerb verb=UseVerb::Press;
@@ -97,6 +97,7 @@ struct Scene {
     std::vector<Node> nodes;
     std::vector<Material> materials;
     std::vector<Image> images;
+    float cameraPitch=0;
     glm::vec3 camera{0, 1.65f, 4};
 };
 } // namespace rs

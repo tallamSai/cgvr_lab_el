@@ -9,8 +9,10 @@ imgui.ini
 __pycache__/
 
 /screenshots/*
+!/screenshots/g5d-calibration-cube.png
 !/screenshots/props/
 /screenshots/props/*
+!/screenshots/g5d-calibration-cube.png
 !/screenshots/props/*.png
 /settings.json
 /settings.json.*.tmp

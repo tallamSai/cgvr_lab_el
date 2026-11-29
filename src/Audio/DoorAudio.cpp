@@ -40,7 +40,7 @@ struct DoorAudio::Impl {
     ~Impl(){if(ready)ma_device_uninit(&device);}
 };
 DoorAudio::DoorAudio():impl(std::make_unique<Impl>()){
-    if(!impl->ready)std::fputs("Door audio output unavailable\\n",stderr);
+    if(!impl->ready)std::fputs("Door audio output unavailable\n",stderr);
 }
 DoorAudio::~DoorAudio()=default;
 void DoorAudio::play() noexcept{impl->start.store(true,std::memory_order_relaxed);}

@@ -159,3 +159,4 @@
 - G5D 8. Key and cell pickups change rendered and collision state. Door slides with a precomputed miniaudio cue; sockets support guided E seating, and the portal requires both inputs.
 - G5D 9. Fixed-size event log records switches, pickups, unlocks and socket changes. Door audio subscribes to DOOR_UNLOCKED.
 - G5D 10. The crosshair selects an action from the targeted control. Trying a locked reader discovers its requirement.
+- G5D 11. Release and Debug compiled and passed eight edit-test groups, including scene-level Jolt use, occlusion, sequence reset, pickup and actual E seating. One Release chamber smoke captured the outlined cube on the RTX 3060 with zero GL errors. Audio and geometry prepare at startup. The CPU timer covers aim, interaction dispatch, pose synchronization and geometry updates. The 0.2 ms AC target, allocation tracing, perceived audio and full manual playthrough await user verification.
