@@ -37,6 +37,7 @@ struct Binding {
     int image = -1, uv = 0, wrapS = 10497, wrapT = 10497, minFilter = 9987, magFilter = 9729;
 };
 struct Material {
+    int scenery=0;
     glm::vec4 base{1};
     glm::vec3 emission{0};
     float metallic = 1, roughness = 1, normalScale = 1, occlusionStrength = 1, cutoff = 0.5f;

@@ -420,6 +420,7 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
             }
             glProgramUniform1iv(shader, 10, Channels, uv);
             glProgramUniform4fv(shader, 16, 1, glm::value_ptr(m.base));
+            glProgramUniform1i(shader,54,m.scenery);
             glProgramUniform3fv(shader, 17, 1, glm::value_ptr(m.emission));
             glProgramUniform4f(shader, 18, m.metallic, m.roughness, m.normalScale, m.occlusionStrength);
             glProgramUniform1f(shader, 19, m.alpha == "MASK" ? m.cutoff : -1.f);

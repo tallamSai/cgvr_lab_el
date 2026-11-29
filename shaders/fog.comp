@@ -2,6 +2,7 @@
 #include "post-common.glsl"
 layout(binding = 6) uniform sampler2DShadow spotMap;
 layout(binding = 7) uniform samplerCube pointMap;
+layout(location=8) uniform float roomDensity;
 vec4 effect(vec2 uv) {
     if (mode == 1) {
         vec2 size = vec2(textureSize(aux, 0)), pixel = uv * size - .5;
@@ -21,7 +22,7 @@ vec4 effect(vec2 uv) {
     vec3 start = invView[3].xyz, end = (invView * vec4(position(uv), 1)).xyz, ray = normalize(end - start);
     // The homogeneous ambient term has a closed-form integral. Only march the portion
     // of the camera ray inside each local light's finite influence sphere.
-    float range=min(length(end-start),25.), extinction=.014;
+    float range=min(length(end-start),25.), extinction=.014*roomDensity;
     float trans=exp(-extinction*range);
     vec3 accumulated=vec3(.035,.05,.06)*(1.-trans);
     if(mode==2 || range*extinction<.001)return vec4(accumulated,trans);

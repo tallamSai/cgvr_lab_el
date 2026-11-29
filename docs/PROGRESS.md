@@ -175,3 +175,4 @@
 - G6 0. Verified clean main at 28b0b6d before starting room production.
 - G6 1. Added a 7 x 9 m calibration archive, a glazed sample bay, cabinets, technician bench and four shadow-casting lights. Release smoke loaded it on RTX 3060 with zero GL errors. Cleared the shadow sampler before grading after inspecting the smoke warning.
 - G6 2. Added Room 2 with pressure vessels, handwheels, gauges, furnace slits, pipe flanges, grating and thermal controls. The room loaded in Release with zero GL errors. Compared both initial Normal captures on the RTX 3060.
+- G6 2B. Added per-room look data, rain-glass skyline parallax, steam, sparks, dust, heat shimmer, floor wetness, animated practicals and lens controls. Room 3 inherits the temporary chamber with its own look. Release Room 1 smoke passed with zero GL errors.

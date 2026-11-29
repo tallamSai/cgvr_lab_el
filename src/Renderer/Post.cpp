@@ -124,6 +124,8 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     if (s.glass && rig.glass.x > 0)
         composite(glassProgram);
     timers.mark(9);
+    glProgramUniform1f(fog,8,rig.look.fog);
+    glProgramUniform3fv(bloom,8,1,&rig.look.bloom.x);
     if (s.fog && s.preset >= 2) {
         int divisor = (s.preset == 3 ? 2 : 3)+(s.tier>=Governor::fogTier);
         fogRaw.size((w + divisor - 1) / divisor, (h + divisor - 1) / divisor);

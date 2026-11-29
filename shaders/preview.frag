@@ -36,6 +36,31 @@ layout(location=34) uniform vec3 probeCenter;
 layout(binding=12) uniform sampler2DArrayShadow auxiliaryDepth;
 layout(location=41) uniform int auxiliaryCount;
 layout(location=42) uniform mat4 auxiliaryVP[3];
+layout(location=54) uniform int scenery;
+layout(location=55) uniform vec4 sceneryClock; // time, window style, quality, unused
+layout(location=56) uniform vec3 surfaceTint;
+layout(location=57) uniform vec3 practicalTint;
+float hashCell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec3 cityWindow(){
+    // Intersect the eye ray with three virtual planes beyond the glazing. Distant
+    // towers shift less than nearby facades as the observer walks past the mullions.
+    vec3 ray=normalize(world-eye);vec3 result=vec3(.032,.065,.13);
+    for(int k=2;k>=0;--k){
+        float d=4.+float(k)*7.;
+        vec2 p=world.zy+ray.zy*(d/max(.16,-ray.x));
+        float block=1.5+float(k)*.3,id=floor(p.x/block);
+        float top=-.5+hashCell(vec2(id,k))*5.8+float(k)*1.6;
+        if(p.y<top && fract(p.x/block)<.86){
+            vec2 grid=p/vec2(.21,.28);vec2 cell=abs(fract(grid)-.5);
+            float light=exp(-dot(cell,cell)*22.)*step(.53,hashCell(floor(grid)+float(k)));
+            result=vec3(.013,.027,.052)*(1.+.26*float(k))+light*mix(vec3(.18,.41,.62),vec3(.88,.53,.25),hashCell(vec2(id,k)));
+        }
+    }
+    float lane=floor(world.z*115.),seed=hashCell(vec2(lane,2));
+    vec2 drop=fract(vec2(world.z*115.,world.y*1.9+sceneryClock.x*(.6+.5*seed)+seed*27.))-.5;
+    result+=.11*exp(-100.*drop.x*drop.x-17.*drop.y*drop.y)*step(.67,seed);
+    return result;
+}
 const float pi=3.14159265;
 float visibility(int i,vec3 geom,vec3 l,float distanceToLight){
     // Receiver offset follows the geometric normal. Its scale tracks a shadow texel in world
@@ -87,6 +112,7 @@ vec3 shade(vec3 baseColor,vec3 n,vec3 geom,float metal,float rough,float ao){
                 float edge=max(1.-pow(d/light.posRange.w,4.),0.);attenuation=edge*edge/max(d*d,.0025);
                 if(light.dirType.w==1.)attenuation*=smoothstep(light.cone.y,light.cone.x,dot(-l,light.dirType.xyz));
             }
+            if(sceneryClock.y==2. && i==0)attenuation*=.91+.09*sin(4.1*sceneryClock.x);
             float nl=max(dot(n,l),0.);if(nl<=0.||attenuation<=0.)continue;
             vec3 h=normalize(v+l);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);
             // Trowbridge-Reitz microfacet distribution and height-correlated Smith G/(4 NoL NoV).
@@ -140,10 +166,19 @@ void main(){
     if(!gl_FrontFacing)n=-n;
     vec3 mr=sampleMap(2,vec4(1)).rgb;
     float ao=mix(1.0,sampleMap(3,vec4(1)).r,factors.w);
-    vec3 e=emission*sampleMap(4,vec4(1)).rgb;
+    vec3 e=emission*sampleMap(4,vec4(1)).rgb*practicalTint;
+    albedo.rgb*=surfaceTint;
+    if(sceneryClock.y==1. && emission.b>3.)e*=.98+.02*sin(sceneryClock.x*9.4+world.x);
+    if(scenery==3)e*=2.6+.35*sin(sceneryClock.x*3.9+world.z);
+    float minRough=mix(.045,.32,smoothstep(.85,.98,normalize(N).y));
+    if(scenery==2 && normalize(N).y>.9 && abs(world.y)<.025){
+        float wet=smoothstep(.48,.72,sin(world.z*2.3+.7*sin(world.x*3.))*cos(world.x*3.1+.45*world.z));
+        minRough=mix(minRough,.09,wet);mr.g*=1.-.8*wet;albedo.rgb*=1.-.28*wet;
+    }
     // The unlit fallback preserves material inspection independently of the light rig.
-    reflected=vec4(0);normalRough=vec4(n,clamp(mr.g*factors.y,mix(.045,.32,smoothstep(.85,.98,normalize(N).y)),1.));
-    vec3 shown=features.w==0?albedo.rgb+e:shade(albedo.rgb,n,normalize(gl_FrontFacing?N:-N),clamp(mr.b*factors.x,0.,1.),clamp(mr.g*factors.y,mix(.045,.32,smoothstep(.85,.98,normalize(N).y)),1.),ao)+e;
+    reflected=vec4(0);normalRough=vec4(n,clamp(mr.g*factors.y,minRough,1.));
+    vec3 shown=features.w==0?albedo.rgb+e:shade(albedo.rgb,n,normalize(gl_FrontFacing?N:-N),clamp(mr.b*factors.x,0.,1.),clamp(mr.g*factors.y,minRough,1.),ao)+e;
+    if(scenery==1 && sceneryClock.y==1.)shown=.19*shown+cityWindow();
     if(channel==1)shown=albedo.rgb;
     if(channel==2)shown=n*0.5+0.5;
     if(channel==3)shown=vec3(ao,mr.g*factors.y,mr.b*factors.x);

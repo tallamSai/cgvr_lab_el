@@ -202,9 +202,29 @@ def boiler():
     lamp(level,[1.60,3.10,2.95],[1,.52,.21],53,[-.51,-.90,-.32])
     return level
 
+def art_direction(room,level):
+    names=['rain_city','furnace','rift']
+    index=int(room)-1
+    def emitter(kind,center,extent,amount,tint):
+        return dict(kind=kind,center=center,extent=extent,count=amount,tint=tint)
+    sets=[[emitter('dust',[0,1.84,-.56],[3.15,1.38,3.61],82,[.73,.85,1])],
+          [emitter('steam',[-2.47,1.12,.86],[.26,1.67,.24],21,[.68,.77,.74]),
+           emitter('steam',[2.01,1.11,-1.23],[.17,1.45,.16],15,[.76,.74,.67]),
+           emitter('sparks',[2.83,2.66,-2.62],[.45,1.20,.28],14,[1,.33,.045])],
+          [emitter('motes',[0,1.5,0],[3,1.4,4],45,[.55,.2,1])]]
+    level['look']=dict(window=names[index],grade=[[.92,1.01,1.09],[1.10,.96,.85],[1.03,.84,1.17]][index],
+        emissivePalette=[[.83,.96,1],[1,.72,.41],[.72,.27,1]][index],
+        surfacePalette=[[.95,1,1],[.99,.94,.86],[.36,.21,.49]][index],
+        exposureBias=[-.09,.07,-.23][index],fog=[.62,1.95,1.35][index],grain=[.42,.85,.64][index],
+        bloomColour=[[.86,.97,1],[1,.70,.40],[.76,.49,1]][index],vignetteAspect=[.84,1.18,1.04][index],
+        shimmer=[0,1,0][index],emitter=sets[index],
+        reflectionProbe=level.pop('probe') if 'probe' in level else BASE['probe'])
+    return level
+
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('room',choices=['1','2'])
+    parser=argparse.ArgumentParser();parser.add_argument('room',choices=['1','2','3'])
     room=parser.parse_args().room
-    result=lab() if room=="1" else boiler()
+    result=lab() if room=="1" else boiler() if room=="2" else dict(extends="foundation.json",name="03   /   Void chamber (temporary)")
+    art_direction(room,result)
     (LEVELS/f'room{room}.json').write_text(json.dumps(result,indent=2)+'\n')
-    print(result['name'],result['architectureTriangles'],'architectural triangles')
+    print(result['name'],result.get('architectureTriangles',0),'architectural triangles')

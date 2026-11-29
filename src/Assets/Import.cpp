@@ -45,6 +45,9 @@ void Import::append(Scene &scene, const fs::path &path, const glm::mat4 &placeme
     for (unsigned i = 0; i < a->mNumMaterials; ++i) {
         const aiMaterial &m = *a->mMaterials[i];
         Material out;
+        aiString materialName;m.Get(AI_MATKEY_NAME,materialName);
+        std::string_view surface(materialName.C_Str());
+        out.scenery=surface=="night"?1:surface=="millscale"?2:surface=="amberglass"?3:0;
         aiColor4D color;
         if (m.Get(AI_MATKEY_BASE_COLOR, color) == AI_SUCCESS)
             out.base = {color.r, color.g, color.b, color.a};

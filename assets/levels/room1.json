@@ -621,24 +621,6 @@
       "outer": 47
     }
   ],
-  "probe": {
-    "min": [
-      -3.5,
-      0,
-      -4.5
-    ],
-    "max": [
-      3.5,
-      3.5,
-      4.5
-    ],
-    "position": [
-      0,
-      1.75,
-      -0.3
-    ],
-    "environment": "environments/workshop/workshop_1k.hdr"
-  },
   "glass": {
     "center": [
       -1.29,
@@ -651,5 +633,72 @@
     "thickness": 0.04,
     "roughness": 0.28
   },
-  "architectureTriangles": 4926
+  "architectureTriangles": 4926,
+  "look": {
+    "window": "rain_city",
+    "grade": [
+      0.92,
+      1.01,
+      1.09
+    ],
+    "emissivePalette": [
+      0.83,
+      0.96,
+      1
+    ],
+    "surfacePalette": [
+      0.95,
+      1,
+      1
+    ],
+    "exposureBias": -0.09,
+    "fog": 0.62,
+    "grain": 0.42,
+    "bloomColour": [
+      0.86,
+      0.97,
+      1
+    ],
+    "vignetteAspect": 0.84,
+    "shimmer": 0,
+    "emitter": [
+      {
+        "kind": "dust",
+        "center": [
+          0,
+          1.84,
+          -0.56
+        ],
+        "extent": [
+          3.15,
+          1.38,
+          3.61
+        ],
+        "count": 82,
+        "tint": [
+          0.73,
+          0.85,
+          1
+        ]
+      }
+    ],
+    "reflectionProbe": {
+      "min": [
+        -3.5,
+        0,
+        -4.5
+      ],
+      "max": [
+        3.5,
+        3.5,
+        4.5
+      ],
+      "position": [
+        0,
+        1.75,
+        -0.3
+      ],
+      "environment": "environments/workshop/workshop_1k.hdr"
+    }
+  }
 }

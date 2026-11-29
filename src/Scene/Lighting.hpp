@@ -7,7 +7,15 @@ namespace rs {
 struct alignas(16) Light {
     glm::vec4 positionRange{}, colorIntensity{}, directionType{}, cone{};
 };
+struct RoomLook {
+    glm::vec3 grade{1},emission{1},surface{1},bloom{1};
+    float exposure=0,fog=1,grain=1,vignette=1,shimmer=0;
+    int window=0,emitters=0;
+    struct Emitter {glm::vec3 center{},extent{},tint{};int kind=0,count=0;};
+    std::array<Emitter,8> sources{};
+};
 struct Lighting {
+    RoomLook look;
     std::array<Light, 64> lights{};
     glm::vec4 pane{}, glass{};
     std::array<int,3> auxiliarySpots{{-1,-1,-1}};

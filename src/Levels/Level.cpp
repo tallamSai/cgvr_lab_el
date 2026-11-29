@@ -28,6 +28,11 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         throw std::runtime_error("Cannot open level: " + level.string());
     nlohmann::json j;
     input >> j;
+    if(j.contains("extends")){
+        nlohmann::json base;
+        std::ifstream(level.parent_path()/j.at("extends").get<std::string>())>>base;
+        base.merge_patch(j);j=std::move(base);
+    }
     if(viewer){
         for(auto key:{"models","colliders","strips","sockets","manipulables"})j[key]=nlohmann::json::array();
         j.erase("glass");
@@ -137,7 +142,12 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         }
         auto policy=modeFields(item,{});
         int group=-1;
-        if(viewer){group=int(scene.viewItems.size());scene.viewItems.push_back({id});}
+        if(j.contains("extends")){
+        nlohmann::json base;
+        std::ifstream(level.parent_path()/j.at("extends").get<std::string>())>>base;
+        base.merge_patch(j);j=std::move(base);
+    }
+    if(viewer){group=int(scene.viewItems.size());scene.viewItems.push_back({id});}
         for(int lod=0;lod<3;++lod){
             size_t first=scene.nodes.size();
             const auto path=assets/"props"/(id+"."+std::to_string(lod)+".glb");
@@ -218,6 +228,20 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         rig.pane = {v(g.at("center")), glm::radians(g.at("yaw").get<float>())};
         rig.glass = {g.at("width").get<float>() * .5f, g.at("height").get<float>() * .5f,
                      g.at("thickness").get<float>(), g.at("roughness").get<float>()};
+    }
+    if(j.contains("look")){
+        auto &l=j.at("look");auto &d=rig.look;
+        auto window=l.at("window").get<std::string>();
+        d.window=window=="rain_city"?1:window=="furnace"?2:3;
+        d.grade=v(l.at("grade"));d.emission=v(l.at("emissivePalette"));d.surface=v(l.at("surfacePalette"));
+        d.bloom=v(l.at("bloomColour"));d.exposure=l.at("exposureBias");d.fog=l.at("fog");
+        d.grain=l.at("grain");d.vignette=l.at("vignetteAspect");d.shimmer=l.at("shimmer");
+        for(auto &src:l.at("emitter")){
+            auto &out=d.sources.at(d.emitters++);auto kind=src.at("kind").get<std::string>();
+            out.kind=kind=="steam"?1:kind=="sparks"?2:0;out.center=v(src.at("center"));
+            out.extent=v(src.at("extent"));out.tint=v(src.at("tint"));out.count=std::clamp(src.at("count").get<int>(),0,256);
+        }
+        j["probe"]=l.at("reflectionProbe");
     }
     if (j.contains("probe")) {
         const auto &p = j.at("probe");

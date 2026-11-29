@@ -16,7 +16,7 @@ class Pipeline {
     Governor governor;
     PassTimers timers;
     Lighting rig;
-    GLuint cull{}, depthProgram{}, tone{}, sky{}, vao{}, lightBuffer{}, tileBuffer{};
+    GLuint cull{}, depthProgram{}, tone{}, sky{}, atmosphere{}, vao{}, lightBuffer{}, tileBuffer{};
     GLuint lut{};
     unsigned noiseFrame = 0;
     GLuint compareSampler{};

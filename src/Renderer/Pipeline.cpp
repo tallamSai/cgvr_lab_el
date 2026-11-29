@@ -45,6 +45,7 @@ Pipeline::Pipeline(const std::filesystem::path &root)
     cull = loadCompute(s / "cull.comp");
     depthProgram = loadProgram(s / "shadow.vert", s / "shadow.frag");
     tone = loadProgram(s / "fullscreen.vert", s / "tonemap.frag");
+    atmosphere=loadProgram(s/"atmosphere.vert",s/"atmosphere.frag");
     sky = loadProgram(s / "fullscreen.vert", s / "probe-sky.frag");
     glCreateVertexArrays(1, &vao);
     glCreateBuffers(1, &lightBuffer);
@@ -59,7 +60,7 @@ Pipeline::~Pipeline() {
     glDeleteTextures(1, &lut);
     glDeleteQueries(1, &shadowQuery);
     glDeleteSamplers(1, &compareSampler);
-    for (auto p : {cull, depthProgram, tone, sky})
+    for (auto p : {cull, depthProgram, tone, sky,atmosphere})
         glDeleteProgram(p);
     glDeleteVertexArrays(1, &vao);
     GLuint buffers[] = {lightBuffer, tileBuffer};
@@ -199,6 +200,9 @@ void Pipeline::cullLights(const glm::mat4 &v, const glm::mat4 &p, int w, int h, 
 void Pipeline::materials(Preview &preview, const RenderSettings &s, glm::vec3 eye, int w, int count,
                          bool room) {
     auto p = preview.materialProgram();
+    glProgramUniform4f(p,55,float(glfwGetTime()),float(rig.look.window),float(s.tier),0);
+    glProgramUniform3fv(p,56,1,glm::value_ptr(rig.look.surface));
+    glProgramUniform3fv(p,57,1,glm::value_ptr(rig.look.emission));
     glBindSampler(6, compareSampler);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, lightBuffer);
     glBindTextureUnit(6, spotMap);
@@ -298,6 +302,21 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         const glm::vec4 eyeTime(eye, s.mode == ViewMode::Thermal ? float(glfwGetTime()) : 0.f);
         if (s.mode == ViewMode::Depth) glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
         preview.draw(p * v, ui.channel, ui, s.mode, eyeTime);
+        if(s.mode==ViewMode::Normal && rig.look.emitters && s.tier<6 && !ui.channel){
+            glUseProgram(atmosphere);glBindVertexArray(vao);
+            matrix(atmosphere,0,v);matrix(atmosphere,4,p);
+            glDepthMask(GL_FALSE);glEnablei(GL_BLEND,0);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            glColorMaski(1,GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);glColorMaski(2,GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
+            for(int j=0;j<rig.look.emitters;++j){
+                const auto &em=rig.look.sources[j];
+                glProgramUniform4f(atmosphere,8,em.center.x,em.center.y,em.center.z,float(glfwGetTime()));
+                glProgramUniform4f(atmosphere,9,em.extent.x,em.extent.y,em.extent.z,float(em.kind));
+                glProgramUniform3fv(atmosphere,10,1,glm::value_ptr(em.tint));
+                glDrawArraysInstanced(GL_TRIANGLES,0,6,em.count/(1+s.tier/2));
+            }
+            glDisablei(GL_BLEND,0);glDepthMask(GL_TRUE);
+            glColorMaski(1,GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);glColorMaski(2,GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+        }
         if (s.mode == ViewMode::Depth) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         if (s.mode == ViewMode::Xray) {
             // Stencil records only cover samples in front of the ordinary opaque world.
@@ -361,11 +380,20 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindSampler(12, 0);
     float strength = (s.mode == ViewMode::Normal && !ui.channel && !s.shadowView) ? (.55f + .15f * s.preset) : 0.f;
     glBindTextureUnit(12, lut);
-    glProgramUniform4f(tone, 5, strength * s.vignette * s.vignetteAmount, strength * s.grain * s.grainAmount,
+    glProgramUniform4f(tone, 5, strength * s.vignette * s.vignetteAmount, strength * s.grain * s.grainAmount*rig.look.grain,
                        strength * s.aberration * s.aberrationPixels, strength * s.grading * s.gradeAmount);
     glProgramUniform1ui(tone, 6, noiseFrame++);
     glProgramUniform1i(tone, 4, s.mode == ViewMode::Normal && loaded && !ui.channel && !s.shadowView && s.autoExposure);
-    glProgramUniform1f(tone, 0, s.exposure);
+    glProgramUniform1f(tone, 0, s.exposure+(s.mode==ViewMode::Normal?rig.look.exposure:0.f));
+    glProgramUniform3fv(tone,11,1,glm::value_ptr(rig.look.grade));
+    glProgramUniform1f(tone,12,rig.look.vignette);
+    glm::vec4 vent(0);
+    if(rig.look.shimmer>0 && s.tier<3 && s.mode==ViewMode::Normal && rig.look.emitters){
+        const auto &source=rig.look.sources[std::min(1,rig.look.emitters-1)];
+        auto clip=p*v*glm::vec4(source.center+glm::vec3(0,.5f,0),1);
+        if(clip.w>.25f)vent={glm::vec2(clip)/clip.w*.5f+.5f,std::min(.13f,.45f/clip.w),float(glfwGetTime())};
+    }
+    glProgramUniform4fv(tone,13,1,glm::value_ptr(vent));
     int debug = s.mode == ViewMode::Normal && s.shadows ? s.shadowView : 0;
     if ((debug == 1 && (rig.spot < 0 || rig.spot >= count)) ||
         (debug == 2 && (rig.point < 0 || rig.point >= count)))

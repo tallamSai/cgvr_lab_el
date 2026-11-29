@@ -1,0 +1,71 @@
+{
+  "extends": "foundation.json",
+  "name": "03   /   Void chamber (temporary)",
+  "look": {
+    "window": "rift",
+    "grade": [
+      1.03,
+      0.84,
+      1.17
+    ],
+    "emissivePalette": [
+      0.72,
+      0.27,
+      1
+    ],
+    "surfacePalette": [
+      0.36,
+      0.21,
+      0.49
+    ],
+    "exposureBias": -0.23,
+    "fog": 1.35,
+    "grain": 0.64,
+    "bloomColour": [
+      0.76,
+      0.49,
+      1
+    ],
+    "vignetteAspect": 1.04,
+    "shimmer": 0,
+    "emitter": [
+      {
+        "kind": "motes",
+        "center": [
+          0,
+          1.5,
+          0
+        ],
+        "extent": [
+          3,
+          1.4,
+          4
+        ],
+        "count": 45,
+        "tint": [
+          0.55,
+          0.2,
+          1
+        ]
+      }
+    ],
+    "reflectionProbe": {
+      "min": [
+        -8,
+        -0.02,
+        -6
+      ],
+      "max": [
+        8,
+        3.02,
+        10
+      ],
+      "position": [
+        0,
+        1.75,
+        1.4
+      ],
+      "environment": "environments/workshop/workshop_1k.hdr"
+    }
+  }
+}

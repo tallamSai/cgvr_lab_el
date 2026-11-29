@@ -27,10 +27,19 @@ vec3 depthDisplay(){
 }
 layout(location=9) uniform float dissolve;
 layout(location=10) uniform float renderScale;
+layout(location=11) uniform vec3 roomGrade;
+layout(location=12) uniform float vignetteAspect;
+layout(location=13) uniform vec4 vent;
 void shade() {
     if(viewMode==4){ color=vec4(depthDisplay(),1); return; }
     vec2 radial = 2. * uv - 1., shift = radial * dot(radial, radial) * lens.z / vec2(textureSize(hdr, 0));
-    vec3 x = texture(hdr, uv).rgb;
+    vec2 lookup=uv;
+    if(vent.z>0.){
+        vec2 r=(uv-vent.xy)/vent.z;
+        float strength=1.-smoothstep(.15,1.,dot(r,r));
+        lookup.x+=strength*.00085*sin(uv.y*153.+vent.w*4.1);
+    }
+    vec3 x = texture(hdr, lookup).rgb;
     if(renderScale<.999){
         vec2 d=1./vec2(textureSize(hdr,0));
         vec3 blur=(texture(hdr,uv+vec2(d.x,0)).rgb+texture(hdr,uv-vec2(d.x,0)).rgb+
@@ -41,6 +50,7 @@ void shade() {
         x.r = texture(hdr, clamp(uv + shift, 0., 1.)).r;
         x.b = texture(hdr, clamp(uv - shift, 0., 1.)).b;
     }
+    if(viewMode==0)x*=mix(vec3(1),roomGrade,float(lens.w>0.));
     x *= exp2(ev) * (autoEV != 0 ? exposure : 1.);
     if (debugMap == 1) {
         float d = texture(spotDepth, uv).r;
@@ -60,7 +70,7 @@ void shade() {
     float lum = dot(display, vec3(.2126, .7152, .0722));
     uint h = uint(gl_FragCoord.x) * 1973u + uint(gl_FragCoord.y) * 9277u + frame * 26699u;
     h = (h ^ (h >> 16u)) * 2246822519u;
-    display *= 1. - lens.x * smoothstep(.22, 1.9, dot(radial, radial));
+    display *= 1. - lens.x * smoothstep(.22, 1.9, dot(radial*vec2(vignetteAspect,1), radial));
     display += (float(h) / 4294967295. - .5) * lens.y * sqrt(clamp(lum, 0., 1.));
     if(viewMode==2 || viewMode==3){
         // Screen-space depth discontinuities supply silhouette cues without shifting the palette hue.
