@@ -48,6 +48,7 @@ class ShapeStorage {
 
   public:
     static void install(size_t n) {
+        if(count)return; // All resident worlds share banks; shape cooks run on the game thread.
         data = std::make_unique<unsigned char[]>(n * bytes);
         banks = std::make_unique<Bank[]>(n);
         count = n;

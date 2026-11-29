@@ -203,27 +203,41 @@ int main(int argc, char **argv) {
             return errors.load()?1:0;
         }
         const auto assets = root / "assets";
-        auto loading = std::async(std::launch::async, rs::loadLevel, assets, assets / "levels" / levelName,developer);
-        rs::Pipeline pipeline(root);
-        if(pathBench)pipeline.prepareBenchmark();
-        rs::Preview preview(root / "shaders");
+        const bool story=!developer && !benchmark && levelName=="foundation.json";
+        struct Resident {
+            rs::Pipeline pipeline;
+            rs::Preview preview;
+            rs::GeometryLab lab;
+            rs::Physics physics;
+            rs::Campaign campaign;
+            explicit Resident(const std::filesystem::path &root):pipeline(root),preview(root/"shaders"){}
+        };
+        std::vector<std::string> levels;
+        if(story){
+            nlohmann::json definition;std::ifstream(assets/"levels/puzzles.json")>>definition;
+            for(const auto &room:definition.at("rooms"))levels.push_back(room.at("level"));
+        }else levels.push_back(levelName);
+        std::vector<std::future<rs::Scene>> imports;
+        std::vector<std::unique_ptr<Resident>> resident;
+        for(const auto &name:levels)
+            imports.push_back(std::async(std::launch::async,rs::loadLevel,assets,assets/"levels"/name,developer));
+        for(size_t i=0;i<levels.size();++i)resident.push_back(std::make_unique<Resident>(root));
+        int active=0,prepared=0;
+        auto &startupPipeline=resident.front()->pipeline;
+        if(pathBench)startupPipeline.prepareBenchmark();
         glfwSetWindowTitle(w, "REALITY SHIFT | Loading inspection assets");
         rs::Controls input(w);
         rs::CameraStatus statusIndicator(root);
         rs::EditHud editHud(root);
-        rs::GeometryLab lab;
-        lab.developer=developer;
-        rs::Physics physics;
-        rs::Campaign campaign;
         std::unique_ptr<rs::CheckpointFile> checkpoint;
         uint64_t savedRevision=0;
         float transition=-1;
         bool switchedRoom=false;
-        const bool story=!developer && !benchmark && levelName=="foundation.json";
+        rs::Checkpoint destination{};
         std::unique_ptr<rs::DoorAudio> doorAudio;
         if(story)checkpoint=std::make_unique<rs::CheckpointFile>(root/"campaign.save");
         if(!benchmark)doorAudio=std::make_unique<rs::DoorAudio>();
-        if(doorAudio)lab.events.subscribe(doorAudio.get(),[](void *target,const rs::GameEvent &ev){
+        if(doorAudio)for(auto &room:resident)room->lab.events.subscribe(doorAudio.get(),[](void *target,const rs::GameEvent &ev){
             if(ev.name=="DOOR_UNLOCKED")static_cast<rs::DoorAudio*>(target)->play();
         });
         if (borderless)
@@ -250,11 +264,11 @@ int main(int argc, char **argv) {
             telemetry.settings.fov = play.fov;
             telemetry.settings.governor = play.automatic;
         }
-        pipeline.loadGovernor(settingsFile,telemetry.settings);
+        startupPipeline.loadGovernor(settingsFile,telemetry.settings);
         if(telemetry.settings.governor){
             bench.startTier=telemetry.settings.tier;
             bench.startScale=telemetry.settings.renderScale;
-            bench.startSamples=pipeline.sceneSamples(telemetry.settings);
+            bench.startSamples=startupPipeline.sceneSamples(telemetry.settings);
             std::printf("governor_start tier=%d render_scale=%.2f msaa=%d\n", bench.startTier, bench.startScale, bench.startSamples);
         }
         rs::GpuMonitor monitor(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
@@ -276,6 +290,9 @@ int main(int argc, char **argv) {
         double nextPowerCheck = 0;
         double previous = glfwGetTime(), accumulator = 0;
         while (!glfwWindowShouldClose(w) && (!limit || rendered < stopFrame)) {
+            auto &world=*resident.at(active);
+            auto &pipeline=world.pipeline;auto &preview=world.preview;
+            auto &lab=world.lab;auto &physics=world.physics;auto &campaign=world.campaign;
             // Include event dispatch in the budget. A slow WM_* handler can exhaust the
             // deadline before the simulation even starts.
             const double frameStart = glfwGetTime();
@@ -310,6 +327,13 @@ int main(int argc, char **argv) {
                 const int rows=story && ready?10:8;
                 play.row = (play.row + int(down) - int(up) + rows) % rows;
                 if(enter && (play.row==8 || play.row==9)){
+                    if(play.row==9 && active!=0){
+                        active=0;auto &first=*resident[0];first.campaign.restore({});first.physics.restoreRoom(first.lab);
+                        camera.previous=camera.current=first.campaign.spawn();first.physics.warpPlayer(camera.current);
+                        camera.yaw=first.campaign.yaw();camera.pitch=first.campaign.pitch();
+                        savedRevision=first.campaign.version();checkpoint->save({});transition=-1;play.roomFade=0;
+                        requestedMode=rs::ViewMode::Normal;togglePause();continue;
+                    }
                     campaign.restore({play.row==8?campaign.roomIndex():0,0,false});
                     physics.restoreRoom(lab);camera.previous=camera.current=campaign.spawn();physics.warpPlayer(camera.current);
                     camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
@@ -380,29 +404,41 @@ int main(int argc, char **argv) {
             } else display.dissolve = std::max(0.f, display.dissolve - delta);
             fbw = width;
             fbh = height;
-            if (!ready && loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-                auto scene = loading.get();
-                camera.previous = camera.current = scene.camera;
-                camera.pitch=scene.cameraPitch;
-                lab.load(scene);
-                if(story)campaign.load(assets/"levels/puzzles.json",lab);
-                physics.load(scene,lab);
-                if(story){
-                    campaign.restore(checkpoint->read());physics.restoreRoom(lab);
-                    camera.previous=camera.current=campaign.spawn();physics.warpPlayer(camera.current);camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
-                    savedRevision=campaign.version();
-                }
-                size_t cooked = 0;
-                for (const auto &im : scene.images)
-                    if (im.format != rs::Pixels::Rgba)
-                        ++cooked;
+            if(!ready && imports[prepared].wait_for(std::chrono::seconds(0))==std::future_status::ready){
+                // Import glTF on workers. Upload and warm each resident room once while
+                // the loading screen is visible. Door transitions only select resident data.
+                auto scene=imports[prepared].get();auto &target=*resident[prepared];
+                target.lab.developer=developer;target.lab.load(scene);
+                if(story)target.campaign.load(assets/"levels/puzzles.json",target.lab,prepared);
+                target.physics.load(scene,target.lab);
+                target.pipeline.load(scene.lighting,root);
+                auto spawn=scene.camera;auto pitch=scene.cameraPitch;
+                size_t cooked=0;for(auto &im:scene.images)cooked+=im.format!=rs::Pixels::Rgba;
                 std::printf("level=%s nodes=%zu meshes=%zu materials=%zu textures=%zu BC=%zu\n",
-                            levelName.c_str(), scene.nodes.size(), scene.meshes.size(),
-                            scene.materials.size(), scene.images.size(), cooked);
-                pipeline.load(scene.lighting, root);
-                preview.upload(std::move(scene));
-                ready = true;
-                glfwSetWindowTitle(w, "REALITY SHIFT | Asset inspection");
+                    levels[prepared].c_str(),scene.nodes.size(),scene.meshes.size(),scene.materials.size(),scene.images.size(),cooked);
+                target.preview.upload(std::move(scene));
+                if(story){
+                    target.campaign.restore({prepared,0,false});target.physics.restoreRoom(target.lab);
+                    target.lab.update(target.preview,0.f);
+                    target.pipeline.render(target.preview,telemetry,width,height,
+                        glm::lookAt(spawn,spawn+glm::vec3(0,0,-1),glm::vec3(0,1,0)),spawn,false);
+                    target.pipeline.finishDisplay(telemetry);
+                }
+                if(++prepared==int(resident.size())){
+                    ready=true;
+                    if(story){
+                        destination=checkpoint->read();
+                        if(destination.room<0 || destination.room>=int(resident.size()))destination={};
+                        active=destination.room;
+                        auto &start=*resident[active];start.campaign.restore(destination);
+                        start.physics.restoreRoom(start.lab);
+                        camera.previous=camera.current=start.campaign.spawn();start.physics.warpPlayer(camera.current);
+                        camera.yaw=start.campaign.yaw();camera.pitch=start.campaign.pitch();savedRevision=start.campaign.version();
+                        previous=glfwGetTime();accumulator=0;
+                        continue;
+                    }
+                    camera.previous=camera.current=spawn;camera.pitch=pitch;
+                }
             }
             if (ready && rendered + 1 == warmup)
                 std::fflush(stdout);
@@ -435,8 +471,13 @@ int main(int argc, char **argv) {
 
             glm::vec3 eye = glm::mix(camera.previous, camera.current, float(accumulator / tick));
             eye.y+=glm::mix(camera.previousBob,camera.currentBob,float(accumulator/tick));
-            const auto view =
+            auto view =
                 onPath ? bench.view(now, eye) : camera.view(static_cast<float>(accumulator / tick));
+            if(story && transition>=0 && transition<.62f){
+                glm::vec3 forward=-glm::vec3(glm::transpose(glm::mat3(view))[2]);
+                auto displacement=forward*(.58f*glm::smoothstep(0.f,.62f,transition));
+                eye+=displacement;view=glm::translate(view,-displacement);
+            }
             if(monitor.sample(now) && onPath){
                 bench.clockSum+=monitor.mhz;++bench.clockSamples;bench.maxClock=monitor.maxMHz;
                 bench.maxTemp=std::max(bench.maxTemp,monitor.temp);bench.throttleFlags|=monitor.flags;
@@ -490,10 +531,14 @@ int main(int argc, char **argv) {
                         transition+=float(elapsed);
                         play.roomFade=glm::smoothstep(.36f,.62f,transition)*(1-glm::smoothstep(.70f,1.02f,transition));
                         if(transition>=.62f && !switchedRoom){
-                            campaign.restore(campaign.position());physics.restoreRoom(lab);
-                            camera.previous=camera.current=campaign.spawn();physics.warpPlayer(camera.current);camera.yaw=campaign.yaw();camera.pitch=campaign.pitch();
+                            destination=campaign.position();active=destination.room;
+                            auto &next=*resident.at(active);next.campaign.restore(destination);next.physics.restoreRoom(next.lab);
+                            camera.previous=camera.current=next.campaign.spawn();next.physics.warpPlayer(camera.current);
+                            camera.yaw=next.campaign.yaw();camera.pitch=next.campaign.pitch();
+                            next.lab.update(next.preview,0.f);checkpoint->save(destination);
+                            savedRevision=next.campaign.version();
                             display.mode=requestedMode=rs::ViewMode::Normal;display.dissolve=0;
-                            switchedRoom=true;input.discardEdges();
+                            switchedRoom=true;input.discardEdges();continue;
                         }
                         if(transition>=1.02f){transition=-1;play.roomFade=0;}
                     }
@@ -579,7 +624,7 @@ int main(int argc, char **argv) {
             play.automatic = telemetry.settings.governor;
             play.save(settingsFile);
         }
-        if(!errors.load())pipeline.saveGovernor(settingsFile);
+        if(!errors.load())resident[active]->pipeline.saveGovernor(settingsFile);
         if (measuring)
             GetProcessIoCounters(GetCurrentProcess(), &ioEnd);
         std::printf("high_resolution_waitable=%d granted_1ms=%d\n", pacer.highResolutionTimer(),

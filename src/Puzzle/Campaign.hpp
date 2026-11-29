@@ -34,7 +34,7 @@ class Campaign {
     Step &current(){return rooms.at(room).steps.at(step);}
     void apply(const Step &completed);
 public:
-    void load(const fs::path &file,GeometryLab &world);
+    void load(const fs::path &file,GeometryLab &world,int bindingRoom=-1);
     void observe(ViewMode mode,std::string_view subject);
     bool allowsControl(const PropControl &c)const;
     bool allowsBody(std::string_view socket)const;

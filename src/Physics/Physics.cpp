@@ -214,14 +214,20 @@ struct Physics::Impl {
         }
     }
 };
+// World objects are owned by the render thread. Jolt registration and its allocator
+// hooks are process-wide and outlive every resident room and its worker pool.
+static unsigned residentWorlds=0;
 Physics::Physics() {
+    if(residentWorlds++==0){
     RegisterDefaultAllocator();
     Factory::sInstance = new Factory;
     RegisterTypes();
+    }
     p = std::make_unique<Impl>();
 }
 Physics::~Physics() {
     p.reset();
+    if(--residentWorlds)return;
     UnregisterTypes();
     delete Factory::sInstance;
     Factory::sInstance = nullptr;
@@ -234,7 +240,7 @@ glm::vec3 Physics::collisionDimensions(size_t index) const {
 void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
     std::vector<glm::vec3> lines;
     p->lab=&lab;p->upright=!lab.developer;p->worldMin=scene.worldMin;p->worldMax=scene.worldMax;
-    ShapeStorage::install(lab.editables().size() + 2);
+    ShapeStorage::install(std::max<size_t>(12,lab.editables().size()+2));
     auto &bi = p->world.GetBodyInterface();
     for (auto &c : scene.colliders) {
         RefConst<JPH::Shape> shape;

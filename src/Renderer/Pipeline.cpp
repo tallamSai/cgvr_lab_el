@@ -70,6 +70,7 @@ Pipeline::~Pipeline() {
     glDeleteFramebuffers(1, &shadowFbo);
 }
 void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
+    if(bool(rig.auxiliaryCount)!=bool(lights.auxiliaryCount))shadowSize=0;
     rig = lights;
     glNamedBufferSubData(lightBuffer, 0, sizeof(rig.lights), rig.lights.data());
     const auto selected = root / "assets" / rig.environment;
@@ -113,10 +114,11 @@ void Pipeline::resizeShadows(int size) {
     glCreateTextures(GL_TEXTURE_2D,1,&staticSpot);glCreateTextures(GL_TEXTURE_CUBE_MAP,1,&staticPoint);
     glDeleteTextures(1,&spotLayers);glDeleteTextures(1,&cachedLayers);
     spotLayers=cachedLayers=0;
-    if(rig.auxiliaryCount){
+    {
         for(auto dest:{&spotLayers,&cachedLayers}){
             glCreateTextures(GL_TEXTURE_2D_ARRAY,1,dest);
-            glTextureStorage3D(*dest,1,GL_DEPTH_COMPONENT32F,size,size,3);
+            const int width=rig.auxiliaryCount?size:1;
+            glTextureStorage3D(*dest,1,GL_DEPTH_COMPONENT32F,width,width,rig.auxiliaryCount?3:1);
             glTextureParameteri(*dest,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
             glTextureParameteri(*dest,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
             glTextureParameteri(*dest,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);

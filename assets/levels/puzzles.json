@@ -4,14 +4,14 @@
     {
       "id": "archive",
       "label": "Room 1 - Archive",
-      "level": "foundation.json",
+      "level": "room1.json",
       "spawn": [
-        0,
-        1.45,
-        4.8
+        0.2,
+        1.48,
+        3.85
       ],
       "yaw": -90,
-      "pitch": -13,
+      "pitch": -5,
       "steps": [
         {
           "id": "KEY_FOUND",
@@ -114,14 +114,14 @@
     {
       "id": "induction",
       "label": "Room 2 - Induction",
-      "level": "foundation.json",
+      "level": "room2.json",
       "spawn": [
-        2,
-        1.45,
-        -2.5
+        1.54,
+        1.51,
+        3.48
       ],
-      "yaw": -72,
-      "pitch": -13,
+      "yaw": -90,
+      "pitch": -5,
       "steps": [
         {
           "id": "PATH_OPEN",
@@ -236,7 +236,7 @@
     {
       "id": "transit",
       "label": "Room 3 - Transit",
-      "level": "foundation.json",
+      "level": "room3.json",
       "spawn": [
         -3.4,
         1.45,

@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <fstream>
 namespace rs {
-void Campaign::load(const fs::path &file,GeometryLab &world){
+void Campaign::load(const fs::path &file,GeometryLab &world,int bindingRoom){
     lab=&world;
     nlohmann::json data;std::ifstream(file)>>data;
     if(data.at("version")!=1 || data.at("exit").at("type")!="eventSeen")throw std::runtime_error("Invalid campaign format");
@@ -12,7 +12,7 @@ void Campaign::load(const fs::path &file,GeometryLab &world){
     for(const auto &r:data.at("rooms")){
         Room next;next.id=r.at("id");next.label=r.at("label");next.yaw=r.at("yaw");next.pitch=r.at("pitch");
         auto pos=r.at("spawn").get<std::array<float,3>>();next.spawn={pos[0],pos[1],pos[2]};
-        if(r.at("level")!="foundation.json")throw std::runtime_error("Unsupported TEMP chamber");
+        const bool local=bindingRoom<0 || bindingRoom==int(rooms.size());
         for(const auto &s:r.at("steps")){
             Step st;st.id=s.at("id");st.emit=s.at("emit");st.controls=s.at("allowControls").get<std::vector<std::string>>();
             st.bodies=s.at("allowBodies").get<std::vector<std::string>>();st.hints=s.at("hints").get<std::array<std::string,3>>();
@@ -20,6 +20,7 @@ void Campaign::load(const fs::path &file,GeometryLab &world){
             for(const auto &key:s.at("seat")){
                 const auto &ss=world.socketEntities();
                 auto it=std::find_if(ss.begin(),ss.end(),[&](auto &v){return v.spec.name==key.get<std::string>();});
+                if(!local)continue;
                 if(it==ss.end())throw std::runtime_error("Unknown checkpoint socket");
                 st.seats.push_back(int(it-ss.begin()));
             }
