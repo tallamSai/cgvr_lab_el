@@ -299,6 +299,19 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
             travel = axes[1] ? 1 : -1;
         return;
     }
+    if(!developer){
+        if(reset || (cycle && morphAllowed()) || (wheel && !morphAllowed())){
+            history[selected].finish(o);beginEdit();
+            if(reset){
+                o.shape.reset();o.position=o.spec.position;o.rotation={1,0,0,0};o.moved=true;matchFlash=0;
+            }else if(cycle && morphAllowed())cyclePuzzleShape();
+            else{
+                wheelResidual+=wheel;float ticks=std::trunc(wheelResidual);wheelResidual-=ticks;
+                playerWheel(ticks);
+            }
+        }
+        return;
+    }
     if (!input.leftButton() && !input.rightButton())
         stroke = false;
     if (wheel || dab || reset || cycle || morphHeld || dragSign || (brush && input.rightButton())) {
@@ -358,6 +371,22 @@ void GeometryLab::controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool i
         if (ticks)
             resizeAxis(o.shape.collider().dimensions()[axis] + ticks * step, 0, !developer || !input.alt());
     }
+}
+bool GeometryLab::playerWheel(float ticks){
+    if(!editing() || !ticks)return false;
+    auto &o=objects[selected];auto tool=o.spec.tool;
+    if(tool!=EditTool::Resize && tool!=EditTool::StretchAxis)return false;
+    int k=tool==EditTool::Resize?0:o.spec.axis;
+    auto dims=o.shape.collider().dimensions();
+    float goal=sockets[o.socket].spec.dimensions[k],current=dims[k];
+    // Once snapped, the next intentional tick can move away from the target.
+    float value=glm::clamp(current+.05f*ticks,.1f,4.f);
+    float band=tool==EditTool::Resize?.01001f:.02001f;
+    if(std::abs(current-goal)>.00001f && (std::abs(value-goal)<=band || (current-goal)*(value-goal)<0)){
+        value=goal;matchFlash=.8f;
+    }
+    if(tool==EditTool::Resize)dims=glm::vec3(value);else dims[k]=value;
+    return o.shape.resize(dims);
 }
 void GeometryLab::cyclePuzzleShape(){
     if(!morphAllowed())return;
@@ -493,6 +522,16 @@ void GeometryLab::hud(char *text, size_t length) const {
         return;
     }
     auto &o = objects[selected];
+    if(!developer){
+        const auto &target=sockets[o.socket];
+        if(morphAllowed())std::snprintf(text,length,"%s   %s",o.spec.name.c_str(),shapeNames[int(o.shape.targetShape())]);
+        else{
+            const int k=o.spec.axis;
+            std::snprintf(text,length,"%s   %.2f / %.2f m   %s",o.spec.name.c_str(),o.shape.collider().dimensions()[k],
+                          target.spec.dimensions[k],std::abs(o.shape.collider().dimensions()[k]-target.spec.dimensions[k])<.0001f?"MATCHED":"");
+        }
+        return;
+    }
     if (entry) {
         std::snprintf(text, length, "%c size in m or cm   %s_\n%sEnter apply   Esc cancel", "XYZ"[axis],
                       entry, invalidEntry ? "Range 0.100 to 4.000 m. " : "");

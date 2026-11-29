@@ -141,7 +141,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
             lab.hud(details, sizeof(details));
             int left = std::max(0, w - 535);
             panel(left, 14, 526, 84);
-            label(left + 8, 20, details);
+            label(left + 8, 20, details,lab.matchFlash>0?1:0);
         }
         if (lab.help) {
             const char *help=lab.toolHelp();

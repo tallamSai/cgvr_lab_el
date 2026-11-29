@@ -163,3 +163,4 @@
 - G5E 0. Clean main at 41bee4e before changes.
 - G5E 1. The player hold distance starts at 1.2 m. Fixed-step exponential damping and two convex sweeps constrain upright movement. Developer mode retains spring carry.
 - G5E 2. Player placement checks compatible sockets within 0.6 m and sweeps the path. Drops clear velocity. Out-of-bounds puzzle bodies reset and dissolve back in.
+- G5E 3. Wheel scales the calibration cube uniformly or stretches only the bridge length, with target capture and green MATCHED feedback. M toggles the assigned morph pair on press.

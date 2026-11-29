@@ -35,6 +35,7 @@ class GeometryLab {
             seq.flash=glm::max(0.f,seq.flash-dt);
             if(seq.flash==0 && seq.fault>=0)props.signals[seq.fault]=0;
         }
+        matchFlash=glm::max(0.f,matchFlash-dt);
         deniedTime=glm::max(0.f,deniedTime-dt);
         for(auto &j:props.joints)j.phase=glm::clamp(j.phase+(props.signals[j.signal]?dt:-dt)*2.2f,0.f,1.f);
         for (size_t i = 0; i < objects.size(); ++i)
@@ -63,6 +64,8 @@ class GeometryLab {
     }
     bool morphAllowed()const{return editing() && objects[selected].spec.tool==EditTool::Morph;}
     void cyclePuzzleShape();
+    bool playerWheel(float ticks);
+    float matchFlash=0;
     bool canLift = false;
     struct PressTarget {
         glm::vec3 position;
