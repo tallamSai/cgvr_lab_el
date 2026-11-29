@@ -70,6 +70,8 @@ class GeometryLab {
     std::vector<PressTarget> buttons;
     GameEvents events;
     PropRig props;
+    const char *usePrompt() const;
+    const char *discoveredHint() const;
     bool available(size_t index,ViewMode mode)const;
     void press(size_t index,ViewMode mode);
     bool help = false;

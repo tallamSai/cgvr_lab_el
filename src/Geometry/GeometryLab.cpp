@@ -8,6 +8,22 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <stdexcept>
 namespace rs {
+const char *GeometryLab::usePrompt() const{
+    if(canInsert)return "Insert";
+    if(pressTarget<0)return aimed>=0 && canLift?"Take":"";
+    const auto id=buttons[pressTarget].propControl;
+    if(id<0)return "Press";
+    const auto &c=props.controls[id];
+    if(c.needs>=0 && !props.signals[c.needs])return "Locked";
+    if(c.verb==UseVerb::Open && props.signals[c.signal])return "Use";
+    constexpr const char *verbs[]={"Use","Open","Press","Take","Insert"};
+    return verbs[int(c.verb)];
+}
+const char *GeometryLab::discoveredHint() const{
+    if(pressTarget<0 || buttons[pressTarget].propControl<0)return "";
+    const auto &c=props.controls[buttons[pressTarget].propControl];
+    return c.needs>=0 && !props.signals[c.needs] && c.hint>=0 && props.signals[c.hint]?c.hintText.c_str():"";
+}
 bool GeometryLab::available(size_t index,ViewMode mode)const{
     const auto &b=buttons.at(index);
     if(!b.modes.canInteract(mode))return false;

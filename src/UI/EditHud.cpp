@@ -70,21 +70,20 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
         }
         label(x + 16, y + 215, "Arrows select or adjust   Enter apply");
     } else {
-        bool usable = captured && (lab.aimed >= 0 || lab.pressTarget >= 0) && !holding && !lab.editing();
-        if (usable) {
-            glyph[count++] = {w / 2 - 8, h / 2 - 8, -8, 0};
-            const char *prompt = lab.pressTarget >= 0 ? "Press" : lab.canLift ? "Pick up" : "Edit";
-            label(w / 2 - int(std::strlen(prompt)) * 5, h / 2 + 12, prompt);
-        } else if (captured)
-            glyph[count++] = {w / 2 - 1, h / 2 - 1, -1, 0};
-        const char *hint = !captured ? "Tab capture mouse"
-                           : holding ? "E drop   Click throw"
-                           : lab.pressTarget >= 0
-                               ? (lab.buttons[lab.pressTarget].pressed ? "Pressed   E release" : "E press")
-                           : !lab.editing()
-                               ? (lab.aimed >= 0 ? (lab.canLift ? "F edit   E pick up" : "F edit")
-                                                 : "Aim at an object   H help")
-                           : lab.toolHint();
+        const char *prompt=lab.usePrompt();
+        bool usable=captured && !lab.editing() && ((holding() && lab.canInsert) || (!holding() && prompt[0]));
+        if(usable){
+            glyph[count++]={w/2-8,h/2-8,-8,0};
+            label(w/2-int(std::strlen(prompt))*5,h/2+12,prompt);
+            auto hint=lab.discoveredHint();
+            if(hint[0])label(w/2-int(std::strlen(hint))*5,h/2+32,hint);
+        }else if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};
+        const char *hint=!captured?"Tab capture mouse"
+                         : lab.editing()?lab.toolHint()
+                         : holding?(lab.canInsert?"E insert":"E drop   Click throw")
+                         : lab.pressTarget>=0?"E interact"
+                         : lab.editableAim()?(lab.canLift?"F reshape   E take":"F reshape")
+                         : lab.canLift && lab.aimed>=0?"E take":"H help";
         if(lab.deniedTime>0 && (lab.lastView==ViewMode::Normal || lab.lastView==ViewMode::Wire))hint="Can't reshape this";
         int hintWidth = int(std::strlen(hint)) * 10 + 20;
         panel(std::max(0, (w - hintWidth) / 2), h - 45, hintWidth, 28);
