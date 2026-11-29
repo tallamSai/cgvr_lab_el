@@ -130,9 +130,81 @@ def lab():
     lamp(level,[-2.55,3.16,2.85],[.53,.86,1],38,[.42,-1,-.4])
     return level
 
+def boiler():
+    level=fresh('02   /   Induction works',[1.54,1.51,3.48])
+    m=Model(0)
+    PALETTE.update(basalt=([.18,.205,.195],.12,.81), millscale=([.085,.12,.122],.74,.55),
+                   patina=([.17,.33,.29],.67,.65), ochre=([.59,.23,.061],.55,.57),
+                   wet=([.09,.145,.147],.50,.23))
+    shell(level,m,'millscale','basalt','millscale')
+    prop(level,'Security door',[1.05,0,-4.5])
+    prop(level,'Thermal interlock',[-2.28,1.28,-4.38])
+    prop(level,'Equipment locker',[-1.98,0,-2.1])
+    instrument(level,'Induction cube',[-1.98,.361,-2.1],'Generator socket',[1.71,1.2975,-1.06])
+    prop(level,'Induction generator',[1.71,0,-1.06])
+    # A raised maintenance aisle cuts diagonally across the sightline to the vessels.
+    for x in [-1.04,-.13]:
+        m.box([x,.054,.40],[.073,.105,6.50],'ochre')
+    for j in range(67):
+        m.box([-.585,.087,-2.79+j*.096],[.89,.046,.037],'steel',b=.003)
+    solid(level,'Grated aisle',[-.585,.047,.39],[.986,.094,6.48])
+    for z in [-1.04,.27,1.58,2.89]:
+        m.ring([-1.06,.42,z],.031,0,.84,'ochre','y',10)
+    for y in [.48,.87]:m.ring([-1.06,y,.925],.027,0,4.02,'ochre','z',12)
+    for x,z,r in [(-2.59,1.18,.72),(-2.59,3.04,.59),(2.65,2.57,.55)]:
+        m.turn([x,1.51,z],[(.34,-1.42),(r*.84,-1.35),(r,-1.18),(r,1.02),
+                (r*.95,1.23),(r*.66,1.43),(.24,1.51)],'patina',sides=24)
+        solid(level,'Pressure vessel',[x,1.50,z],[r*1.89,2.83,r*1.89])
+        for y in [.44,1.62,2.51]:
+            m.ring([x,y,z],r+.026,r-.01,.053,'steel','y',24)
+        m.ring([x,3.13,z],.14,0,.34,'ochre','y',16)
+        # Sight glass, handwheel, hub and five cast spokes.
+        m.box([x+.29,1.37,z+r*.93],[.16,.62,.073],'millscale')
+        m.box([x+.29,1.37,z+r*.93+.042],[.055,.49,.013],'ice')
+        cy=.95
+        m.ring([x,cy,z+r+.09],.147,.118,.043,'oxide','z',20)
+        m.ring([x,cy,z+r+.08],.044,0,.16,'bronze','z',12)
+        for k in range(5):
+            a=math.tau*k/5;dx=.125*math.cos(a);dy=.125*math.sin(a)
+            m.face([[x,cy,z+r+.108],[x+dx-dy*.11,cy+dy+dx*.11,z+r+.108],
+                    [x+dx+dy*.11,cy+dy-dx*.11,z+r+.108]],'oxide')
+        m.ring([x,1.94,z+r*.97],.14,0,.11,'steel','z',20)
+        m.ring([x,1.94,z+r*.97+.059],.116,0,.013,'ceramic','z',20)
+        m.box([x+.012,1.97,z+r*.97+.071],[.014,.082,.009],'oxide')
+    for z in [-3.57,-1.32,1.02,3.44]:
+        m.box([0,3.32,z],[7,.23,.15],'millscale')
+        m.box([0,3.20,z],[7,.041,.28],'ochre')
+    for j,(x,y,radius) in enumerate([(-2.02,2.98,.125),(-1.52,3.07,.086),(.89,3.08,.095),(1.33,2.97,.135)]):
+        m.ring([x,y,0],radius,0,8.91,'ochre' if j%2 else 'steel','z',16)
+        for z in [-3.55,-1.30,1.0,3.45]:
+            m.ring([x,y,z],radius+.033,0,.081,'millscale','z',16)
+    # Firebox and slotted refractory doors facing across the aisle.
+    for z in [-2.8,-.89,.98]:
+        m.box([3.30,1.38,z],[.32,2.13,1.61],'ochre')
+        m.box([3.12,1.45,z],[.09,1.49,1.39],'millscale')
+        for i in range(6):
+            m.box([3.068,1+i*.155,z],[.016,.072,1.14],'amberglass')
+        for dz in [-.59,.59]:m.box([3.035,1.43,z+dz],[.061,1.39,.064],'steel')
+    solid(level,'Firebox',[3.27,1.2,-.89],[.5,2.4,5.60])
+    for i in range(14):
+        m.box([.12,.006,-3.56+i*.47],[.17,.006,.105],'amber')
+    m.vent([-2.27,2.62,-4.454],1.72,9,.065)
+    m.plate_id([-2.27,2.12,-4.48],1.18,3)
+    for z in [-2.82,.08,2.97]:
+        m.box([0,3.19,z],[1.37,.12,.46],'millscale')
+        level['strips'].append(dict(name='Caged amber practical',center=[0,3.12,z],size=[1.22,.28],
+                                    temperature=64,radiance=[13,6.9,2.7]))
+        for i in range(8):m.box([-.60+i*.17,3.10,z],[.027,.034,.34],'millscale')
+    level['architectureTriangles']=skin(level,'g6_works',m,31)
+    lamp(level,[2.72,2.58,-2.40],[1,.405,.13],49,[-.65,-.80,.28])
+    lamp(level,[-2.35,2.54,1.74],[.22,.89,.86],17)
+    lamp(level,[-2.65,3.12,-3.05],[.31,.82,.83],47,[.40,-.83,-.35])
+    lamp(level,[1.60,3.10,2.95],[1,.52,.21],53,[-.51,-.90,-.32])
+    return level
+
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('room',choices=['1'])
+    parser=argparse.ArgumentParser();parser.add_argument('room',choices=['1','2'])
     room=parser.parse_args().room
-    result=lab()
+    result=lab() if room=="1" else boiler()
     (LEVELS/f'room{room}.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['name'],result['architectureTriangles'],'architectural triangles')
