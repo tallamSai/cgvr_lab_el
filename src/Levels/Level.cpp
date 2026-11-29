@@ -99,6 +99,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         const auto end = scene.nodes.size();
         const auto modes = modeFields(item, {});
         for (auto i = first; i < end; ++i) {
+            scene.nodes[i].drawDistance=item.value("drawDistance",0.f);
             scene.nodes[i].staticBatch = item.value("staticBatch", false);
             scene.nodes[i].modes = modes;
         }

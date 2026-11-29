@@ -122,3 +122,4 @@ Each identifier below names three files `assets/props/<id>.0.glb`, `.1.glb` and 
 - `assets/props/g6_archive.0.glb` and `g6_works.0.glb` — original metre-scale interiors by REALITY SHIFT, CC0. Cabinet hardware and signs reuse the G5C workshop materials above. [Generator](tools/chambers.py)
 - The archive flooring reuses Poly Haven Interior Tiles, and the boiler shell reuses Poly Haven Concrete Floor 02. The remaining hardware uses ambientCG Metal009. Source authors and attribution are recorded with the existing 1K surface sets above. [Interior Tiles](https://polyhaven.com/a/interior_tiles) · [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02)
 - Rain skyline, motes, steam, sparks and furnace animation are project-authored shader effects by REALITY SHIFT, CC0.
+- `g6_sample_tote.0.glb` and `g6_grate.0.glb` are instanced CC0 workshop pieces by REALITY SHIFT. Both use the existing Metal009 material. [Generator](tools/chambers.py)

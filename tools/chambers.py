@@ -40,8 +40,24 @@ def model(level,name,file,pos,temp=20,instances=()):
     level['models'].append(dict(name=name,file=file,position=pos,temperature=temp,
                                 instances=[dict(position=p) for p in instances]))
 
+def repeated(level,name,mesh,positions,temp,distance):
+    write_glb(name,mesh)
+    model(level,name,'props/'+name+'.0.glb',positions[0],temp,positions[1:])
+    level['models'][-1]['drawDistance']=distance
+
 def skin(level,name,m,temp=20):
-    count=write_glb(name,m)
+    # Bake immutable triangles by material and floor zone. Frustum culling can
+    # reject the rear half of the bay without drawing every bolt in the building.
+    baked=Model(0)
+    for surfaces in m.parts.values():
+        for mat,verts in surfaces.items():
+            for i in range(0,len(verts),3):
+                triangle=verts[i:i+3]
+                z=sum(v[2] for v in triangle)/3
+                group='bay_'+str(int(z>=-1.5)+int(z>=1.5))
+                if group not in baked.groups:baked.group(group)
+                baked.parts[group][mat].extend(triangle)
+    count=write_glb(name,baked)
     # Assign the real tiling PBR set only to its matching substrate. Other hardware
     # keeps the shared Metal009 trim. The importer prefers the adjacent BC KTX2.
     path=ROOT/'assets/props'/f'{name}.0.glb'
@@ -131,10 +147,10 @@ def lab():
     for z in [1.04,3.1]:
         for x in [-3.22,-2.63]:m.box([x,.95,z],[.045,1.90,.045],'steel')
     for y in [.23,.98,1.73]:m.box([-2.925,y,2.07],[.65,.044,2.16],'graphite')
-    for z in [1.55,2.30,2.86]:
-        for y in [.41,1.16]:
-            m.box([-2.94,y,z],[.49,.28,.42],'chalk')
-            m.box([-2.68,y,z],[.028,.098,.28],'enamelblue')
+    tote=Model(0)
+    tote.box([0,0,0],[.49,.28,.42],'chalk')
+    tote.box([.26,0,0],[.028,.098,.28],'enamelblue')
+    repeated(level,'g6_sample_tote',tote,[[-2.94,y,z] for z in [1.55,2.30,2.86] for y in [.41,1.16]],18,10)
     solid(level,'Sample rack',[-2.925,.94,2.07],[.65,1.88,2.16])
     for x in [2.85,3.10,3.30]:
         m.ring([x,3.18,0],.06,0,8.85,'steel','z',12)
@@ -163,8 +179,11 @@ def boiler():
     # A raised maintenance aisle cuts diagonally across the sightline to the vessels.
     for x in [-1.04,-.13]:
         m.box([x,.054,.40],[.073,.105,6.50],'ochre')
-    for j in range(67):
-        m.box([-.585,.087,-2.79+j*.096],[.89,.046,.037],'steel',b=.003)
+    tread=Model(0)
+    # One ribbed grate panel is repeated along the aisle. Shared mesh and
+    # material IDs let the forward renderer submit all visible panels together.
+    for j in range(6):tread.box([0,0,j*.096],[.89,.046,.037],'steel',b=.003)
+    repeated(level,'g6_grate',tread,[[-.585,.087,-2.79+j*.576] for j in range(11)],31,16)
     solid(level,'Grated aisle',[-.585,.047,.39],[.986,.094,6.48])
     for z in [-1.04,.27,1.58,2.89]:
         m.ring([-1.06,.42,z],.031,0,.84,'ochre','y',10)

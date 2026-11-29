@@ -360,6 +360,10 @@ void Preview::draw(const glm::mat4 &vp, int channel, Telemetry &stats, ViewMode 
         const auto &i = instances[k];
         const auto &node=nodes[i.node];
         if(!node.enabled || node.viewerGroup!=viewerGroup)continue;
+        if(layer>=0 && node.drawDistance>0){
+            auto nearest=glm::max(glm::abs(glm::vec3(eyeTime)-i.center)-i.extent,glm::vec3(0));
+            if(glm::dot(nearest,nearest)>node.drawDistance*node.drawDistance)continue;
+        }
         if(node.lod>=0){
             float distance=glm::distance(glm::vec3(eyeTime),node.lodOrigin);
             int desired=distance<node.lodRadius*4?0:distance<node.lodRadius*9?1:2;

@@ -50,7 +50,7 @@ struct Node {
     bool pressable = false, enabled=true, outline=false;
     int lod=-1,viewerGroup=-1;
     glm::vec3 lodOrigin{};
-    float lodRadius=1;
+    float lodRadius=1,drawDistance=0;
     ModeVisibility modes;
     bool staticBatch = false;
     std::string name;

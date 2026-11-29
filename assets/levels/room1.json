@@ -196,6 +196,54 @@
   ],
   "models": [
     {
+      "name": "g6_sample_tote",
+      "file": "props/g6_sample_tote.0.glb",
+      "position": [
+        -2.94,
+        0.41,
+        1.55
+      ],
+      "temperature": 18,
+      "instances": [
+        {
+          "position": [
+            -2.94,
+            1.16,
+            1.55
+          ]
+        },
+        {
+          "position": [
+            -2.94,
+            0.41,
+            2.3
+          ]
+        },
+        {
+          "position": [
+            -2.94,
+            1.16,
+            2.3
+          ]
+        },
+        {
+          "position": [
+            -2.94,
+            0.41,
+            2.86
+          ]
+        },
+        {
+          "position": [
+            -2.94,
+            1.16,
+            2.86
+          ]
+        }
+      ],
+      "drawDistance": 10
+    },
+    {
       "name": "g6_archive",
       "file": "props/g6_archive.0.glb",
       "position": [
@@ -633,7 +681,7 @@
     "thickness": 0.04,
     "roughness": 0.28
   },
-  "architectureTriangles": 4926,
+  "architectureTriangles": 4398,
   "look": {
     "window": "rain_city",
     "grade": [
