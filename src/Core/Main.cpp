@@ -38,6 +38,7 @@ static void GLAPIENTRY debugMessage(GLenum, GLenum type, GLuint, GLenum severity
         std::fprintf(stderr, "OpenGL: %s\n", msg);
 }
 int main(int argc, char **argv) {
+    if(argc==2 && std::strcmp(argv[1],"--carry-test")==0)return rs::GeometryLab::carryTest();
     if (argc == 2 && std::strcmp(argv[1], "--edit-test") == 0)
         return rs::GeometryLab::editTest();
     glfwSetErrorCallback([](int code, const char *msg) { std::fprintf(stderr, "GLFW %d: %s\n", code, msg); });

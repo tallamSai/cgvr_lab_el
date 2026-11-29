@@ -23,6 +23,7 @@ struct Socket {
 class GeometryLab {
   public:
     static int editTest();
+    static int carryTest();
     void load(Scene &scene);
     void controls(Controls &input, glm::vec3 eye, glm::vec3 dir, bool interactive, bool dab, ViewMode mode,
                   int height, float fov);

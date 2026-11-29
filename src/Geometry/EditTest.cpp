@@ -125,12 +125,15 @@ int GeometryLab::editTest() {
             player.selected=i;
             auto &body=player.objects[i];
             check(room.nodes[body.node].outline,"missing editable outline");
-            for(int k=0;k<3;++k){
-                player.axis=k;auto before=body.shape.parameters();
-                bool allowed=body.spec.tool==EditTool::Resize || (body.spec.tool==EditTool::StretchAxis && k==body.spec.axis);
-                check(player.enterSize("0.63")==allowed,"axis permission");
-                if(!allowed)check(body.shape.parameters()==before,"denied axis mutated mesh");
-            }
+            check(!player.enterSize("0.63"),"numeric input leaked to player");
+            const auto before=body.shape.collider().dimensions();
+            if(body.spec.tool==EditTool::Resize){
+                check(player.playerWheel(-6),"uniform wheel");
+                check(glm::length(body.shape.collider().dimensions()-glm::vec3(.4f))<.0001f,"cube exact fit");
+            }else if(body.spec.tool==EditTool::StretchAxis){
+                check(player.playerWheel(42),"bridge wheel");
+                check(glm::length(body.shape.collider().dimensions()-glm::vec3(2.4f,before.y,before.z))<.0001f,"bridge exact span");
+            }else check(!player.playerWheel(3),"wheel mutated morph-only object");
             player.cyclePuzzleShape();
             if(player.morphAllowed()){
                 auto goal=player.sockets[body.socket].shape;
@@ -147,7 +150,7 @@ int GeometryLab::editTest() {
         for(int i=0;i<12;++i){undo.begin(body);body.position.x+=.01f;undo.finish(body);}
         int count=0;while(undo.travel(body,false))++count;
         check(count==10,"player history capacity");
-        std::puts("PASS four puzzle tools, restricted axes, binary morphs, Normal outlines and ten player undo steps");
+        std::puts("PASS uniform scale, one-axis stretch, binary morphs, Normal outlines and ten player undo steps");
         // Start from the same loaded chamber contracts as a normal session.
         player.selected=-1;
         for(auto &o:player.objects){o.shape.reset();o.position=o.spec.position;o.rotation={1,0,0,0};}
@@ -209,6 +212,8 @@ int GeometryLab::editTest() {
             dir=glm::normalize(seat.spec.position-eye);
             if(i==3){gameplay.carry(player,ViewMode::Normal,eye,dir,true,false,false);check(!player.canInsert,"wire receiver gating");}
             gameplay.carry(player,mode,eye,dir,true,true,false);
+            for(int tick=0;tick<30;++tick)gameplay.step(1.f/120);
+            gameplay.interpolate(player,1.f);
             check(o.seated && !gameplay.holding(),"seat via E");
             player.evaluateSockets();check(player.props.signals[seat.spec.output],"socket power");
         }
@@ -218,5 +223,30 @@ int GeometryLab::editTest() {
         std::fprintf(stderr, "FAIL --edit-test: %s\n", e.what());
         return 1;
     }
+}
+int GeometryLab::carryTest(){
+    try{
+        Scene scene;
+        ModeVisibility visible;visible.interactable.fill(true);
+        scene.sockets.push_back({"seat","cube",{0,1,-1.5f},glm::vec3(.4f),glm::vec3(.002f),visible});
+        scene.editables.push_back({"cube","seat",{0,1,0},glm::vec3(.4f),120,visible,EditTool::Resize});
+        GeometryLab lab;lab.load(scene);Physics physics;physics.load(scene,lab,false);
+        glm::vec3 dir(0,0,-1),eye(0,1,1);
+        physics.aim(lab,ViewMode::Normal,eye,dir);physics.carry(lab,ViewMode::Normal,eye,dir,true,true,false);
+        if(!physics.holding())throw std::runtime_error("pickup");
+        for(int i=0;i<120;++i){
+            eye.z=1.f-1.32f*float(i)/119;
+            physics.carry(lab,ViewMode::Normal,eye,dir,true,false,true);
+            physics.step(1.f/120);physics.interpolate(lab,1);
+        }
+        auto &o=lab.objects[0];
+        if(!physics.holding() || std::abs(o.position.z) <.9f)throw std::runtime_error("kinematic following or throw suppression");
+        physics.carry(lab,ViewMode::Normal,eye,dir,true,true,false);
+        for(int i=0;i<30;++i){physics.step(1.f/120);physics.interpolate(lab,1);}
+        float error=glm::distance(o.position,scene.sockets[0].position),angle=glm::degrees(glm::angle(o.rotation));
+        if(!o.seated || physics.holding() || error>=.002f || angle>=1.f)throw std::runtime_error("placement pose");
+        std::printf("PASS upright pickup, movement and eased placement: %.4f mm, %.4f degrees\n",error*1000,angle);
+        return 0;
+    }catch(const std::exception &ex){std::fprintf(stderr,"FAIL --carry-test: %s\n",ex.what());return 1;}
 }
 } // namespace rs

@@ -165,3 +165,4 @@
 - G5E 2. Player placement checks compatible sockets within 0.6 m and sweeps the path. Drops clear velocity. Out-of-bounds puzzle bodies reset and dissolve back in.
 - G5E 3. Wheel scales the calibration cube uniformly or stretches only the bridge length, with target capture and green MATCHED feedback. M toggles the assigned morph pair on press.
 - G5E 4. Numeric entry, axis selection, handles and sculpt/blend controls stay developer-only. Player hints use at most two keys. Reset and ten-step history remain.
+- G5E 5. Release edit-test and carry-test passed. Moving the camera, ignoring throw input and seating via E produced 0.0000 mm and 0.0000 degrees of pose error.
