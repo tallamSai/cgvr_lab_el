@@ -1,0 +1,403 @@
+{
+  "version": 1,
+  "rooms": [
+    {
+      "id": "archive",
+      "label": "Room 1 - Archive",
+      "level": "foundation.json",
+      "spawn": [
+        0,
+        1.45,
+        4.8
+      ],
+      "yaw": -90,
+      "pitch": -13,
+      "steps": [
+        {
+          "id": "KEY_FOUND",
+          "all": [
+            {
+              "type": "itemHeld",
+              "value": "key_carried"
+            }
+          ],
+          "allowControls": [
+            "CABINET_TOGGLED",
+            "KEY_TAKEN"
+          ],
+          "allowBodies": [],
+          "emit": "KEY_FOUND",
+          "hints": [
+            "Start with the archive.",
+            "Inspect the low cabinets in X-ray.",
+            "Open Archive 1, press 3, then take the key with E."
+          ],
+          "signals": {
+            "Archive 1@open": 1,
+            "key_taken": 1,
+            "key_carried": 1
+          },
+          "seat": []
+        },
+        {
+          "id": "SERVICE_ON",
+          "all": [
+            {
+              "type": "eventSeen",
+              "value": "BUTTON_PRESSED"
+            }
+          ],
+          "allowControls": [
+            "BUTTON_PRESSED"
+          ],
+          "allowBodies": [],
+          "emit": "SERVICE_ON",
+          "hints": [
+            "Look beyond solid surfaces.",
+            "Inspect the service panel on the far wall.",
+            "Press 1 and use E on the small round wall button."
+          ],
+          "signals": {
+            "service": 1
+          },
+          "seat": []
+        },
+        {
+          "id": "GAUGE_READY",
+          "all": [
+            {
+              "type": "socketMatched",
+              "value": "Gauge socket"
+            }
+          ],
+          "allowControls": [],
+          "allowBodies": [
+            "Gauge socket"
+          ],
+          "emit": "GAUGE_READY",
+          "hints": [
+            "The pedestal measures a sample.",
+            "Its ghost shows the required cube size.",
+            "F on the calibration cube, wheel to 40 cm, F, then carry and seat it with E."
+          ],
+          "signals": {},
+          "seat": [
+            "Gauge socket"
+          ]
+        },
+        {
+          "id": "ARCHIVE_COMPLETE",
+          "all": [
+            {
+              "type": "eventSeen",
+              "value": "DOOR_UNLOCKED"
+            }
+          ],
+          "allowControls": [
+            "DOOR_UNLOCKED"
+          ],
+          "allowBodies": [],
+          "emit": "ARCHIVE_COMPLETE",
+          "hints": [
+            "Check the exit.",
+            "The reader accepts the archive key.",
+            "Use E on the security door reader."
+          ],
+          "signals": {
+            "door_open": 1,
+            "key_carried": 0
+          },
+          "seat": []
+        }
+      ]
+    },
+    {
+      "id": "induction",
+      "label": "Room 2 - Induction",
+      "level": "foundation.json",
+      "spawn": [
+        2,
+        1.45,
+        -2.5
+      ],
+      "yaw": -72,
+      "pitch": -13,
+      "steps": [
+        {
+          "id": "PATH_OPEN",
+          "all": [
+            {
+              "type": "inOrder",
+              "event": "SWITCH_PRESSED",
+              "values": [
+                "Thermal interlock@s1",
+                "Thermal interlock@s2",
+                "Thermal interlock@s3"
+              ],
+              "reset": "SWITCH_ORDER_RESET"
+            },
+            {
+              "type": "eventSeen",
+              "value": "SWITCH_ORDER_OK"
+            }
+          ],
+          "allowControls": [
+            "SWITCH_PRESSED"
+          ],
+          "allowBodies": [],
+          "emit": "PATH_OPEN",
+          "hints": [
+            "The panel compares heat.",
+            "Read the three levers in Thermal.",
+            "Press 2, then E at 35, 55 and 80 C in that order."
+          ],
+          "signals": {
+            "interlock_complete": 1,
+            "Thermal interlock@s1": 1,
+            "Thermal interlock@s2": 1,
+            "Thermal interlock@s3": 1
+          },
+          "seat": []
+        },
+        {
+          "id": "INDUCTION_FOUND",
+          "all": [
+            {
+              "type": "modeUsed",
+              "value": "xray",
+              "subject": "Induction cube"
+            }
+          ],
+          "allowControls": [
+            "LOCKER_TOGGLED"
+          ],
+          "allowBodies": [],
+          "emit": "INDUCTION_FOUND",
+          "hints": [
+            "Inspect the equipment locker.",
+            "Its contents have an X-ray signature.",
+            "Open the locker with E, press 3 and aim at the cube inside."
+          ],
+          "signals": {
+            "Equipment locker@open": 1
+          },
+          "seat": []
+        },
+        {
+          "id": "GENERATOR_ON",
+          "all": [
+            {
+              "type": "socketMatched",
+              "value": "Generator socket"
+            }
+          ],
+          "allowControls": [
+            "LOCKER_TOGGLED"
+          ],
+          "allowBodies": [
+            "Generator socket"
+          ],
+          "emit": "GENERATOR_ON",
+          "hints": [
+            "The generator needs a round conductor.",
+            "The locker cube has two shapes.",
+            "F, M, F. Carry the sphere to the generator and press E."
+          ],
+          "signals": {
+            "door_open": 1
+          },
+          "seat": [
+            "Generator socket"
+          ]
+        },
+        {
+          "id": "INDUCTION_COMPLETE",
+          "all": [
+            {
+              "type": "eventSeen",
+              "value": "EXIT_USED"
+            }
+          ],
+          "allowControls": [
+            "EXIT_USED"
+          ],
+          "allowBodies": [],
+          "emit": "INDUCTION_COMPLETE",
+          "hints": [
+            "The exit has power.",
+            "Return to the green reader.",
+            "Press E at the open security door."
+          ],
+          "signals": {},
+          "seat": []
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "label": "Room 3 - Transit",
+      "level": "foundation.json",
+      "spawn": [
+        -3.4,
+        1.45,
+        5.7
+      ],
+      "yaw": 90,
+      "pitch": -13,
+      "steps": [
+        {
+          "id": "BRIDGE_READY",
+          "all": [
+            {
+              "type": "socketMatched",
+              "value": "Bridge socket"
+            }
+          ],
+          "allowControls": [],
+          "allowBodies": [
+            "Bridge socket"
+          ],
+          "emit": "BRIDGE_READY",
+          "hints": [
+            "Look for a way across the maintenance pit.",
+            "The bridge blank stretches in one direction.",
+            "F, wheel to 2.40 m, F; carry the beam to the ghost and press E."
+          ],
+          "signals": {},
+          "seat": [
+            "Bridge socket"
+          ]
+        },
+        {
+          "id": "CASE_OPEN",
+          "all": [
+            {
+              "type": "eventSeen",
+              "value": "CONTAINER_TOGGLED"
+            }
+          ],
+          "allowControls": [
+            "CONTAINER_TOGGLED"
+          ],
+          "allowBodies": [],
+          "emit": "CASE_OPEN",
+          "hints": [
+            "Inspect the sealed case.",
+            "Look for a change in its surface depth.",
+            "Press 4, aim at the case release and press E."
+          ],
+          "signals": {
+            "Sealed transfer case@release": 1
+          },
+          "seat": []
+        },
+        {
+          "id": "CELL_IDENTIFIED",
+          "all": [
+            {
+              "type": "modeUsed",
+              "value": "thermal",
+              "subject": "Field cell"
+            },
+            {
+              "type": "modeUsed",
+              "value": "xray",
+              "subject": "Field cell"
+            }
+          ],
+          "allowControls": [
+            "CONTAINER_TOGGLED",
+            "CELL_TAKEN"
+          ],
+          "allowBodies": [],
+          "emit": "CELL_IDENTIFIED",
+          "hints": [
+            "The core has two signatures.",
+            "Compare heat and internal structure inside the case.",
+            "Look at the exposed cell from above in both Thermal (2) and X-ray (3)."
+          ],
+          "signals": {
+            "Sealed transfer case@release": 1
+          },
+          "seat": []
+        },
+        {
+          "id": "CELL_RECOVERED",
+          "all": [
+            {
+              "type": "itemHeld",
+              "value": "cell_carried"
+            }
+          ],
+          "allowControls": [
+            "CONTAINER_TOGGLED",
+            "CELL_TAKEN"
+          ],
+          "allowBodies": [],
+          "emit": "CELL_RECOVERED",
+          "hints": [
+            "Recover the core.",
+            "It can be handled while its signature is visible.",
+            "Aim at the exposed cell in Thermal or X-ray and press E."
+          ],
+          "signals": {
+            "cell_taken": 1,
+            "cell_carried": 1
+          },
+          "seat": []
+        },
+        {
+          "id": "STABILIZED",
+          "all": [
+            {
+              "type": "socketMatched",
+              "value": "Stabilizer socket"
+            }
+          ],
+          "allowControls": [],
+          "allowBodies": [
+            "Stabilizer socket"
+          ],
+          "emit": "STABILIZED",
+          "hints": [
+            "The portal needs a stabilizer.",
+            "The receiver appears in Wire.",
+            "F, M, F on the stabilizer core. Press 1 and seat the cylinder with E."
+          ],
+          "signals": {},
+          "seat": [
+            "Stabilizer socket"
+          ]
+        },
+        {
+          "id": "PORTAL_ACTIVE",
+          "all": [
+            {
+              "type": "eventSeen",
+              "value": "CELL_INSERTED"
+            }
+          ],
+          "allowControls": [
+            "CELL_INSERTED"
+          ],
+          "allowBodies": [],
+          "emit": "PORTAL_ACTIVE",
+          "hints": [
+            "Power the aperture.",
+            "The right portal foot has a cell holder.",
+            "Press E at the terminal on the right foot of the ring."
+          ],
+          "signals": {
+            "cell_carried": 0,
+            "cell_inserted": 1
+          },
+          "seat": []
+        }
+      ]
+    }
+  ],
+  "exit": {
+    "type": "eventSeen",
+    "value": "PORTAL_ACTIVE"
+  }
+}
