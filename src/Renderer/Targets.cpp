@@ -10,6 +10,8 @@ Targets::Targets(const std::filesystem::path& shaders):resolver(loadCompute(shad
 void Targets::reset() {
     glDeleteTextures(1, &stencilDepth);
     glDeleteTextures(8, textures);
+    for(auto &texture:textures)texture=0;
+    stencilDepth=0;
     glDeleteFramebuffers(1, &fb);
 }
 void Targets::resize(int w, int h, int n) {

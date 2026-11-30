@@ -296,9 +296,9 @@ int main(int argc, char **argv) {
         }
         for(size_t i=1;i<resident.size();++i){
             auto startupSettings=telemetry.settings;
-            resident[i]->pipeline.loadGovernor(settingsFile,startupSettings);
+            resident[i]->pipeline.loadGovernor(settingsFile,startupSettings,levels[i]=="room2.json");
         }
-        startupPipeline.loadGovernor(settingsFile,telemetry.settings);
+        startupPipeline.loadGovernor(settingsFile,telemetry.settings,levels[0]=="room2.json");
         if(telemetry.settings.governor){
             bench.startTier=telemetry.settings.tier;
             bench.startScale=telemetry.settings.renderScale;

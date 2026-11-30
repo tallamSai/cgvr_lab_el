@@ -17,6 +17,7 @@ void matrix(GLuint prog, int loc, const glm::mat4 &m) {
 } // namespace
 Pipeline::Pipeline(const std::filesystem::path &root)
     : targets(root/"shaders"),post(root / "shaders"), environment(root / "shaders") {
+    glCreateFramebuffers(1,&steamFbo);
     glGenQueries(1, &shadowQuery);
     glCreateSamplers(1, &compareSampler);
     glSamplerParameteri(compareSampler, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
@@ -57,6 +58,7 @@ Pipeline::Pipeline(const std::filesystem::path &root)
     glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 }
 Pipeline::~Pipeline() {
+    glDeleteFramebuffers(1,&steamFbo);
     glDeleteTextures(1, &lut);
     glDeleteQueries(1, &shadowQuery);
     glDeleteSamplers(1, &compareSampler);
@@ -71,7 +73,7 @@ Pipeline::~Pipeline() {
 }
 void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
     if(bool(rig.auxiliaryCount)!=bool(lights.auxiliaryCount))shadowSize=0;
-    rig = lights;
+    rig = lights;governor.setBoiler(rig.look.window==2);
     glNamedBufferSubData(lightBuffer, 0, sizeof(rig.lights), rig.lights.data());
     const auto selected = root / "assets" / rig.environment;
     const auto cache = root / "build/ibl-cache";
@@ -262,6 +264,33 @@ void Pipeline::captureProbe(Preview &preview, Telemetry &ui, int count) {
     glDeleteTextures(1, &cube);
     pendingProbe = false;
 }
+void Pipeline::drawSteam(const glm::mat4 &view,const glm::mat4 &projection,int w,int h,int tier){
+    int divisor=tier>=5?4:2;
+    steamLayer.size((w+divisor-1)/divisor,(h+divisor-1)/divisor);
+    glNamedFramebufferTexture(steamFbo,GL_COLOR_ATTACHMENT0,steamLayer.id,0);
+    glBindFramebuffer(GL_FRAMEBUFFER,steamFbo);glViewport(0,0,steamLayer.w,steamLayer.h);
+    const float clear[]={0,0,0,0};glClearBufferfv(GL_COLOR,0,clear);
+    glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);
+    glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
+    glUseProgram(atmosphere);glBindVertexArray(vao);
+    glBindTextureUnit(1,targets.depth());glBindSampler(1,0);
+    matrix(atmosphere,0,view);matrix(atmosphere,4,projection);
+    glProgramUniform1i(atmosphere,11,1);
+    glProgramUniform4f(atmosphere,12,1.f/steamLayer.w,1.f/steamLayer.h,projection[3][2],projection[2][2]);
+    for(int j=0;j<rig.look.emitters;++j){
+        const auto &em=rig.look.sources[j];if(em.kind!=1)continue;
+        glm::vec3 midpoint=em.center+glm::vec3(0,.5f*em.extent.y,0);
+        float radius=glm::length(em.extent)+.32f;
+        glm::vec4 clip=projection*view*glm::vec4(midpoint,1);
+        if(clip.w < -radius || std::abs(clip.x)>clip.w+radius*(1+projection[0][0]) ||
+           std::abs(clip.y)>clip.w+radius*(1+projection[1][1]))continue;
+        glProgramUniform4f(atmosphere,8,em.center.x,em.center.y,em.center.z,float(glfwGetTime()));
+        glProgramUniform4f(atmosphere,9,em.extent.x,em.extent.y,em.extent.z,float(em.kind));
+        glProgramUniform3fv(atmosphere,10,1,glm::value_ptr(em.tint));
+        glDrawArraysInstanced(GL_TRIANGLES,0,6,std::max(1,em.count/2));
+    }
+    glDisable(GL_BLEND);glBindFramebuffer(GL_FRAMEBUFFER,0);
+}
 void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::mat4 &v, glm::vec3 eye,
                       bool measure) {
     auto &s = ui.settings;
@@ -308,12 +337,13 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         preview.draw(p * v, ui.channel, ui, s.mode, eyeTime);
         if(s.mode==ViewMode::Normal && rig.look.emitters && s.tier<6 && !ui.channel){
             glUseProgram(atmosphere);glBindVertexArray(vao);
+            glProgramUniform1i(atmosphere,11,0);
             matrix(atmosphere,0,v);matrix(atmosphere,4,p);
             glDepthMask(GL_FALSE);glEnablei(GL_BLEND,0);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
             glColorMaski(1,GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);glColorMaski(2,GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
             for(int j=0;j<rig.look.emitters;++j){
                 const auto &em=rig.look.sources[j];
-                if(em.kind==1 && !s.steam)continue;
+                if(em.kind==1 && (!s.steam || (rig.look.window==2 && s.tier>=2)))continue;
                 glProgramUniform4f(atmosphere,8,em.center.x,em.center.y,em.center.z,float(glfwGetTime()));
                 glProgramUniform4f(atmosphere,9,em.extent.x,em.extent.y,em.extent.z,float(em.kind));
                 glProgramUniform3fv(atmosphere,10,1,glm::value_ptr(em.tint));
@@ -358,6 +388,8 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     timers.mark(3);
     const double afterOpaque = measure ? glfwGetTime() : 0;
     targets.resolve();
+    const bool softSteam=loaded && rig.look.window==2 && s.tier>=2 && s.steam && s.mode==ViewMode::Normal && !ui.channel && !s.shadowView;
+    if(softSteam)drawSteam(v,p,w,h,s.tier);
     timers.mark(4);
     GLuint image = targets.hdr();
     if (s.mode == ViewMode::Normal && loaded && !s.shadowView && !ui.channel)
@@ -381,6 +413,8 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindTextureUnit(13,displayBloom?post.displayBloom:0);glBindSampler(13,0);
     glProgramUniform3fv(tone,15,1,glm::value_ptr(rig.look.bloom));
     glProgramUniform1i(tone,16,displayBloom);
+    glProgramUniform1i(tone,17,softSteam);
+    glBindTextureUnit(14,softSteam?steamLayer.id:0);glBindSampler(14,0);
     glProgramUniform1i(tone,14,boilerHigh && s.msaa && s.mode==ViewMode::Normal && !s.shadowView && !ui.channel);
     glProgramUniform1f(tone, 10, s.renderScale);
     glProgramUniform1f(tone, 9, s.dissolve);
@@ -398,7 +432,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glProgramUniform3fv(tone,11,1,glm::value_ptr(rig.look.grade));
     glProgramUniform1f(tone,12,rig.look.vignette);
     glm::vec4 vent(0);
-    if(s.shimmer && rig.look.shimmer>0 && s.tier<3 && s.mode==ViewMode::Normal && rig.look.emitters){
+    if(s.shimmer && rig.look.shimmer>0 && s.tier<1 && s.mode==ViewMode::Normal && rig.look.emitters){
         const auto &source=rig.look.sources[std::min(1,rig.look.emitters-1)];
         auto clip=p*v*glm::vec4(source.center+glm::vec3(0,.5f,0),1);
         if(clip.w>.25f)vent={glm::vec2(clip)/clip.w*.5f+.5f,std::min(.13f,.45f/clip.w),float(glfwGetTime())};

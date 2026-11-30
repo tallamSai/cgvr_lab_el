@@ -97,7 +97,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     if (s.ssr && s.ibl && s.preset > 0) {
         depthTiles.size((w+7)/8,(h+7)/8);run(tileDepthProgram,depthTiles);
         glBindTextureUnit(14,depthTiles.id);
-        int div = (s.preset == 3 ? 2 : 3)+(s.tier>=Governor::ssrTier);
+        int div = (s.preset == 3 ? 2 : 3)+(s.tier>=(rig.look.window==2?3:Governor::ssrTier));
         reflectionHits.size((w + div - 1) / div, (h + div - 1) / div);
         glBindTextureUnit(0, current);
         run(ssr, reflectionHits, 0);
@@ -130,7 +130,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     glProgramUniform1f(fog,8,rig.look.fog);
     glProgramUniform3fv(bloom,8,1,&rig.look.bloom.x);
     if (s.fog && s.preset >= 2) {
-        int divisor = (s.preset == 3 ? 2 : 3)+(s.tier>=Governor::fogTier);
+        int divisor = (s.preset == 3 ? 2 : 3)+(s.tier>=(rig.look.window==2?4:Governor::fogTier));
         fogRaw.size((w + divisor - 1) / divisor, (h + divisor - 1) / divisor);
         run(fog, fogRaw, s.lighting ? 0 : 2);
         glBindTextureUnit(4, fogRaw.id);

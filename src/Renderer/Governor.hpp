@@ -8,6 +8,8 @@ namespace rs {
 class Governor {
   std::array<double, 60> history{};
   unsigned count = 0, cursor = 0;
+  int localTier=0;
+  bool boiler=false;
   int activePreset = -1, loadMsaaLimit = 4;
   std::array<int, 4> stable{-1, -1, -1, -1}, saved = stable;
   double headroomSince = -1, unchangedSince = -1;
@@ -16,14 +18,17 @@ class Governor {
     headroomSince = unchangedSince = -1;
   }
   void changeTier(RenderSettings &s, int tier) {
-    s.tier = tier;
+    s.tier=localTier=tier;
     s.renderScale = scaleFor(tier);
     resetWindow();
   }
 
 public:
   static constexpr int fogTier = 8, ssrTier = 9, aoTier = 10, msaaTier = 11;
-  static float scaleFor(int tier) {
+  void setBoiler(bool enabled){boiler=enabled;}
+  bool isBoiler()const{return boiler;}
+  float scaleFor(int tier)const {
+    if(boiler)return 1.f-.4f*std::clamp((tier-4)/7.f,0.f,1.f);
     return (100 - 5 * std::min(tier, 8)) * .01f;
   }
   void load(const std::filesystem::path &, RenderSettings &);
@@ -36,13 +41,13 @@ public:
     if (!s.governor) {
       if (activePreset >= 0)
         changeTier(s, 0);
-      activePreset = -1;
+      s.tier=0;s.renderScale=1;activePreset = -1;
       return;
     }
     if (activePreset != s.preset) {
       activePreset = s.preset;
       changeTier(s, std::max(0, stable[s.preset]));
-    }
+    }else {s.tier=localTier;s.renderScale=scaleFor(localTier);}
   }
   void observe(RenderSettings &s, double now, double gpu) {
     if (!std::isfinite(gpu) || gpu <= 0)

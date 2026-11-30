@@ -17,7 +17,9 @@ class Pipeline {
     PassTimers timers;
     Lighting rig;
     GLuint cull{}, depthProgram{}, tone{}, sky{}, atmosphere{}, vao{}, lightBuffer{}, tileBuffer{};
-    GLuint lut{};
+    GLuint lut{},steamFbo{};
+    Surface steamLayer;
+    void drawSteam(const glm::mat4 &,const glm::mat4 &,int,int,int);
     unsigned noiseFrame = 0;
     GLuint compareSampler{};
     GLuint shadowQuery{};
@@ -46,8 +48,8 @@ class Pipeline {
     std::array<double, 3> cpuSections{};
     double shadowRefreshMs() const { return refreshMs; }
     void finishDisplay(Telemetry &ui);
-    void loadGovernor(const std::filesystem::path &p, RenderSettings &s){governor.load(p,s);}
-    int sceneSamples(const RenderSettings &s) const { return governor.sceneSamples(s); }
+    void loadGovernor(const std::filesystem::path &p, RenderSettings &s,bool boiler=false){governor.setBoiler(boiler);governor.load(p,s);}
+    int sceneSamples(const RenderSettings &s) const { return governor.isBoiler() && s.preset==2?1:governor.sceneSamples(s); }
     void saveGovernor(const std::filesystem::path &p)const{governor.save(p);}
     void prepareBenchmark(){timers.prepareBenchmark();}
     const GpuTail& tailReport()const{return timers.tailReport();}

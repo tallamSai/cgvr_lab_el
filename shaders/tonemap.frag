@@ -34,6 +34,8 @@ layout(location=14) uniform bool edgeAA;
 layout(binding=13) uniform sampler2D bloomMip;
 layout(location=15) uniform vec3 bloomTint;
 layout(location=16) uniform bool displayBloom;
+layout(location=17) uniform bool softSteam;
+layout(binding=14) uniform sampler2D steamLayer;
 vec3 filterEdge(vec2 q,vec3 centre){
     // A short, contrast-limited edge search in HDR. Smooth areas take the
     // centre tap unchanged, thin highlights keep at least half their energy.
@@ -56,7 +58,7 @@ void shade() {
         if(strength>0.)lookup.x+=strength*.00085*sin(uv.y*153.+vent.w*4.1);
     }
     vec3 x = texture(hdr, lookup).rgb;
-    if(edgeAA)x=filterEdge(lookup,x);
+    vec3 antialiasCorrection=edgeAA?filterEdge(lookup,x)-x:vec3(0);
     if(renderScale<.999){
         vec2 d=1./vec2(textureSize(hdr,0));
         vec3 blur=(texture(hdr,uv+vec2(d.x,0)).rgb+texture(hdr,uv-vec2(d.x,0)).rgb+
@@ -67,6 +69,8 @@ void shade() {
         x.r = texture(hdr, clamp(uv + shift, 0., 1.)).r;
         x.b = texture(hdr, clamp(uv - shift, 0., 1.)).b;
     }
+    x=max(vec3(0),x+antialiasCorrection);
+    if(softSteam){vec4 steam=texture(steamLayer,lookup);x=x*(1.-steam.a)+steam.rgb;}
     if(displayBloom)x+=texture(bloomMip,lookup).rgb*(.028*bloomTint);
     if(viewMode==0)x*=mix(vec3(1),roomGrade,float(lens.w>0.));
     x *= exp2(ev) * (autoEV != 0 ? exposure : 1.);
