@@ -186,3 +186,23 @@
 - G6B 1. First attempt reached the 20 s watchdog; approved 14.3 s replacement on AC, 1080p High, governor off, isolated fixed view. Baseline GPU 4.310 ms at 1441 MHz; SSR off 3.969, furnace practical off 4.201, steam off 4.275, shimmer off 4.306, wet off 4.401. Opaque 2.113 ms, resolve 0.349, SSR 0.315. Raw deltas saved in build/g6b-cost.tsv. Original 900 MHz slowdown was not reproduced.
 - G6B 2. Room 2 High renders directly into sampleable HDR, depth, normal and probe targets with contrast-adaptive edge filtering, eliminating its compute resolve. Four bilinear shadow comparisons replace nine per spot, rough floors fall back to the probe, High SSR uses four reconstruction taps and 12 bounded trace steps, and bloom composites in tonemap. Inspected opaque grates and four shadow lights. Numeric and visual comparison follows in step 4.
 - G6B 3. Normal play defaults to governor on with persisted player override; --bench defaults off and accepts --governor. Boiler tiers 1/2/3/4 disable shimmer, switch steam to a depth-faded half-resolution layer, reduce SSR trace resolution and reduce fog resolution respectively. Scale first drops at tier 5, down to 0.60. Boiler startup profiles are independent of other rooms.
+
+Room 2 High, fixed 1080p Normal view on AC. Times in ms. Toggle columns give disabled minus all-on for the original shader path.
+
+| Pass | Before | After | Steam | Shimmer | Furnace | Wet | SSR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Shadow | 0.001 | 0.001 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Light culling | 0.028 | 0.029 | 0.000 | 0.001 | 0.001 | 0.001 | 0.000 |
+| Opaque | 2.113 | 1.936 | -0.028 | -0.005 | -0.123 | 0.070 | -0.033 |
+| Resolve | 0.349 | 0.002 | 0.000 | 0.000 | 0.000 | -0.001 | 0.001 |
+| SSR | 0.315 | 0.276 | -0.001 | 0.000 | 0.001 | 0.000 | -0.314 |
+| GTAO | 0.396 | 0.394 | -0.003 | 0.000 | 0.004 | 0.007 | 0.001 |
+| Contact | 0.108 | 0.108 | 0.000 | 0.000 | 0.001 | 0.001 | 0.001 |
+| AO composite | 0.331 | 0.330 | -0.002 | 0.000 | 0.003 | 0.006 | 0.001 |
+| Glass | 0.001 | 0.001 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Volumes | 0.276 | 0.272 | -0.001 | 0.000 | 0.002 | 0.003 | 0.001 |
+| Exposure | 0.010 | 0.009 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Bloom | 0.252 | 0.152 | -0.001 | 0.000 | 0.002 | 0.003 | 0.001 |
+| Tone / lens | 0.129 | 0.159 | 0.000 | 0.000 | 0.001 | 0.002 | 0.000 |
+| Total | 4.310 | 3.669 | -0.035 | -0.004 | -0.109 | 0.092 | -0.341 |
+- G6B 4. Fixed view improved 4.310 to 3.669 ms at 1441 and 1431 MHz respectively. Compared captures at full scale and grating crop. Furnace light, steam, reflections and rail silhouettes remain recognizable; far grate bars have slightly harder edges. Acceptance at throttled 900-1100 MHz on the moving path still needs the user AC test.
