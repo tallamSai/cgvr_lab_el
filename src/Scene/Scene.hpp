@@ -93,6 +93,13 @@ struct Traversal {
     std::vector<Platform> platforms;
     float fallY=-4;
     glm::vec3 centre{};glm::vec2 radii{1};int power=-1;std::string enterEvent;
+    size_t safePlatform=0;
+    void recordLanding(glm::vec3 feet){
+        for(size_t i=0;i<platforms.size();++i){
+            auto &area=platforms[i];
+            if(glm::all(glm::greaterThanEqual(feet,area.low)) && glm::all(glm::lessThanEqual(feet,area.high)))safePlatform=i;
+        }
+    }
     bool crossed(glm::vec3 previous,glm::vec3 current)const{
         if(previous.z<=centre.z || current.z>centre.z)return false;
         float t=(previous.z-centre.z)/(previous.z-current.z);

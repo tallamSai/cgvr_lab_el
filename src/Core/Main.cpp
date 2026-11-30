@@ -249,7 +249,7 @@ int main(int argc, char **argv) {
         rs::EditHud editHud(root);
         std::unique_ptr<rs::CheckpointFile> checkpoint;
         uint64_t savedRevision=0;
-        float transition=-1;
+        float transition=-1,fallTime=-1;
         bool switchedRoom=false;
         rs::Checkpoint destination{};
         std::unique_ptr<rs::DoorAudio> doorAudio;
@@ -332,7 +332,7 @@ int main(int argc, char **argv) {
             next.physics.warpPlayer(camera.current);camera.yaw=next.campaign.yaw();camera.pitch=next.campaign.pitch();
             next.lab.update(next.preview,0);savedRevision=next.campaign.version();
             destination=next.campaign.position();checkpoint->save(destination);play.hasSave=true;
-            transition=-1;play.roomFade=0;requestedMode=telemetry.settings.mode=rs::ViewMode::Normal;
+            transition=fallTime=-1;play.roomFade=play.fallFade=0;requestedMode=telemetry.settings.mode=rs::ViewMode::Normal;
             play.paused=false;play.toast=nullptr;input.capture(true);input.discardEdges();accumulator=0;
         };
         while (!glfwWindowShouldClose(w) && (!limit || rendered < stopFrame)) {
@@ -406,7 +406,7 @@ int main(int argc, char **argv) {
                     else if(play.row==3){
                         if(!story)break;
                         destination=campaign.position();active=0;play.page=Page::Main;play.row=play.hasSave?1:0;
-                        transition=-1;play.roomFade=0;requestedMode=telemetry.settings.mode=rs::ViewMode::Normal;continue;
+                        transition=fallTime=-1;play.roomFade=play.fallFade=0;requestedMode=telemetry.settings.mode=rs::ViewMode::Normal;continue;
                     }
                 }
             }
@@ -417,7 +417,7 @@ int main(int argc, char **argv) {
             // Tab and F11 are reserved window controls. Widgets own ordinary
             // shortcuts while editing; captured gameplay always owns look and movement.
             if(story && ready && !play.paused && input.pressed(rs::Action::Help))campaign.requestHint(glfwGetTime());
-            const bool activeRoom=!story || (transition<0 && !campaign.ended());
+            const bool activeRoom=!story || (transition<0 && fallTime<0 && !campaign.ended());
             const bool shortcuts =
                 activeRoom && !play.paused && !benchmark && (input.captured() || !telemetry.wantsKeyboard());
             constexpr rs::Action viewActions[] = {rs::Action::Normal, rs::Action::Wire, rs::Action::Thermal, rs::Action::Xray, rs::Action::Depth};
@@ -523,7 +523,10 @@ int main(int argc, char **argv) {
                 if(ready && activeRoom){
                     if(story && !lab.traversal.platforms.empty()){camera.flying=false;jump=false;}
                     physics.character(camera,input,float(tick),jump,telemetry.settings.headBob);
-                    if(story)lab.crossGate(camera.previous,camera.current);
+                    if(story){
+                        lab.crossGate(camera.previous,camera.current);
+                        if(!lab.traversal.platforms.empty() && camera.current.y<lab.traversal.fallY && fallTime<0)fallTime=0;
+                    }
                 }
                 if(ready){
                     physics.step(float(tick));const auto &data=physics.stats;
@@ -538,6 +541,15 @@ int main(int argc, char **argv) {
                 accumulator -= tick;
             }
 
+            if(story && !play.paused && fallTime>=0){
+                float before=fallTime;fallTime+=float(elapsed);
+                play.fallFade=glm::smoothstep(0.f,.17f,fallTime)*(1.f-glm::smoothstep(.22f,.53f,fallTime));
+                if(before<.17f && fallTime>=.17f){
+                    camera.previous=camera.current=lab.traversal.platforms.at(lab.traversal.safePlatform).spawn;
+                    physics.warpPlayer(camera.current);camera.previousBob=camera.currentBob=0;input.discardEdges();
+                }
+                if(fallTime>=.53f){fallTime=-1;play.fallFade=0;}
+            }
             glm::vec3 eye = glm::mix(camera.previous, camera.current, float(accumulator / tick));
             eye.y+=glm::mix(camera.previousBob,camera.currentBob,float(accumulator/tick));
             auto view =
@@ -614,7 +626,7 @@ int main(int argc, char **argv) {
                             display.mode=requestedMode=rs::ViewMode::Normal;display.dissolve=0;
                             switchedRoom=true;input.discardEdges();continue;
                         }
-                        if(transition>=1.02f){transition=-1;play.roomFade=0;}
+                        if(transition>=1.02f){transition=fallTime=-1;play.roomFade=play.fallFade=0;}
                     }
                 }
                 if(savedRevision!=campaign.version()){
@@ -644,7 +656,7 @@ int main(int argc, char **argv) {
             }
             if (now >= play.hintEnd)
                 play.hint = -1;
-            if ((ready || play.loading) && !benchmark && (play.hud || play.paused || play.roomFade>0 || (story && campaign.ended())))
+            if ((ready || play.loading) && !benchmark && (play.hud || play.paused || play.roomFade>0 || play.fallFade>0 || (story && campaign.ended())))
                 editHud.draw(width, height, lab, input.captured(), physics.holding(),
                              glm::perspectiveRH_ZO(glm::radians(telemetry.settings.fov),
                                                    float(width) / height, 150.f, .05f) *

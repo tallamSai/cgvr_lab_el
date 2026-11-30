@@ -80,6 +80,7 @@ void GeometryLab::press(size_t index,ViewMode mode){
     }
 }
 void GeometryLab::resetRoom(){
+    traversal.safePlatform=0;
     selected=transaction=aimed=pressTarget=previewSocket=-1;
     travel=dragSign=0;entry=nullptr;stroke=brush=help=morphHeld=canInsert=false;
     wheelResidual=matchFlash=deniedTime=0;observed={};checkMatches=true;

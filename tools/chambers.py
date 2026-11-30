@@ -300,7 +300,7 @@ def void_chamber():
                 m.face([bands[b][j],bands[b+1][n],bands[b][n]],'obsidian')
         m.face(bands[0],'obsidian');m.face(bands[-1][::-1],'titanium')
     for sign in [-1,1]:
-        for j,(height,dist) in enumerate([(.19,.89),(.37,.29)]):
+        for j,(height,dist) in enumerate([(.19,.89),(.37,.33)]):
             center=[0,height*.5,sign*(1.64+dist)]
             size=[1.08,height,.60]
             m.box(center,size,'titanium')

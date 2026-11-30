@@ -12,7 +12,7 @@ struct PlayOptions {
     bool invert = false, automatic = true, hints = true, paused = false, recapture = false;
     int cap = 90, seen = 0, row = 0, hint = -1;
     double hintEnd = 0;
-    float roomFade=0;
+    float roomFade=0,fallFade=0;
     bool hud=true;
     const char *toast=nullptr;
     double toastEnd=0;

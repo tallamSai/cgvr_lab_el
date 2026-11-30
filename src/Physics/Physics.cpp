@@ -635,6 +635,7 @@ void Physics::character(Camera &camera, const Controls &input, float dt, bool ju
     float desired = bob && grounded ? .018f * std::min(1.f, speed / 2.4f) * std::sin(p->bobPhase) : 0.f;
     camera.currentBob += std::min(1.f, dt * 14.f) * (desired - camera.currentBob);
     camera.current = gv(c.GetPosition()) + glm::vec3(0, 1.65f, 0);
+    if(c.GetGroundState()==CharacterBase::EGroundState::OnGround)p->lab->traversal.recordLanding(gv(c.GetPosition()));
     p->characterMs =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - characterStart).count();
 }

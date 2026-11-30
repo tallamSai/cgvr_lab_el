@@ -210,3 +210,4 @@ Room 2 High, fixed 1080p Normal view on AC. Times in ms. Toggle columns give dis
 - G7A 0. Confirmed clean main at e047fe0.
 - G7A 1. Standalone 9 x 12 m chamber with two polished decks, shaft, elevated ribs, faceted suspended debris, four lights and an emissive aperture with procedural aurora, nebula and starfield. Existing CC0 BC trim reused.
 - G7A 2. Added the five transit props/objects and a 3.28 m Z-axis bridge seat between stepped docks. The stabilizer receives the cylinder and cell. Portal entry is a powered, finite elliptical crossing consumed by the JSON campaign. The traversal chamber uses Walk for the crossing.
+- G7A 3. Room 3 records the last grounded deck and returns the player there under a short fade after falling. Puzzle bodies use the existing bounded respawn. All seven objectives have three hints and the dock markers identify the crossing.

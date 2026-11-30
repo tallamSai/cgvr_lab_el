@@ -160,6 +160,7 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
         }
     }
     if(lab.campaign && !play.paused){
+        if(play.fallFade>0)glyph[count++]={0,0,-9,int(play.fallFade*255)};
         if(play.roomFade>0 || lab.campaign->ended()){
             float opacity=lab.campaign->ended()?1.f:play.roomFade;
             glyph[count++]={0,0,-9,int(opacity*255)};
