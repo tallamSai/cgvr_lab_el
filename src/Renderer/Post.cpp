@@ -61,6 +61,7 @@ void Post::composite(GLuint program, int mode) {
 }
 GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &rig, const glm::mat4 &p,
                    const glm::mat4 &v, const glm::mat4 &spotVP, int w, int h, PassTimers &timers) {
+    displayBloom=0;
     boundProgram = 0;
     width = w;
     height = h;
@@ -91,6 +92,8 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     glBindTextureUnit(1, t.depth());
     glBindTextureUnit(2, t.normal());
     glBindTextureUnit(3, t.specular());
+    const bool boilerHigh=rig.look.window==2 && s.preset==2;
+    glProgramUniform1i(ssr,8,boilerHigh);
     if (s.ssr && s.ibl && s.preset > 0) {
         depthTiles.size((w+7)/8,(h+7)/8);run(tileDepthProgram,depthTiles);
         glBindTextureUnit(14,depthTiles.id);
@@ -149,7 +152,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     timers.mark(11);
     lastTime = now;
     if (s.bloom) {
-        int levels = 3 + s.preset;
+        int levels = boilerHigh?4:3+s.preset;
         GLuint source = current;
         for (int i = 0; i < levels; i++) {
             down[i].size(std::max(1, w >> (i + 1)), std::max(1, h >> (i + 1)));
@@ -165,7 +168,8 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
             source = up[i].id;
         }
         glBindTextureUnit(4, source);
-        composite(bloom, 3);
+        if(boilerHigh && s.mode==ViewMode::Normal)displayBloom=source;
+        else composite(bloom, 3);
     }
     timers.mark(12);
     uniformStream.submitted();

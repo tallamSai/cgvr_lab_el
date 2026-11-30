@@ -20,6 +20,30 @@ void Targets::resize(int w, int h, int n) {
     height = h;
     samples = n;
     glCreateFramebuffers(1, &fb);
+    // Direct single-sample MRTs can be sampled by post after detaching the draw FBO.
+    // Depth and all three colour outputs refer to the same surface at silhouettes.
+    if(!n){
+        const GLenum formats[]={GL_RGBA16F,GL_DEPTH_COMPONENT32F,GL_RGBA16F,GL_RGBA16F};
+        const int slots[]={2,3,5,7};
+        const GLenum attachments[]={GL_COLOR_ATTACHMENT0,GL_DEPTH_ATTACHMENT,GL_COLOR_ATTACHMENT1,GL_COLOR_ATTACHMENT2};
+        for(int i=0;i<4;++i){
+            auto &tex=textures[slots[i]];
+            glCreateTextures(GL_TEXTURE_2D,1,&tex);
+            glTextureStorage2D(tex,1,formats[i],w,h);
+            glTextureParameteri(tex,GL_TEXTURE_MIN_FILTER,i==0?GL_LINEAR:GL_NEAREST);
+            glTextureParameteri(tex,GL_TEXTURE_MAG_FILTER,i==0?GL_LINEAR:GL_NEAREST);
+            glTextureParameteri(tex,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+            glTextureParameteri(tex,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+            glNamedFramebufferTexture(fb,attachments[i],tex,0);
+        }
+        glCreateTextures(GL_TEXTURE_2D,1,&stencilDepth);
+        glTextureStorage2D(stencilDepth,1,GL_DEPTH32F_STENCIL8,w,h);
+        glTextureParameteri(stencilDepth,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+        glTextureParameteri(stencilDepth,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+        xrayActive=false;
+        const GLenum buffers[]={GL_COLOR_ATTACHMENT0,GL_COLOR_ATTACHMENT1,GL_COLOR_ATTACHMENT2};
+        glNamedFramebufferDrawBuffers(fb,3,buffers);checkFramebuffer(fb);return;
+    }
     // Even the one-sample preset uses the same resolve path and linear float formats.
     glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 2, textures);
     glTextureStorage2DMultisample(textures[0], n, GL_RGBA16F, w, h, GL_TRUE);
@@ -58,7 +82,7 @@ void Targets::resize(int w, int h, int n) {
 void Targets::begin(bool xray) {
     if (xray != xrayActive) {
         glNamedFramebufferTexture(fb, GL_STENCIL_ATTACHMENT, xray ? stencilDepth : 0, 0);
-        glNamedFramebufferTexture(fb, GL_DEPTH_ATTACHMENT, xray ? stencilDepth : textures[1], 0);
+        glNamedFramebufferTexture(fb, GL_DEPTH_ATTACHMENT, xray ? stencilDepth : (samples?textures[1]:textures[3]), 0);
         xrayActive = xray;
     }
     glBindFramebuffer(GL_FRAMEBUFFER, fb);
@@ -71,6 +95,7 @@ void Targets::begin(bool xray) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 void Targets::resolve(){
+    if(!samples){glBindFramebuffer(GL_FRAMEBUFFER,0);return;}
     const GLuint source[]={textures[0],xrayActive ? stencilDepth : textures[1],textures[4],textures[6]};
     glBindTextures(0,4,source);glUseProgram(resolver);
     const GLuint dest[]={textures[2],textures[3],textures[5],textures[7]};

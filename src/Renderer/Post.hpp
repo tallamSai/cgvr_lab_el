@@ -36,6 +36,7 @@ class Post {
     void composite(GLuint program, int mode = 0);
 
   public:
+    GLuint displayBloom=0;
     explicit Post(const std::filesystem::path &);
     ~Post();
     GLuint apply(const Targets &, const RenderSettings &, const Lighting &, const glm::mat4 &,

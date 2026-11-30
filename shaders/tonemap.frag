@@ -30,6 +30,22 @@ layout(location=10) uniform float renderScale;
 layout(location=11) uniform vec3 roomGrade;
 layout(location=12) uniform float vignetteAspect;
 layout(location=13) uniform vec4 vent;
+layout(location=14) uniform bool edgeAA;
+layout(binding=13) uniform sampler2D bloomMip;
+layout(location=15) uniform vec3 bloomTint;
+layout(location=16) uniform bool displayBloom;
+vec3 filterEdge(vec2 q,vec3 centre){
+    // A short, contrast-limited edge search in HDR. Smooth areas take the
+    // centre tap unchanged, thin highlights keep at least half their energy.
+    vec2 d=1./textureSize(hdr,0);
+    vec4 l=textureGather(hdr,q,1);
+    float lo=min(min(l.x,l.y),min(l.z,l.w)),hi=max(max(l.x,l.y),max(l.z,l.w));
+    if(hi-lo<max(.035,.14*hi))return centre;
+    vec2 tangent=vec2(l.w+l.z-l.x-l.y,l.y+l.z-l.x-l.w);
+    tangent/=max(max(abs(tangent.x),abs(tangent.y)),.0001);
+    vec3 pair=.5*(texture(hdr,q+.48*d*tangent).rgb+texture(hdr,q-.48*d*tangent).rgb);
+    return mix(centre,pair,.72);
+}
 void shade() {
     if(viewMode==4){ color=vec4(depthDisplay(),1); return; }
     vec2 radial = 2. * uv - 1., shift = radial * dot(radial, radial) * lens.z / vec2(textureSize(hdr, 0));
@@ -37,9 +53,10 @@ void shade() {
     if(vent.z>0.){
         vec2 r=(uv-vent.xy)/vent.z;
         float strength=1.-smoothstep(.15,1.,dot(r,r));
-        lookup.x+=strength*.00085*sin(uv.y*153.+vent.w*4.1);
+        if(strength>0.)lookup.x+=strength*.00085*sin(uv.y*153.+vent.w*4.1);
     }
     vec3 x = texture(hdr, lookup).rgb;
+    if(edgeAA)x=filterEdge(lookup,x);
     if(renderScale<.999){
         vec2 d=1./vec2(textureSize(hdr,0));
         vec3 blur=(texture(hdr,uv+vec2(d.x,0)).rgb+texture(hdr,uv-vec2(d.x,0)).rgb+
@@ -50,6 +67,7 @@ void shade() {
         x.r = texture(hdr, clamp(uv + shift, 0., 1.)).r;
         x.b = texture(hdr, clamp(uv - shift, 0., 1.)).b;
     }
+    if(displayBloom)x+=texture(bloomMip,lookup).rgb*(.028*bloomTint);
     if(viewMode==0)x*=mix(vec3(1),roomGrade,float(lens.w>0.));
     x *= exp2(ev) * (autoEV != 0 ? exposure : 1.);
     if (debugMap == 1) {

@@ -61,6 +61,7 @@ vec3 cityWindow(){
     result+=.11*exp(-100.*drop.x*drop.x-17.*drop.y*drop.y)*step(.67,seed);
     return result;
 }
+layout(location=58) uniform bool efficientShadows;
 const float pi=3.14159265;
 float visibility(int i,vec3 geom,vec3 l,float distanceToLight){
     // Receiver offset follows the geometric normal. Its scale tracks a shadow texel in world
@@ -76,6 +77,17 @@ float visibility(int i,vec3 geom,vec3 l,float distanceToLight){
         vec4 clip=(auxiliary?auxiliaryVP[layer]:spotVP)*vec4(receiver,1);if(clip.w<=0.)return 1.;
         vec3 q=clip.xyz/clip.w;q.xy=q.xy*.5+.5;
         if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return 1.;
+        if(efficientShadows){
+            // Four hardware bilinear comparisons cover the 3x3 neighbourhood.
+            // Offsets at 2/3 texel give the centre and outer texels equal weight
+            // at texel centres, preserving the original penumbra footprint.
+            float sum=0.;
+            for(int k=0;k<4;++k){
+                vec2 tap=q.xy+(vec2(k&1,k>>1)*2.-1.)*(2./3.)*texel;
+                sum+=auxiliary?texture(auxiliaryDepth,vec4(tap,float(layer),q.z-.000002)):texture(spotDepth,vec3(tap,q.z-.000002));
+            }
+            return .25*sum;
+        }
         float sum=0.;for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x)
             sum+=auxiliary?texture(auxiliaryDepth,vec4(q.xy+vec2(x,y)*texel,float(layer),q.z-.000002)):texture(spotDepth,vec3(q.xy+vec2(x,y)*texel,q.z-.000002));
         return sum/9.;

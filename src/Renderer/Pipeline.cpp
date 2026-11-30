@@ -203,6 +203,7 @@ void Pipeline::materials(Preview &preview, const RenderSettings &s, glm::vec3 ey
                          bool room) {
     auto p = preview.materialProgram();
     glProgramUniform4f(p,55,float(glfwGetTime()),float(rig.look.window),float(s.tier),float(!s.furnace)+2.f*float(!s.wetFloor));
+    glProgramUniform1i(p,58,rig.look.window==2 && s.preset==2);
     glProgramUniform3fv(p,56,1,glm::value_ptr(rig.look.surface));
     glProgramUniform3fv(p,57,1,glm::value_ptr(rig.look.emission));
     glBindSampler(6, compareSampler);
@@ -275,7 +276,8 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         timers.pollReady([&](int tag,double ms){if(tag==quality())governor.observe(s,now,ms);});
     }
     w=std::max(1,int(std::round(w*s.renderScale)));h=std::max(1,int(std::round(h*s.renderScale)));
-    targets.resize(w, h, governor.sceneSamples(s));
+    const bool boilerHigh=rig.look.window==2 && s.preset==2;
+    targets.resize(w,h,boilerHigh?0:governor.sceneSamples(s));
     resizeShadows(res[s.preset]);
     dynamicFaces |= preview.consumeCasterChanges(rig);
     if(dynamicFaces & 128) shadowDirty=3;
@@ -375,6 +377,11 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindSampler(0, 0);
     glUseProgram(tone);
     if (s.mode != ViewMode::Normal) glBindTextureUnit(1, targets.depth());
+    const bool displayBloom=boilerHigh && s.mode==ViewMode::Normal && loaded && !s.shadowView && !ui.channel && s.bloom && post.displayBloom;
+    glBindTextureUnit(13,displayBloom?post.displayBloom:0);glBindSampler(13,0);
+    glProgramUniform3fv(tone,15,1,glm::value_ptr(rig.look.bloom));
+    glProgramUniform1i(tone,16,displayBloom);
+    glProgramUniform1i(tone,14,boilerHigh && s.msaa && s.mode==ViewMode::Normal && !s.shadowView && !ui.channel);
     glProgramUniform1f(tone, 10, s.renderScale);
     glProgramUniform1f(tone, 9, s.dissolve);
     if(s.mode != ViewMode::Normal)glProgramUniform2f(tone, 7, p[3][2], p[2][2]);
