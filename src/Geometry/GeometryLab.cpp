@@ -412,11 +412,14 @@ bool GeometryLab::playerWheel(float ticks){
         value=goal;matchFlash=.8f;
     }
     if(tool==EditTool::Resize)dims=glm::vec3(value);else dims[k]=value;
-    return o.shape.resize(dims);
+    bool changed=o.shape.resize(dims);
+    if(changed && campaign)++campaign->stats.reshapes;
+    return changed;
 }
 void GeometryLab::cyclePuzzleShape(){
     if(!morphAllowed())return;
     auto &o=objects[selected];
+    if(campaign)++campaign->stats.reshapes;
     o.shape.setShape(o.shape.targetShape()==Shape::Cube?sockets[o.socket].shape:Shape::Cube);
 }
 void GeometryLab::scripted(double seconds) {

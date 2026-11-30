@@ -328,6 +328,7 @@ def void_chamber():
     lamp(level,[1.86,2.65,-3.94],[.82,.21,1],29)
     lamp(level,[2.89,4.13,-1.71],[.16,.60,1],91,[-.41,-.87,-.11])
     lamp(level,[-3.44,3.11,-3.78],[1,.22,.62],54,[.64,-.7,-.16])
+    level['lights'].insert(1,dict(type='point',position=[0,1.53,-4.15],color=[.30,.43,1],range=5,intensity=37,aperture=True))
     return level
 
 def art_direction(room,level):

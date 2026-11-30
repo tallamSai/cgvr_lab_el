@@ -52,6 +52,26 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
         glyph[count++]={0,0,-9,225};
         label(w/2-65,h/2-16,"REALITY SHIFT",1);
         label(w/2-115,h/2+12,"Preparing chamber systems");
+    }else if(play.paused && (play.page==PlayOptions::Page::Ending || play.page==PlayOptions::Page::Credits)){
+        glyph[count++]={0,0,-9,211};
+        int x=(w-play.menuWidth)/2,y=play.menuY(h),top=y-180;
+        if(play.page==PlayOptions::Page::Ending){
+            label(x+24,top,"YOU ESCAPED",1);
+            unsigned seconds=unsigned(play.result.seconds);
+            char text[64];std::snprintf(text,sizeof(text),"Time taken     %u min %02u sec",seconds/60,seconds%60);
+            label(x+24,top+44,text);
+            std::snprintf(text,sizeof(text),"Hints used     %u",play.result.hints);label(x+24,top+69,text);
+            std::snprintf(text,sizeof(text),"Reshapes       %u",play.result.reshapes);label(x+24,top+94,text);
+        }else{
+            label(x-50,top-36,"CREDITS",1);
+            const char *lines[]={"Reality Shift   /   Environment and hardware","Quaternius   /   Modular Sci-Fi MegaKit (CC0)",
+                "ambientCG   /   Lennart Demes (CC0)","Poly Haven (CC0)   /   Rob Tuytel, Charlotte Baglioni,",
+                "Dimitrios Savva, Jarod Guest and Sergej Majboroda","C++17 / OpenGL / GLSL / GLFW / GLAD / GLM",
+                "Assimp / stb / Jolt / miniaudio / Dear ImGui","CMake / Ninja / MSVC / Python"};
+            for(int k=0;k<8;++k)label(x-50,top-4+23*k,lines[k]);
+        }
+        for(int i=0;i<play.rows();++i){panel(x,y+50+i*play.rowHeight,play.menuWidth,22);
+            label(x+16,y+53+i*play.rowHeight,play.rowName(i),i==play.row?1:0);}
     }else if(play.paused){
         int x=(w-play.menuWidth)/2,y=play.menuY(h);
         panel(x,y,play.menuWidth,play.rows()*play.rowHeight+98);
@@ -161,13 +181,9 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
     }
     if(lab.campaign && !play.paused){
         if(play.fallFade>0)glyph[count++]={0,0,-9,int(play.fallFade*255)};
-        if(play.roomFade>0 || lab.campaign->ended()){
-            float opacity=lab.campaign->ended()?1.f:play.roomFade;
-            glyph[count++]={0,0,-9,int(opacity*255)};
-        }
+        if(play.roomFade>0)glyph[count++]={0,0,-9,int(play.roomFade*255)};
         if(lab.campaign->ended()){
-            label(w/2-65,h/2-15,"ESCAPE COMPLETE",1);
-            label(w/2-85,h/2+9,"Esc opens the menu");
+            // The crossing fade hands control to the ending menu at full opacity.
         }else if(play.roomFade>.97f){
             auto room=lab.campaign->label();label(w/2-int(std::strlen(room))*5,h/2,room);
         }else if(play.roomFade<=0 && play.hud){

@@ -40,7 +40,8 @@ public:
     bool allowsBody(std::string_view socket)const;
     void update();
     void restore(Checkpoint point);
-    Checkpoint position()const{return {room,step,finished};}
+    RunStats stats{};
+    Checkpoint position()const{return {room,step,finished,stats};}
     void requestHint(double now);
     const char *hint(double now)const{return now<hintUntil?hintText:nullptr;}
     int roomIndex()const{return room;}

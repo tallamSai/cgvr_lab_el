@@ -86,6 +86,7 @@ void Campaign::observe(ViewMode mode,std::string_view subject){
 }
 void Campaign::requestHint(double now){
     if(finished || now<nextHint)return;
+    ++stats.hints;
     hintText=current().hints[hintLevel].c_str();
     hintLevel=std::min(2,hintLevel+1);nextHint=now+20.;hintUntil=now+9.;
 }
@@ -95,7 +96,7 @@ void Campaign::apply(const Step &completed){
 void Campaign::restore(Checkpoint point){
     if(point.room<0 || point.room>=int(rooms.size()) || point.step<0 ||
        point.step>=int(rooms[point.room].steps.size()) || (point.end && point.room+1!=int(rooms.size())))point={};
-    room=point.room;step=point.step;finished=point.end;pending=false;hintLevel=0;hintUntil=nextHint=0;
+    stats=point.stats;room=point.room;step=point.step;finished=point.end;pending=false;hintLevel=0;hintUntil=nextHint=0;
     lab->resetRoom();
     auto &steps=rooms[room].steps;
     for(auto &s:steps)for(auto &c:s.all){c.seen=false;c.progress=0;}
@@ -134,5 +135,6 @@ void Campaign::update(){
         else ++room;
     }
     lab->events.emit(s.emit,-1);
+    if(lab->traversal.power>=0 && std::any_of(s.signals.begin(),s.signals.end(),[&](auto sig){return sig.first==lab->traversal.power && sig.second;}))lab->events.emit("PORTAL_HUM_START",-1);
 }
 }

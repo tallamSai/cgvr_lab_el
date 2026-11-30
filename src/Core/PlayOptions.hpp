@@ -1,4 +1,5 @@
 #pragma once
+#include "Puzzle/Checkpoint.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -20,14 +21,17 @@ struct PlayOptions {
     static float hudScale(int width,int height){return std::clamp(std::min(width/1280.f,height/720.f),.65f,2.5f);}
 
     static constexpr int caps[] = {0, 60, 90, 120, 144};
-    enum class Page { Main, Pause, Settings };
+    enum class Page { Main, Pause, Settings, Ending, Credits };
     Page page=Page::Pause,backPage=Page::Pause;
     bool loading=false,hasSave=false;
     int preset=2,master=100,sfx=100,music=75;
-    int rows()const{return page==Page::Settings?12:4;}
+    bool completed=false;RunStats result{};
+    int rows()const{if(page==Page::Ending)return 2;if(page==Page::Credits)return 1;return page==Page::Settings?12:4;}
     static constexpr int menuWidth=400,rowHeight=23;
-    int menuY(int h)const{return std::max(4,(h-(rows()*rowHeight+98))/2);}
+    int menuY(int h)const{if(page==Page::Ending || page==Page::Credits)return h/2+65;return std::max(4,(h-(rows()*rowHeight+98))/2);}
     const char *rowName(int n)const{
+        if(page==Page::Ending)return n?"Credits":"Main Menu";
+        if(page==Page::Credits)return "Back";
         static constexpr const char *mainMenu[]={"New Game","Continue","Settings","Quit"};
         static constexpr const char *pauseMenu[]={"Resume","Restart Room","Settings","Main Menu"};
         static constexpr const char *settings[]={"Graphics preset","Auto quality","Frame cap","Field of view",
@@ -82,6 +86,7 @@ struct PlayOptions {
             automatic = j.value("autoQuality", true);
             preset=std::clamp(j.value("preset",preset),0,3);master=std::clamp(j.value("master",100),0,100);
             sfx=std::clamp(j.value("sfx",100),0,100);music=std::clamp(j.value("music",75),0,100);
+            completed=j.value("completed",false);
             hud=j.value("hud",true);
             hints = j.value("hints", true);
             seen = j.value("seenHints", 0) & 7;
@@ -100,7 +105,7 @@ struct PlayOptions {
                                                    : nlohmann::json::object();
             j["play"] = {{"sensitivity", sensitivity}, {"invertY", invert}, {"fov", fov},
                          {"autoQuality", automatic},   {"cap", cap},        {"hints", hints},
-                         {"master",master},{"sfx",sfx},{"music",music},{"preset",preset},{"hud",hud},{"seenHints", seen}};
+                         {"master",master},{"sfx",sfx},{"music",music},{"preset",preset},{"completed",completed},{"hud",hud},{"seenHints", seen}};
             std::ofstream out(temp);
             out.exceptions(std::ios::badbit | std::ios::failbit);
             out << j.dump(2) << '\n';

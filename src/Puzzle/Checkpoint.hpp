@@ -4,7 +4,8 @@
 #include <condition_variable>
 #include <thread>
 namespace rs {
-struct Checkpoint {int room=0,step=0;bool end=false;};
+struct RunStats {double seconds=0;unsigned hints=0,reshapes=0;};
+struct Checkpoint {int room=0,step=0;bool end=false;RunStats stats{};};
 class CheckpointFile {
     std::filesystem::path file;
     std::mutex mutex;

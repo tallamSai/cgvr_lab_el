@@ -249,7 +249,7 @@ int main(int argc, char **argv) {
         rs::EditHud editHud(root);
         std::unique_ptr<rs::CheckpointFile> checkpoint;
         uint64_t savedRevision=0;
-        float transition=-1,fallTime=-1;
+        float transition=-1,fallTime=-1,endTime=0;
         bool switchedRoom=false;
         rs::Checkpoint destination{};
         std::unique_ptr<rs::DoorAudio> doorAudio;
@@ -332,7 +332,7 @@ int main(int argc, char **argv) {
             next.physics.warpPlayer(camera.current);camera.yaw=next.campaign.yaw();camera.pitch=next.campaign.pitch();
             next.lab.update(next.preview,0);savedRevision=next.campaign.version();
             destination=next.campaign.position();checkpoint->save(destination);play.hasSave=true;
-            transition=fallTime=-1;play.roomFade=play.fallFade=0;requestedMode=telemetry.settings.mode=rs::ViewMode::Normal;
+            transition=fallTime=-1;endTime=0;play.roomFade=play.fallFade=0;requestedMode=telemetry.settings.mode=rs::ViewMode::Normal;
             play.paused=false;play.toast=nullptr;input.capture(true);input.discardEdges();accumulator=0;
         };
         while (!glfwWindowShouldClose(w) && (!limit || rendered < stopFrame)) {
@@ -364,8 +364,9 @@ int main(int argc, char **argv) {
                 input.capture(!play.paused && play.recapture);
                 input.discardEdges();
             };
-            if(escape && ready){
-                if(play.paused && play.page==Page::Settings){play.page=play.backPage;play.row=2;}
+            if(escape && ready && (!story || !campaign.ended() || play.paused)){
+                if(play.page==Page::Credits){play.page=Page::Ending;play.row=1;}
+                else if(play.paused && play.page==Page::Settings){play.page=play.backPage;play.row=2;}
                 else if(!play.paused){play.page=Page::Pause;togglePause();}
                 else if(play.page==Page::Pause)togglePause();
             }
@@ -395,17 +396,22 @@ int main(int argc, char **argv) {
                         telemetry.cap=play.cap;if(doorAudio)doorAudio->volume(play.master*play.sfx*.0001f);
                     }
                 }else if(enter){
-                    if(play.row==2){play.backPage=play.page;play.page=Page::Settings;play.row=0;}
+                    if(play.page==Page::Credits){play.page=Page::Ending;play.row=1;}
+                    else if(play.page==Page::Ending){
+                        if(play.row==1){play.page=Page::Credits;play.row=0;}
+                        else{active=0;play.page=Page::Main;play.row=0;play.roomFade=0;play.hasSave=false;continue;}
+                    }
+                    else if(play.row==2){play.backPage=play.page;play.page=Page::Settings;play.row=0;}
                     else if(play.page==Page::Main){
                         if(play.row==3)break;
                         if(play.row==0 || (play.row==1 && play.hasSave)){
                             beginPlay(play.row==0?rs::Checkpoint{}:destination);continue;
                         }
                     }else if(play.row==0)togglePause();
-                    else if(play.row==1 && story){beginPlay({active,0,false});continue;}
+                    else if(play.row==1 && story){beginPlay({active,0,false,campaign.stats});continue;}
                     else if(play.row==3){
                         if(!story)break;
-                        destination=campaign.position();active=0;play.page=Page::Main;play.row=play.hasSave?1:0;
+                        destination=campaign.position();checkpoint->save(destination);active=0;play.page=Page::Main;play.row=play.hasSave?1:0;
                         transition=fallTime=-1;play.roomFade=play.fallFade=0;requestedMode=telemetry.settings.mode=rs::ViewMode::Normal;continue;
                     }
                 }
@@ -497,7 +503,7 @@ int main(int argc, char **argv) {
                     if(story){
                         destination=checkpoint->read();
                         if(destination.room<0 || destination.room>=int(resident.size()))destination={};
-                        play.hasSave=std::filesystem::exists(root/"campaign.save");
+                        play.hasSave=!destination.end && std::filesystem::exists(root/"campaign.save");
                         play.row=play.hasSave?1:0;play.loading=false;active=0;
                         previous=glfwGetTime();accumulator=0;
                         continue;
@@ -611,7 +617,16 @@ int main(int argc, char **argv) {
             if(story && ready && !play.paused){
                 {
                     int oldRoom=campaign.roomIndex();
+                    if(transition<0 && !campaign.ended())campaign.stats.seconds+=elapsed;
                     if(transition<0)campaign.update();
+                    if(campaign.ended()){
+                        endTime+=float(elapsed);play.roomFade=glm::smoothstep(0.f,.55f,endTime);
+                        if(endTime>=.55f){
+                            play.result=campaign.stats;play.page=Page::Ending;play.paused=true;play.row=0;
+                            play.completed=true;play.hasSave=false;destination=campaign.position();
+                            checkpoint->save(destination);play.save(settingsFile);input.capture(false);input.discardEdges();
+                        }
+                    }
                     if(campaign.roomIndex()!=oldRoom){transition=0;switchedRoom=false;}
                     if(transition>=0){
                         transition+=float(elapsed);
@@ -642,6 +657,7 @@ int main(int argc, char **argv) {
                 bench.morphMaxSeconds=std::max(bench.morphMaxSeconds,cost);
                 if(uploaded){bench.morphActiveSeconds+=cost;++bench.morphFrames;}
             }
+            pipeline.powerAperture(lab.traversal.power>=0 && lab.props.signals[lab.traversal.power]);
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             if(onPath){bench.peakTier=std::max(bench.peakTier,telemetry.settings.tier);bench.minScale=std::min(bench.minScale,telemetry.settings.renderScale);}
             const double overlayStart = profile ? glfwGetTime() : 0;
@@ -709,6 +725,7 @@ int main(int argc, char **argv) {
                              ready && rendered > warmup, glfwGetWindowAttrib(w, GLFW_FOCUSED) != 0,
                              telemetry.lastSceneGpuMs());
         }
+        if(story && ready && (!play.paused || play.page==Page::Pause || (play.page==Page::Settings && play.backPage==Page::Pause)))checkpoint->save(resident[active]->campaign.position());
         if (!benchmark && !errors.load()) {
             play.cap = telemetry.cap;
             play.automatic = telemetry.settings.governor;

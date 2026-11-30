@@ -46,6 +46,7 @@ Pipeline::Pipeline(const std::filesystem::path &root)
     cull = loadCompute(s / "cull.comp");
     depthProgram = loadProgram(s / "shadow.vert", s / "shadow.frag");
     tone = loadProgram(s / "fullscreen.vert", s / "tonemap.frag");
+    apertureProgram=loadProgram(s/"aperture.vert",s/"aperture.frag");
     atmosphere=loadProgram(s/"atmosphere.vert",s/"atmosphere.frag");
     sky = loadProgram(s / "fullscreen.vert", s / "probe-sky.frag");
     glCreateVertexArrays(1, &vao);
@@ -62,7 +63,7 @@ Pipeline::~Pipeline() {
     glDeleteTextures(1, &lut);
     glDeleteQueries(1, &shadowQuery);
     glDeleteSamplers(1, &compareSampler);
-    for (auto p : {cull, depthProgram, tone, sky,atmosphere})
+    for (auto p : {cull, depthProgram, tone, sky,atmosphere,apertureProgram})
         glDeleteProgram(p);
     glDeleteVertexArrays(1, &vao);
     GLuint buffers[] = {lightBuffer, tileBuffer};
@@ -75,6 +76,11 @@ void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
     if(bool(rig.auxiliaryCount)!=bool(lights.auxiliaryCount))shadowSize=0;
     rig = lights;governor.setBoiler(rig.look.window==2);
     glNamedBufferSubData(lightBuffer, 0, sizeof(rig.lights), rig.lights.data());
+    apertureLive=false;
+    if(rig.apertureLight>=0){
+        apertureIntensity=rig.lights[rig.apertureLight].colorIntensity.w;
+        apertureLive=true;powerAperture(false);
+    }
     const auto selected = root / "assets" / rig.environment;
     const auto cache = root / "build/ibl-cache";
     for (const auto &entry : std::filesystem::recursive_directory_iterator(root / "assets/environments")) {
@@ -85,6 +91,11 @@ void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
     pendingProbe = true;
     shadowDirty = 3;
     loaded = true;
+}
+void Pipeline::powerAperture(bool powered){
+    if(rig.apertureLight<0 || apertureLive==powered)return;
+    apertureLive=powered;auto light=rig.lights[rig.apertureLight];light.colorIntensity.w=powered?apertureIntensity:0;
+    updateLight(rig.apertureLight,light);
 }
 void Pipeline::updateLight(int index, const Light &light) {
     if (index < 0 || index >= rig.count)
@@ -449,6 +460,16 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindTextureUnit(7, pointMap);
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
+    if(apertureLive && s.mode==ViewMode::Normal && !ui.channel && !s.shadowView){
+        glUseProgram(apertureProgram);matrix(apertureProgram,0,p*v);
+        glProgramUniform3fv(apertureProgram,4,1,glm::value_ptr(rig.aperture));
+        glProgramUniform2fv(apertureProgram,5,1,glm::value_ptr(rig.apertureRadii));
+        glProgramUniform3f(apertureProgram,6,1.f/nativeW,1.f/nativeH,float(glfwGetTime()));
+        glProgramUniform1f(apertureProgram,7,float(s.tier<2));
+        glBindTextureUnit(1,targets.depth());glBindSampler(1,0);
+        glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisable(GL_BLEND);
+    }
     glDisable(GL_FRAMEBUFFER_SRGB);
     preview.drawSockets(p*v,eye,targets.depth(),ui,nativeW,nativeH,s.mode);
     if (shadowPending) {

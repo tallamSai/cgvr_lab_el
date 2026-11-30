@@ -17,7 +17,7 @@ class Pipeline {
     PassTimers timers;
     Lighting rig;
     GLuint cull{}, depthProgram{}, tone{}, sky{}, atmosphere{}, vao{}, lightBuffer{}, tileBuffer{};
-    GLuint lut{},steamFbo{};
+    GLuint lut{},steamFbo{},apertureProgram{};float apertureIntensity=0;bool apertureLive=false;
     Surface steamLayer;
     void drawSteam(const glm::mat4 &,const glm::mat4 &,int,int,int);
     unsigned noiseFrame = 0;
@@ -41,6 +41,7 @@ class Pipeline {
   public:
     explicit Pipeline(const std::filesystem::path &root);
     ~Pipeline();
+    void powerAperture(bool powered);
     void refreshStudio(){pendingProbe=true;shadowDirty=3;dynamicFaces=127;}
     void updateLight(int index, const Light &light);
     void load(const Lighting &, const std::filesystem::path &root);

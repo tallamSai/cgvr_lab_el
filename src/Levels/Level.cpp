@@ -58,7 +58,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         const auto &t=j.at("traversal"), &gate=t.at("exit");auto &out=scene.traversal;
         out.centre=v(gate.at("center"));out.radii={gate.at("radii").at(0).get<float>(),gate.at("radii").at(1).get<float>()};
         out.enterEvent=gate.at("event");out.power=scene.props.slot(gate.at("requires"));
-        out.fallY=t.at("fallY");
+        out.fallY=t.at("fallY");scene.lighting.aperture=out.centre;scene.lighting.apertureRadii=out.radii;
         for(const auto &zone:t.at("platforms"))out.platforms.push_back({v(zone.at("min")),v(zone.at("max")),v(zone.at("spawn"))});
         if(out.platforms.empty() || glm::any(glm::lessThanEqual(out.radii,glm::vec2(0))))throw std::runtime_error("Invalid chamber traversal");
     }
@@ -264,6 +264,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
             throw std::runtime_error("Room exceeds 64 lights");
         const int i = rig.count++;
         auto &l = rig.lights[i];
+        if(light.value("aperture",false))rig.apertureLight=i;
         std::string type = light.at("type");
         int kind = type == "point" ? 0 : type == "spot" ? 1 : type == "directional" ? 2 : -1;
         if (kind < 0)

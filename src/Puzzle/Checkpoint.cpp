@@ -9,7 +9,10 @@ CheckpointFile::~CheckpointFile(){
 }
 Checkpoint CheckpointFile::read()const{
     std::ifstream input(file);Checkpoint p;std::string magic;
-    if(input>>magic>>p.room>>p.step>>p.end && magic=="REALITY_SHIFT_G5E_1")return p;
+    if(input>>magic>>p.room>>p.step>>p.end){
+        if(magic=="REALITY_SHIFT_G5E_1")return p;
+        if(magic=="REALITY_SHIFT_G7_1" && input>>p.stats.seconds>>p.stats.hints>>p.stats.reshapes && p.stats.seconds>=0)return p;
+    }
     return {};
 }
 void CheckpointFile::save(Checkpoint p){
@@ -23,7 +26,7 @@ void CheckpointFile::run(){
          if(!pending && stop)return;
          p=latest;pending=false;}
         std::ofstream out(tmp,std::ios::trunc);
-        out<<"REALITY_SHIFT_G5E_1 "<<p.room<<" "<<p.step<<" "<<p.end<<'\n';out.close();
+        out<<"REALITY_SHIFT_G7_1 "<<p.room<<" "<<p.step<<" "<<p.end<<" "<<p.stats.seconds<<" "<<p.stats.hints<<" "<<p.stats.reshapes<<'\n';out.close();
         if(!out || !MoveFileExW(tmp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))
             std::fprintf(stderr,"Campaign autosave failed (%lu)\n",GetLastError());
     }

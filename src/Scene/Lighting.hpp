@@ -16,6 +16,7 @@ struct RoomLook {
 };
 struct Lighting {
     RoomLook look;
+    glm::vec3 aperture{};glm::vec2 apertureRadii{1};int apertureLight=-1;
     std::array<Light, 64> lights{};
     glm::vec4 pane{}, glass{};
     std::array<int,3> auxiliarySpots{{-1,-1,-1}};
