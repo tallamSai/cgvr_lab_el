@@ -484,7 +484,7 @@ int main(int argc, char **argv) {
                 for(auto &node:scene.nodes)if(node.lod<=0)
                     for(auto mesh:node.meshes)lod0Triangles+=scene.meshes[mesh].indices.size()/3;
                 for(auto &socket:target.lab.socketEntities())lod0Triangles+=scene.meshes[socket.mesh].indices.size()/3;
-                if((levels[prepared]=="room1.json" || levels[prepared]=="room2.json") && lod0Triangles>=45000)
+                if((story || levels[prepared]=="room1.json" || levels[prepared]=="room2.json" || levels[prepared]=="room3.json") && lod0Triangles>=45000)
                     throw std::runtime_error("Room exceeds LOD0 triangle budget");
                 std::printf("lod0_triangles=%zu ",lod0Triangles);
                 size_t cooked=0;for(auto &im:scene.images)cooked+=im.format!=rs::Pixels::Rgba;
@@ -497,6 +497,14 @@ int main(int argc, char **argv) {
                     target.pipeline.render(target.preview,telemetry,width,height,
                         glm::lookAt(spawn,spawn+glm::vec3(0,0,-1),glm::vec3(0,1,0)),spawn,false);
                     target.pipeline.finishDisplay(telemetry);
+                    if(target.lab.traversal.power>=0){
+                        // Warm the powered shader and depth sampling before gameplay. Use the same
+                        // resident targets as the transition, without advancing the campaign.
+                        target.pipeline.powerAperture(true);
+                        target.pipeline.render(target.preview,telemetry,width,height,
+                            glm::lookAt(spawn,target.lab.traversal.centre,glm::vec3(0,1,0)),spawn,false);
+                        target.pipeline.finishDisplay(telemetry);target.pipeline.powerAperture(false);
+                    }
                 }
                 if(++prepared==int(resident.size())){
                     ready=true;glfwSetWindowTitle(w,"REALITY SHIFT");
@@ -636,6 +644,7 @@ int main(int argc, char **argv) {
                             auto &next=*resident.at(active);next.campaign.restore(destination);next.physics.restoreRoom(next.lab);
                             camera.previous=camera.current=next.campaign.spawn();next.physics.warpPlayer(camera.current);
                             camera.yaw=next.campaign.yaw();camera.pitch=next.campaign.pitch();
+                            if(!next.lab.traversal.platforms.empty())camera.flying=false;
                             next.lab.update(next.preview,0.f);checkpoint->save(destination);
                             savedRevision=next.campaign.version();
                             display.mode=requestedMode=rs::ViewMode::Normal;display.dissolve=0;
