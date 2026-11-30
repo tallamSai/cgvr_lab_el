@@ -54,6 +54,14 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
         scene.worldMin=v(j["playBounds"].at("min"));scene.worldMax=v(j["playBounds"].at("max"));
         if(glm::any(glm::greaterThanEqual(scene.worldMin,scene.worldMax)))throw std::runtime_error("Invalid play bounds");
     }
+    if(j.contains("traversal")){
+        const auto &t=j.at("traversal"), &gate=t.at("exit");auto &out=scene.traversal;
+        out.centre=v(gate.at("center"));out.radii={gate.at("radii").at(0).get<float>(),gate.at("radii").at(1).get<float>()};
+        out.enterEvent=gate.at("event");out.power=scene.props.slot(gate.at("requires"));
+        out.fallY=t.at("fallY");
+        for(const auto &zone:t.at("platforms"))out.platforms.push_back({v(zone.at("min")),v(zone.at("max")),v(zone.at("spawn"))});
+        if(out.platforms.empty() || glm::any(glm::lessThanEqual(out.radii,glm::vec2(0))))throw std::runtime_error("Invalid chamber traversal");
+    }
     scene.cameraPitch=glm::clamp(j.value("cameraPitch",0.f),-89.f,89.f);
     scene.camera = v(j.at("camera"));
     auto placement = [&](const nlohmann::json &item) {

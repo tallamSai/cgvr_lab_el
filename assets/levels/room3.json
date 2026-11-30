@@ -18,7 +18,113 @@
       6.2
     ]
   },
-  "props": [],
+  "props": [
+    {
+      "id": "portal",
+      "name": "Transit aperture",
+      "position": [
+        0,
+        0,
+        -4.72
+      ],
+      "temperature": 27,
+      "lodRadius": 1.65
+    },
+    {
+      "id": "stabilizer",
+      "name": "Phase stabilizer",
+      "position": [
+        2.32,
+        0,
+        -3.05
+      ],
+      "wireOnly": true,
+      "temperature": 22,
+      "controls": [
+        {
+          "point": [
+            0.48,
+            0.53,
+            0.18
+          ],
+          "signal": "cell_inserted",
+          "verb": "Insert",
+          "needs": "cell_carried",
+          "consume": "cell_carried",
+          "hideAfter": "cell_inserted",
+          "hintSignal": "cell_hint",
+          "hintText": "Needs cell",
+          "latched": true,
+          "event": "CELL_INSERTED"
+        }
+      ]
+    },
+    {
+      "id": "container",
+      "name": "Sealed transfer case",
+      "position": [
+        -2.36,
+        0,
+        -3.38
+      ],
+      "temperature": 18,
+      "controls": [
+        {
+          "point": [
+            0,
+            0.263,
+            0.384
+          ],
+          "depthOnly": true,
+          "interactable": {
+            "depth": true
+          },
+          "signal": "@release",
+          "verb": "Open",
+          "event": "CONTAINER_TOGGLED"
+        }
+      ]
+    },
+    {
+      "id": "energy_cell",
+      "name": "Field cell",
+      "position": [
+        -2.36,
+        0.16,
+        -3.38
+      ],
+      "temperature": 59,
+      "visibleIn": [
+        "thermal",
+        "xray"
+      ],
+      "xrayReveal": true,
+      "lodRadius": 0.45,
+      "hideAfter": "cell_taken",
+      "controls": [
+        {
+          "point": [
+            0,
+            0.22,
+            0.101
+          ],
+          "signal": "cell_taken",
+          "verb": "Take",
+          "grant": "cell_carried",
+          "hideAfter": "cell_taken",
+          "latched": true,
+          "event": "CELL_TAKEN",
+          "subject": "Field cell"
+        }
+      ],
+      "mountWhen": "cell_inserted",
+      "mountAt": [
+        2.8,
+        0.49,
+        -3.08
+      ]
+    }
+  ],
   "models": [
     {
       "name": "g7_observatory",
@@ -110,10 +216,143 @@
         8.3,
         0.13
       ]
+    },
+    {
+      "name": "Dock tread",
+      "center": [
+        0,
+        0.095,
+        -2.53
+      ],
+      "size": [
+        1.08,
+        0.19,
+        0.6
+      ]
+    },
+    {
+      "name": "Dock tread",
+      "center": [
+        0,
+        0.185,
+        -1.93
+      ],
+      "size": [
+        1.08,
+        0.37,
+        0.6
+      ]
+    },
+    {
+      "name": "Dock tread",
+      "center": [
+        0,
+        0.095,
+        2.53
+      ],
+      "size": [
+        1.08,
+        0.19,
+        0.6
+      ]
+    },
+    {
+      "name": "Dock tread",
+      "center": [
+        0,
+        0.185,
+        1.93
+      ],
+      "size": [
+        1.08,
+        0.37,
+        0.6
+      ]
+    },
+    {
+      "name": "Power coupling",
+      "center": [
+        2.8,
+        0.24,
+        -3.08
+      ],
+      "size": [
+        0.42,
+        0.48,
+        0.42
+      ]
     }
   ],
-  "manipulables": [],
-  "sockets": [],
+  "manipulables": [
+    {
+      "name": "Bridge blank",
+      "position": [
+        -1.33,
+        0.32,
+        2.99
+      ],
+      "dimensions": [
+        0.64,
+        0.64,
+        0.64
+      ],
+      "editTools": "stretchAxis",
+      "stretchAxis": "z",
+      "socket": "Bridge socket",
+      "density": 120
+    },
+    {
+      "name": "Stabilizer core",
+      "position": [
+        1.48,
+        0.25,
+        -2.64
+      ],
+      "dimensions": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "editTools": "morph",
+      "socket": "Stabilizer socket",
+      "density": 120
+    }
+  ],
+  "sockets": [
+    {
+      "name": "Bridge socket",
+      "shape": "cube",
+      "dimensions": [
+        0.64,
+        0.64,
+        3.28
+      ],
+      "position": [
+        0,
+        0.34,
+        0
+      ],
+      "tolerance": 0.002,
+      "requireUse": true
+    },
+    {
+      "name": "Stabilizer socket",
+      "requires": "cell_inserted",
+      "requireUse": true,
+      "shape": "cylinder",
+      "position": [
+        2.32,
+        0.408,
+        -3.05
+      ],
+      "dimensions": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "wireOnly": true
+    }
+  ],
   "strips": [],
   "lights": [
     {
@@ -202,7 +441,59 @@
       "outer": 47
     }
   ],
-  "architectureTriangles": 5851,
+  "traversal": {
+    "exit": {
+      "center": [
+        0,
+        1.48,
+        -4.72
+      ],
+      "radii": [
+        1.11,
+        1.2
+      ],
+      "requires": "portal_active",
+      "event": "PORTAL_ENTERED"
+    },
+    "platforms": [
+      {
+        "min": [
+          -4.32,
+          -0.12,
+          1.85
+        ],
+        "max": [
+          4.32,
+          0.48,
+          5.85
+        ],
+        "spawn": [
+          0,
+          1.65,
+          4.65
+        ]
+      },
+      {
+        "min": [
+          -4.32,
+          -0.12,
+          -5.85
+        ],
+        "max": [
+          4.32,
+          0.48,
+          -1.85
+        ],
+        "spawn": [
+          -0.65,
+          1.65,
+          -2.62
+        ]
+      }
+    ],
+    "fallY": -2.45
+  },
+  "architectureTriangles": 6431,
   "look": {
     "window": "rift",
     "grade": [

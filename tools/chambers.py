@@ -299,6 +299,30 @@ def void_chamber():
                 n=(j+1)%5;m.face([bands[b][j],bands[b+1][j],bands[b+1][n]],'amethyst')
                 m.face([bands[b][j],bands[b+1][n],bands[b][n]],'obsidian')
         m.face(bands[0],'obsidian');m.face(bands[-1][::-1],'titanium')
+    for sign in [-1,1]:
+        for j,(height,dist) in enumerate([(.19,.89),(.37,.29)]):
+            center=[0,height*.5,sign*(1.64+dist)]
+            size=[1.08,height,.60]
+            m.box(center,size,'titanium')
+            solid(level,'Dock tread',center,size)
+        m.box([0,.375,sign*1.77],[.82,.012,.065],'inlay')
+    portal=prop(level,'Transit aperture',[0,0,-4.72])
+    stabilizer=prop(level,'Phase stabilizer',[2.32,0,-3.05])
+    insert=portal.pop('controls')[0];insert['point']=[.48,.53,.18]
+    stabilizer['controls']=[insert]
+    m.box([2.80,.24,-3.08],[.42,.48,.42],'titanium')
+    m.ring([2.8,.48,-3.08],.168,.125,.07,'amethyst')
+    solid(level,'Power coupling',[2.8,.24,-3.08],[.42,.48,.42])
+    prop(level,'Sealed transfer case',[-2.36,0,-3.38])
+    cell=prop(level,'Field cell',[-2.36,.16,-3.38]);cell['mountAt']=[2.8,.49,-3.08]
+    instrument(level,'Bridge blank',[-1.33,.32,2.99],'Bridge socket',[0,.34,0])
+    level['manipulables'][-1].update(dimensions=[.64,.64,.64],stretchAxis='z')
+    level['sockets'][-1]['dimensions']=[.64,.64,3.28]
+    instrument(level,'Stabilizer core',[1.48,.25,-2.64],'Stabilizer socket',[2.32,.408,-3.05])
+    level['traversal']=dict(exit=dict(center=[0,1.48,-4.72],radii=[1.11,1.20],requires='portal_active',event='PORTAL_ENTERED'),
+        platforms=[dict(min=[-4.32,-.12,1.85],max=[4.32,.48,5.85],spawn=[0,1.65,4.65]),
+                   dict(min=[-4.32,-.12,-5.85],max=[4.32,.48,-1.85],spawn=[-.65,1.65,-2.62])],
+        fallY=-2.45)
     level['architectureTriangles']=skin(level,'g7_observatory',m,11)
     lamp(level,[-3,4.48,2.2],[.48,.48,1],94,[.54,-.79,-.3])
     lamp(level,[1.86,2.65,-3.94],[.82,.21,1],29)

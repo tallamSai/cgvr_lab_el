@@ -88,7 +88,20 @@ struct PropRig {
     }
 };
 struct StaticCollider {int joint=-1,hide=-1,mount=-1;glm::vec3 mountOffset{};std::string name;glm::vec3 center{},size{};std::vector<glm::vec3> hull;};
+struct Traversal {
+    struct Platform {glm::vec3 low{},high{},spawn{};};
+    std::vector<Platform> platforms;
+    float fallY=-4;
+    glm::vec3 centre{};glm::vec2 radii{1};int power=-1;std::string enterEvent;
+    bool crossed(glm::vec3 previous,glm::vec3 current)const{
+        if(previous.z<=centre.z || current.z>centre.z)return false;
+        float t=(previous.z-centre.z)/(previous.z-current.z);
+        auto xy=(glm::vec2(glm::mix(previous,current,t))-glm::vec2(centre))/radii;
+        return glm::dot(xy,xy)<1.f;
+    }
+};
 struct Scene {
+    Traversal traversal;
     struct ViewItem {std::string id;};
     std::vector<ViewItem> viewItems;
     PropRig props;

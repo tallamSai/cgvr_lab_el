@@ -209,3 +209,4 @@ Room 2 High, fixed 1080p Normal view on AC. Times in ms. Toggle columns give dis
 - G6B 5. Release and Debug edit, carry and three-room puzzle tests passed. Release room-tour passed all rooms with zero GL errors, including a synthetic overload that exercised boiler tiers 0 through 5 and checked native render scale through tier 4. Full user AC benchmark and 900-1100 MHz acceptance remain outstanding.
 - G7A 0. Confirmed clean main at e047fe0.
 - G7A 1. Standalone 9 x 12 m chamber with two polished decks, shaft, elevated ribs, faceted suspended debris, four lights and an emissive aperture with procedural aurora, nebula and starfield. Existing CC0 BC trim reused.
+- G7A 2. Added the five transit props/objects and a 3.28 m Z-axis bridge seat between stepped docks. The stabilizer receives the cylinder and cell. Portal entry is a powered, finite elliptical crossing consumed by the JSON campaign. The traversal chamber uses Walk for the crossing.

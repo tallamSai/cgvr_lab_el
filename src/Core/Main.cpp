@@ -520,7 +520,11 @@ int main(int argc, char **argv) {
             if(onPath && physBench && !dropStarted){physics.beginDropStudy(lab);dropStarted=true;}
             while (accumulator >= tick) {
                 bool jump=input.pressed(rs::Action::Jump) && input.captured() && !benchmark;
-                if(ready && activeRoom)physics.character(camera,input,float(tick),jump,telemetry.settings.headBob);
+                if(ready && activeRoom){
+                    if(story && !lab.traversal.platforms.empty()){camera.flying=false;jump=false;}
+                    physics.character(camera,input,float(tick),jump,telemetry.settings.headBob);
+                    if(story)lab.crossGate(camera.previous,camera.current);
+                }
                 if(ready){
                     physics.step(float(tick));const auto &data=physics.stats;
                     telemetry.settings.physicsMs=data.stepMs;telemetry.settings.activeBodies=data.active;

@@ -59,6 +59,8 @@ class GeometryLab {
     bool bodyAllowed(int i)const;
     std::string_view observed;
     bool canInsert=false;
+    Traversal traversal;
+    void crossGate(glm::vec3 from,glm::vec3 to);
     bool developer=false, aimedSurface=false, aimedDirect=false;
     float deniedTime=0;
     ViewMode lastView=ViewMode::Normal;

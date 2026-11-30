@@ -93,7 +93,12 @@ void GeometryLab::resetRoom(){
         o.rotation={1,0,0,0};o.seated=false;o.moved=true;o.reveal=1;
     }
 }
+void GeometryLab::crossGate(glm::vec3 from,glm::vec3 to){
+    if(traversal.power>=0 && props.signals[traversal.power] && traversal.crossed(from,to))
+        events.emit(traversal.enterEvent,-1);
+}
 void GeometryLab::load(Scene &scene) {
+    traversal=scene.traversal;
     props=scene.props;
     for(int i=0;i<int(props.controls.size());++i){
         const auto &c=props.controls[i];buttons.push_back({c.point,c.modes,false,i});
