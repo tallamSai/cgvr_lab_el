@@ -52,7 +52,25 @@ bool runRoomTour(const fs::path &root, GLFWwindow *window, const std::atomic_int
             for(int k=0;k<3;++k){draw(float(frame++)/11);glfwPollEvents();}
             captureFrame(output/(name+"-"+modeNames[int(mode)]+".png"),width,height);
         }
-        bool passed=seconds<3. && errors.load()==0 && glGetError()==GL_NO_ERROR && tris<45000;
+        bool tiersPassed=true;
+        if(n==2){
+            // Drive the actual resident renderer through the boiler ladder with a
+            // synthetic budget. This checks tier ordering and GL state, not device speed.
+            ui.settings.mode=ViewMode::Normal;ui.settings.governor=true;
+            const float budget=ui.settings.budgetMs;ui.settings.budgetMs=.001f;
+            unsigned seen=0;
+            for(int k=0;k<100 && !(seen&(1u<<5));++k){
+                draw(0);glFinish();
+                int tier=ui.settings.tier;
+                if(tier<=5)seen|=1u<<tier;
+                if(tier<=4 && ui.settings.renderScale!=1.f)tiersPassed=false;
+                if(tier==5 && ui.settings.renderScale>=1.f)tiersPassed=false;
+            }
+            tiersPassed &= seen==63u;
+            std::printf("%s Room 2 governor tiers 0-5\n",tiersPassed?"PASS":"FAIL");
+            ui.settings.governor=false;ui.settings.budgetMs=budget;ui.settings.tier=0;ui.settings.renderScale=1.f;
+        }
+        bool passed=tiersPassed && seconds<3. && errors.load()==0 && glGetError()==GL_NO_ERROR && tris<45000;
         std::printf("%s %s lod0_triangles=%zu load_to_first_image_s=%.3f gl_errors=%d\n",
                     passed?"PASS":"FAIL",name.c_str(),tris,seconds,errors.load());
         allPassed&=passed;

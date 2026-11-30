@@ -206,3 +206,4 @@ Room 2 High, fixed 1080p Normal view on AC. Times in ms. Toggle columns give dis
 | Tone / lens | 0.129 | 0.159 | 0.000 | 0.000 | 0.001 | 0.002 | 0.000 |
 | Total | 4.310 | 3.669 | -0.035 | -0.004 | -0.109 | 0.092 | -0.341 |
 - G6B 4. Fixed view improved 4.310 to 3.669 ms at 1441 and 1431 MHz respectively. Compared captures at full scale and grating crop. Furnace light, steam, reflections and rail silhouettes remain recognizable; far grate bars have slightly harder edges. Acceptance at throttled 900-1100 MHz on the moving path still needs the user AC test.
+- G6B 5. Release and Debug edit, carry and three-room puzzle tests passed. Release room-tour passed all rooms with zero GL errors, including a synthetic overload that exercised boiler tiers 0 through 5 and checked native render scale through tier 4. Full user AC benchmark and 900-1100 MHz acceptance remain outstanding.
