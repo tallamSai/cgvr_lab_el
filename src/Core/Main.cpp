@@ -58,6 +58,7 @@ int main(int argc, char **argv) {
     bool physBench=false,dropStarted=false;
     bool benchGovernor=false,capExplicit=false;
     bool developer=false,presetExplicit=false;
+    bool roomCost=false,costCheck=false;
     bool propViewer=false, sheets=false,roomTour=false;int benchRoom=0;
     bool morphSequence=false;
     double morphStart=-1;
@@ -66,6 +67,7 @@ int main(int argc, char **argv) {
     try {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
+            if(a=="--room2-cost" || a=="--room2-check"){roomCost=true;costCheck=a=="--room2-check";continue;}
             if(a=="--room-tour"){roomTour=true;continue;}
             if(a=="--room"){
                 if(++i>=argc || (std::strcmp(argv[i],"1")!=0 && std::strcmp(argv[i],"2")!=0))
@@ -182,6 +184,7 @@ int main(int argc, char **argv) {
         glfwWindowHint(GLFW_POSITION_Y, 0);
         borderless = false;
     }
+    if(roomCost){widthHint=1920;heightHint=1080;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);glfwWindowHint(GLFW_DECORATED,GLFW_FALSE);}
     if(roomTour){widthHint=1280;heightHint=720;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);}
     if(sheets){widthHint=512;heightHint=384;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);}
     GLFWwindow *w =
@@ -206,6 +209,7 @@ int main(int argc, char **argv) {
         if (optimus)
             std::printf("NvOptimusEnablement=%lu\n", *optimus);
         const auto root = rs::resourceRoot();
+        if(roomCost){bool ok=rs::roomCostDiagnostic(root,w,costCheck,errors);glfwDestroyWindow(w);glfwTerminate();return ok?0:1;}
         if(roomTour){
             bool passed=rs::runRoomTour(root,w,errors);
             glfwDestroyWindow(w);glfwTerminate();return passed?0:1;

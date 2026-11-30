@@ -202,7 +202,7 @@ void Pipeline::cullLights(const glm::mat4 &v, const glm::mat4 &p, int w, int h, 
 void Pipeline::materials(Preview &preview, const RenderSettings &s, glm::vec3 eye, int w, int count,
                          bool room) {
     auto p = preview.materialProgram();
-    glProgramUniform4f(p,55,float(glfwGetTime()),float(rig.look.window),float(s.tier),0);
+    glProgramUniform4f(p,55,float(glfwGetTime()),float(rig.look.window),float(s.tier),float(!s.furnace)+2.f*float(!s.wetFloor));
     glProgramUniform3fv(p,56,1,glm::value_ptr(rig.look.surface));
     glProgramUniform3fv(p,57,1,glm::value_ptr(rig.look.emission));
     glBindSampler(6, compareSampler);
@@ -311,6 +311,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
             glColorMaski(1,GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);glColorMaski(2,GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
             for(int j=0;j<rig.look.emitters;++j){
                 const auto &em=rig.look.sources[j];
+                if(em.kind==1 && !s.steam)continue;
                 glProgramUniform4f(atmosphere,8,em.center.x,em.center.y,em.center.z,float(glfwGetTime()));
                 glProgramUniform4f(atmosphere,9,em.extent.x,em.extent.y,em.extent.z,float(em.kind));
                 glProgramUniform3fv(atmosphere,10,1,glm::value_ptr(em.tint));
@@ -390,7 +391,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glProgramUniform3fv(tone,11,1,glm::value_ptr(rig.look.grade));
     glProgramUniform1f(tone,12,rig.look.vignette);
     glm::vec4 vent(0);
-    if(rig.look.shimmer>0 && s.tier<3 && s.mode==ViewMode::Normal && rig.look.emitters){
+    if(s.shimmer && rig.look.shimmer>0 && s.tier<3 && s.mode==ViewMode::Normal && rig.look.emitters){
         const auto &source=rig.look.sources[std::min(1,rig.look.emitters-1)];
         auto clip=p*v*glm::vec4(source.center+glm::vec3(0,.5f,0),1);
         if(clip.w>.25f)vent={glm::vec2(clip)/clip.w*.5f+.5f,std::min(.13f,.45f/clip.w),float(glfwGetTime())};

@@ -112,7 +112,7 @@ vec3 shade(vec3 baseColor,vec3 n,vec3 geom,float metal,float rough,float ao){
                 float edge=max(1.-pow(d/light.posRange.w,4.),0.);attenuation=edge*edge/max(d*d,.0025);
                 if(light.dirType.w==1.)attenuation*=smoothstep(light.cone.y,light.cone.x,dot(-l,light.dirType.xyz));
             }
-            if(sceneryClock.y==2. && i==0)attenuation*=.91+.09*sin(4.1*sceneryClock.x);
+            if(sceneryClock.y==2. && i==0)attenuation*=((int(sceneryClock.w)&1)==0?.91+.09*sin(4.1*sceneryClock.x):0.);
             float nl=max(dot(n,l),0.);if(nl<=0.||attenuation<=0.)continue;
             vec3 h=normalize(v+l);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);
             // Trowbridge-Reitz microfacet distribution and height-correlated Smith G/(4 NoL NoV).
@@ -169,9 +169,9 @@ void main(){
     vec3 e=emission*sampleMap(4,vec4(1)).rgb*practicalTint;
     albedo.rgb*=surfaceTint;
     if(sceneryClock.y==1. && emission.b>3.)e*=.98+.02*sin(sceneryClock.x*9.4+world.x);
-    if(scenery==3)e*=2.6+.35*sin(sceneryClock.x*3.9+world.z);
+    if(scenery==3)e*=((int(sceneryClock.w)&1)==0?2.6+.35*sin(sceneryClock.x*3.9+world.z):0.);
     float minRough=mix(.045,.32,smoothstep(.85,.98,normalize(N).y));
-    if(scenery==2 && normalize(N).y>.9 && abs(world.y)<.025){
+    if(sceneryClock.w<2. && scenery==2 && normalize(N).y>.9 && abs(world.y)<.025){
         float wet=smoothstep(.48,.72,sin(world.z*2.3+.7*sin(world.x*3.))*cos(world.x*3.1+.45*world.z));
         minRough=mix(minRough,.09,wet);mr.g*=1.-.8*wet;albedo.rgb*=1.-.28*wet;
     }
