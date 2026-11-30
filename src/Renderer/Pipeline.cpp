@@ -74,7 +74,7 @@ Pipeline::~Pipeline() {
 }
 void Pipeline::load(const Lighting &lights, const std::filesystem::path &root) {
     if(bool(rig.auxiliaryCount)!=bool(lights.auxiliaryCount))shadowSize=0;
-    rig = lights;governor.setBoiler(rig.look.window==2);
+    rig = lights;governor.setEnvironment(rig.look.window);
     glNamedBufferSubData(lightBuffer, 0, sizeof(rig.lights), rig.lights.data());
     apertureLive=false;
     if(rig.apertureLight>=0){
@@ -216,7 +216,7 @@ void Pipeline::materials(Preview &preview, const RenderSettings &s, glm::vec3 ey
                          bool room) {
     auto p = preview.materialProgram();
     glProgramUniform4f(p,55,float(glfwGetTime()),float(rig.look.window),float(s.tier),float(!s.furnace)+2.f*float(!s.wetFloor));
-    glProgramUniform1i(p,58,rig.look.window==2 && s.preset==2);
+    glProgramUniform1i(p,58,rig.look.window>=2 && s.preset==2);
     glProgramUniform3fv(p,56,1,glm::value_ptr(rig.look.surface));
     glProgramUniform3fv(p,57,1,glm::value_ptr(rig.look.emission));
     glBindSampler(6, compareSampler);
@@ -316,8 +316,8 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         timers.pollReady([&](int tag,double ms){if(tag==quality())governor.observe(s,now,ms);});
     }
     w=std::max(1,int(std::round(w*s.renderScale)));h=std::max(1,int(std::round(h*s.renderScale)));
-    const bool boilerHigh=rig.look.window==2 && s.preset==2;
-    targets.resize(w,h,boilerHigh?0:governor.sceneSamples(s));
+    const bool directHigh=rig.look.window>=2 && s.preset==2;
+    targets.resize(w,h,directHigh?0:governor.sceneSamples(s));
     resizeShadows(res[s.preset]);
     dynamicFaces |= preview.consumeCasterChanges(rig);
     if(dynamicFaces & 128) shadowDirty=3;
@@ -346,7 +346,7 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
         const glm::vec4 eyeTime(eye, s.mode == ViewMode::Thermal ? float(glfwGetTime()) : 0.f);
         if (s.mode == ViewMode::Depth) glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
         preview.draw(p * v, ui.channel, ui, s.mode, eyeTime);
-        if(s.mode==ViewMode::Normal && rig.look.emitters && s.tier<6 && !ui.channel){
+        if(s.mode==ViewMode::Normal && rig.look.emitters && s.tier<(rig.look.window==3?2:6) && !ui.channel){
             glUseProgram(atmosphere);glBindVertexArray(vao);
             glProgramUniform1i(atmosphere,11,0);
             matrix(atmosphere,0,v);matrix(atmosphere,4,p);
@@ -420,13 +420,13 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindSampler(0, 0);
     glUseProgram(tone);
     if (s.mode != ViewMode::Normal) glBindTextureUnit(1, targets.depth());
-    const bool displayBloom=boilerHigh && s.mode==ViewMode::Normal && loaded && !s.shadowView && !ui.channel && s.bloom && post.displayBloom;
+    const bool displayBloom=directHigh && s.mode==ViewMode::Normal && loaded && !s.shadowView && !ui.channel && s.bloom && post.displayBloom;
     glBindTextureUnit(13,displayBloom?post.displayBloom:0);glBindSampler(13,0);
     glProgramUniform3fv(tone,15,1,glm::value_ptr(rig.look.bloom));
     glProgramUniform1i(tone,16,displayBloom);
     glProgramUniform1i(tone,17,softSteam);
     glBindTextureUnit(14,softSteam?steamLayer.id:0);glBindSampler(14,0);
-    glProgramUniform1i(tone,14,boilerHigh && s.msaa && s.mode==ViewMode::Normal && !s.shadowView && !ui.channel);
+    glProgramUniform1i(tone,14,directHigh && s.msaa && s.mode==ViewMode::Normal && !s.shadowView && !ui.channel);
     glProgramUniform1f(tone, 10, s.renderScale);
     glProgramUniform1f(tone, 9, s.dissolve);
     if(s.mode != ViewMode::Normal)glProgramUniform2f(tone, 7, p[3][2], p[2][2]);

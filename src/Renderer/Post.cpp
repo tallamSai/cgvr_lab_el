@@ -92,12 +92,12 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     glBindTextureUnit(1, t.depth());
     glBindTextureUnit(2, t.normal());
     glBindTextureUnit(3, t.specular());
-    const bool boilerHigh=rig.look.window==2 && s.preset==2;
-    glProgramUniform1i(ssr,8,boilerHigh);
+    const bool directHigh=rig.look.window>=2 && s.preset==2;
+    glProgramUniform1i(ssr,8,directHigh);
     if (s.ssr && s.ibl && s.preset > 0) {
         depthTiles.size((w+7)/8,(h+7)/8);run(tileDepthProgram,depthTiles);
         glBindTextureUnit(14,depthTiles.id);
-        int div = (s.preset == 3 ? 2 : 3)+(s.tier>=(rig.look.window==2?3:Governor::ssrTier));
+        int div = (s.preset == 3 ? 2 : 3)+(s.tier>=(rig.look.window==3?4:rig.look.window==2?3:Governor::ssrTier));
         reflectionHits.size((w + div - 1) / div, (h + div - 1) / div);
         glBindTextureUnit(0, current);
         run(ssr, reflectionHits, 0);
@@ -130,7 +130,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     glProgramUniform1f(fog,8,rig.look.fog);
     glProgramUniform3fv(bloom,8,1,&rig.look.bloom.x);
     if (s.fog && s.preset >= 2) {
-        int divisor = (s.preset == 3 ? 2 : 3)+(s.tier>=(rig.look.window==2?4:Governor::fogTier));
+        int divisor = (s.preset == 3 ? 2 : 3)+(s.tier>=(rig.look.window==3?3:rig.look.window==2?4:Governor::fogTier));
         fogRaw.size((w + divisor - 1) / divisor, (h + divisor - 1) / divisor);
         run(fog, fogRaw, s.lighting ? 0 : 2);
         glBindTextureUnit(4, fogRaw.id);
@@ -152,7 +152,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
     timers.mark(11);
     lastTime = now;
     if (s.bloom) {
-        int levels = boilerHigh?4:3+s.preset;
+        int levels = directHigh?4:3+s.preset;
         GLuint source = current;
         for (int i = 0; i < levels; i++) {
             down[i].size(std::max(1, w >> (i + 1)), std::max(1, h >> (i + 1)));
@@ -168,7 +168,7 @@ GLuint Post::apply(const Targets &t, const RenderSettings &s, const Lighting &ri
             source = up[i].id;
         }
         glBindTextureUnit(4, source);
-        if(boilerHigh && s.mode==ViewMode::Normal)displayBloom=source;
+        if(directHigh && s.mode==ViewMode::Normal)displayBloom=source;
         else composite(bloom, 3);
     }
     timers.mark(12);

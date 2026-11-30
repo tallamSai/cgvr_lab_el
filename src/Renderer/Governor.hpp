@@ -9,7 +9,7 @@ class Governor {
   std::array<double, 60> history{};
   unsigned count = 0, cursor = 0;
   int localTier=0;
-  bool boiler=false;
+  int environment=0;
   int activePreset = -1, loadMsaaLimit = 4;
   std::array<int, 4> stable{-1, -1, -1, -1}, saved = stable;
   double headroomSince = -1, unchangedSince = -1;
@@ -25,10 +25,11 @@ class Governor {
 
 public:
   static constexpr int fogTier = 8, ssrTier = 9, aoTier = 10, msaaTier = 11;
-  void setBoiler(bool enabled){boiler=enabled;}
-  bool isBoiler()const{return boiler;}
+  void setEnvironment(int style){environment=style;}
+  bool effectsFirst()const{return environment==2 || environment==3;}
+  const char *profileName()const{return environment==3?"governorVoid":environment==2?"governorBoiler":"governor";}
   float scaleFor(int tier)const {
-    if(boiler)return 1.f-.4f*std::clamp((tier-4)/7.f,0.f,1.f);
+    if(effectsFirst())return 1.f-.4f*std::clamp((tier-4)/7.f,0.f,1.f);
     return (100 - 5 * std::min(tier, 8)) * .01f;
   }
   void load(const std::filesystem::path &, RenderSettings &);

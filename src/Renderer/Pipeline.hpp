@@ -49,8 +49,8 @@ class Pipeline {
     std::array<double, 3> cpuSections{};
     double shadowRefreshMs() const { return refreshMs; }
     void finishDisplay(Telemetry &ui);
-    void loadGovernor(const std::filesystem::path &p, RenderSettings &s,bool boiler=false){governor.setBoiler(boiler);governor.load(p,s);}
-    int sceneSamples(const RenderSettings &s) const { return governor.isBoiler() && s.preset==2?1:governor.sceneSamples(s); }
+    void loadGovernor(const std::filesystem::path &p, RenderSettings &s,int style=0){governor.setEnvironment(style);governor.load(p,s);}
+    int sceneSamples(const RenderSettings &s) const { return governor.effectsFirst() && s.preset==2?1:governor.sceneSamples(s); }
     void saveGovernor(const std::filesystem::path &p)const{governor.save(p);}
     void prepareBenchmark(){timers.prepareBenchmark();}
     const GpuTail& tailReport()const{return timers.tailReport();}

@@ -16,8 +16,8 @@ void Governor::load(const std::filesystem::path &path, RenderSettings &s) {
     return;
   try {
     auto root = readSettings(path);
-    if (root.contains(boiler?"governorBoiler":"governor")) {
-      const auto &profiles = root.at(boiler?"governorBoiler":"governor");
+    if (root.contains(profileName())) {
+      const auto &profiles = root.at(profileName());
       for (int i = 0; i < 4; ++i) {
         if (!profiles.contains(presets[i]))
           continue;
@@ -50,7 +50,7 @@ void Governor::save(const std::filesystem::path &path) const {
     auto root = readSettings(path);
     for (int i = 0; i < 4; ++i)
       if (stable[i] != saved[i]) {
-        auto &p = root[boiler?"governorBoiler":"governor"][presets[i]];
+        auto &p = root[profileName()][presets[i]];
         p["tier"] = stable[i];
         p["render_scale"] = scaleFor(stable[i]);
       }

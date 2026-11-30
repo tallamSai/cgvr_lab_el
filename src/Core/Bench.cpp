@@ -18,7 +18,11 @@ glm::mat4 Bench::view(double now, glm::vec3 &eye) {
     const double t = std::min(1.0, (now - start) / 45.0) * 6.28318530718;
     eye = {float(2.25 * std::sin(t)), float(1.55 + 0.23 * std::sin(2 * t)), float(3.65 + 0.85 * std::cos(t))};
     glm::vec3 target(0,1,-1);
-    if(room){
+    if(room==3){
+        // Sample both decks and the powered gateway over the same closed lab tour.
+        eye={float(1.34*std::sin(t)),float(1.96+.22*std::sin(2*t)),float(.65+3.55*std::cos(t))};
+        target={float(.55*std::sin(t)),1.74f,-4.76f};
+    }else if(room){
         // Stay in the visitor aisle for the full loop, away from the vessels and bench.
         eye={float(.38+.52*std::sin(t)),float(1.55+.14*std::sin(2*t)),float(2.86+.63*std::cos(t))};
         target=room==1?glm::vec3(-.50,1.24,-2.55):glm::vec3(.11,1.55,-2.41);

@@ -75,7 +75,7 @@ vec3 riftSky(){
     float ridge=p.y-3.15-.42*p.x-.61*sin(p.x*1.2+n*3.);
     float dust=exp(-ridge*ridge*1.24)*smoothstep(.25,.86,n);
     vec3 sky=vec3(.012,.013,.054)+dust*mix(vec3(.15,.08,.86),vec3(1.16,.085,.57),n);
-    float phase=sceneryClock.x*.17;
+    float phase=sceneryClock.z<1.?sceneryClock.x*.17:0.;
     float wave=p.y-3.46-.68*sin(.83*p.x+phase)-.24*sin(2.08*p.x+n*2.);
     float drape=exp(-abs(wave)*2.9)*(.35+.65*skyNoise(vec2(p.x*8.,phase*.32)));
     sky+=drape*mix(vec3(.045,.57,1.13),vec3(.87,.12,.89),smoothstep(-2.,2.,p.x));
@@ -186,6 +186,7 @@ vec4 sampleMap(int i,vec4 fallback){
 layout(location=36) uniform float reveal;
 void main(){
     if(reveal<1. && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>reveal)discard;
+    if(scenery==4 && channel==0){color=vec4(riftSky(),1);normalRough=vec4(normalize(N),1);reflected=vec4(0);return;}
     vec4 albedo=base*sampleMap(0,vec4(1));
     if(albedo.a<cutoff)discard;
     vec3 n=normalize(N);
@@ -215,7 +216,6 @@ void main(){
     reflected=vec4(0);normalRough=vec4(n,clamp(mr.g*factors.y,minRough,1.));
     vec3 shown=features.w==0?albedo.rgb+e:shade(albedo.rgb,n,normalize(gl_FrontFacing?N:-N),clamp(mr.b*factors.x,0.,1.),clamp(mr.g*factors.y,minRough,1.),ao)+e;
     if(scenery==1 && sceneryClock.y==1.)shown=.19*shown+cityWindow();
-    if(scenery==4)shown=riftSky();
     if(channel==1)shown=albedo.rgb;
     if(channel==2)shown=n*0.5+0.5;
     if(channel==3)shown=vec3(ao,mr.g*factors.y,mr.b*factors.x);

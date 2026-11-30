@@ -70,8 +70,8 @@ int main(int argc, char **argv) {
             if(a=="--room2-cost" || a=="--room2-check"){roomCost=true;costCheck=a=="--room2-check";continue;}
             if(a=="--room-tour"){roomTour=true;continue;}
             if(a=="--room"){
-                if(++i>=argc || (std::strcmp(argv[i],"1")!=0 && std::strcmp(argv[i],"2")!=0))
-                    throw std::runtime_error("--room expects 1 or 2");
+                if(++i>=argc || (argv[i][0]<'1' || argv[i][0]>'3' || argv[i][1]))
+                    throw std::runtime_error("--room expects 1, 2 or 3");
                 benchRoom=argv[i][0]-'0';continue;
             }
             if(a=="--prop-viewer" || a=="--prop-sheets"){propViewer=true;sheets |= a=="--prop-sheets";continue;}
@@ -296,9 +296,9 @@ int main(int argc, char **argv) {
         }
         for(size_t i=1;i<resident.size();++i){
             auto startupSettings=telemetry.settings;
-            resident[i]->pipeline.loadGovernor(settingsFile,startupSettings,levels[i]=="room2.json");
+            resident[i]->pipeline.loadGovernor(settingsFile,startupSettings,levels[i]=="room3.json"?3:levels[i]=="room2.json"?2:0);
         }
-        startupPipeline.loadGovernor(settingsFile,telemetry.settings,levels[0]=="room2.json");
+        startupPipeline.loadGovernor(settingsFile,telemetry.settings,levels[0]=="room3.json"?3:levels[0]=="room2.json"?2:0);
         if(telemetry.settings.governor){
             bench.startTier=telemetry.settings.tier;
             bench.startScale=telemetry.settings.renderScale;
@@ -666,7 +666,7 @@ int main(int argc, char **argv) {
                 bench.morphMaxSeconds=std::max(bench.morphMaxSeconds,cost);
                 if(uploaded){bench.morphActiveSeconds+=cost;++bench.morphFrames;}
             }
-            pipeline.powerAperture(lab.traversal.power>=0 && lab.props.signals[lab.traversal.power]);
+            pipeline.powerAperture((pathBench && benchRoom==3) || (lab.traversal.power>=0 && lab.props.signals[lab.traversal.power]));
             pipeline.render(preview, telemetry, width, height, view, eye, onPath);
             if(onPath){bench.peakTier=std::max(bench.peakTier,telemetry.settings.tier);bench.minScale=std::min(bench.minScale,telemetry.settings.renderScale);}
             const double overlayStart = profile ? glfwGetTime() : 0;
