@@ -62,6 +62,29 @@ vec3 cityWindow(){
     return result;
 }
 layout(location=58) uniform bool efficientShadows;
+// Work only on fragments inside the rift bezel. Three octaves of interpolated
+// lattice noise form dust clouds; narrow displaced ribbons suggest an auroral curtain.
+float skyNoise(vec2 p){
+    vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hashCell(i),hashCell(i+vec2(1,0)),f.x),
+               mix(hashCell(i+vec2(0,1)),hashCell(i+1.),f.x),f.y);
+}
+vec3 riftSky(){
+    vec2 p=world.xy+(world.xy-eye.xy)*.11/max(1.,abs(world.z-eye.z));
+    float n=.55*skyNoise(.74*p)+.30*skyNoise(1.83*p+7.)+.15*skyNoise(4.14*p+21.);
+    float ridge=p.y-3.15-.42*p.x-.61*sin(p.x*1.2+n*3.);
+    float dust=exp(-ridge*ridge*1.24)*smoothstep(.25,.86,n);
+    vec3 sky=vec3(.012,.013,.054)+dust*mix(vec3(.15,.08,.86),vec3(1.16,.085,.57),n);
+    float phase=sceneryClock.x*.17;
+    float wave=p.y-3.46-.68*sin(.83*p.x+phase)-.24*sin(2.08*p.x+n*2.);
+    float drape=exp(-abs(wave)*2.9)*(.35+.65*skyNoise(vec2(p.x*8.,phase*.32)));
+    sky+=drape*mix(vec3(.045,.57,1.13),vec3(.87,.12,.89),smoothstep(-2.,2.,p.x));
+    vec2 star=p*24.,id=floor(star);
+    vec2 offset=fract(star)-vec2(.15+.7*hashCell(id),.15+.7*hashCell(id+71.));
+    float bright=hashCell(id+29.);
+    float width=max(.043,length(fwidth(star))*.35);
+    return sky+mix(vec3(.49,.70,1.),vec3(1.,.69,.80),bright)*step(.89,bright)*exp(-dot(offset,offset)/(width*width))*(.8+bright);
+}
 const float pi=3.14159265;
 float visibility(int i,vec3 geom,vec3 l,float distanceToLight){
     // Receiver offset follows the geometric normal. Its scale tracks a shadow texel in world
@@ -183,6 +206,7 @@ void main(){
     if(sceneryClock.y==1. && emission.b>3.)e*=.98+.02*sin(sceneryClock.x*9.4+world.x);
     if(scenery==3)e*=((int(sceneryClock.w)&1)==0?2.6+.35*sin(sceneryClock.x*3.9+world.z):0.);
     float minRough=mix(.045,.32,smoothstep(.85,.98,normalize(N).y));
+    if(scenery==5)minRough=.135;
     if(sceneryClock.w<2. && scenery==2 && normalize(N).y>.9 && abs(world.y)<.025){
         float wet=smoothstep(.48,.72,sin(world.z*2.3+.7*sin(world.x*3.))*cos(world.x*3.1+.45*world.z));
         minRough=mix(minRough,.09,wet);mr.g*=1.-.8*wet;albedo.rgb*=1.-.28*wet;
@@ -191,6 +215,7 @@ void main(){
     reflected=vec4(0);normalRough=vec4(n,clamp(mr.g*factors.y,minRough,1.));
     vec3 shown=features.w==0?albedo.rgb+e:shade(albedo.rgb,n,normalize(gl_FrontFacing?N:-N),clamp(mr.b*factors.x,0.,1.),clamp(mr.g*factors.y,minRough,1.),ao)+e;
     if(scenery==1 && sceneryClock.y==1.)shown=.19*shown+cityWindow();
+    if(scenery==4)shown=riftSky();
     if(channel==1)shown=albedo.rgb;
     if(channel==2)shown=n*0.5+0.5;
     if(channel==3)shown=vec3(ao,mr.g*factors.y,mr.b*factors.x);

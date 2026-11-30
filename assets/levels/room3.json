@@ -1,6 +1,208 @@
 {
-  "extends": "foundation.json",
-  "name": "03   /   Void chamber (temporary)",
+  "name": "03   /   Parallax Observatory",
+  "camera": [
+    0,
+    1.65,
+    4.65
+  ],
+  "cameraPitch": -6,
+  "playBounds": {
+    "min": [
+      -4.7,
+      -3.7,
+      -6.2
+    ],
+    "max": [
+      4.7,
+      9,
+      6.2
+    ]
+  },
+  "props": [],
+  "models": [
+    {
+      "name": "g7_observatory",
+      "file": "props/g7_observatory.0.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "temperature": 11,
+      "instances": []
+    }
+  ],
+  "colliders": [
+    {
+      "name": "Obsidian landing",
+      "center": [
+        0,
+        -0.34,
+        -3.82
+      ],
+      "size": [
+        9,
+        0.68,
+        4.36
+      ]
+    },
+    {
+      "name": "Obsidian landing",
+      "center": [
+        0,
+        -0.34,
+        3.82
+      ],
+      "size": [
+        9,
+        0.68,
+        4.36
+      ]
+    },
+    {
+      "name": "Observatory side wall",
+      "center": [
+        -4.43,
+        3,
+        0
+      ],
+      "size": [
+        0.12,
+        9,
+        12.12
+      ]
+    },
+    {
+      "name": "Observatory side wall",
+      "center": [
+        4.43,
+        3,
+        0
+      ],
+      "size": [
+        0.12,
+        9,
+        12.12
+      ]
+    },
+    {
+      "name": "Observatory end wall",
+      "center": [
+        0,
+        3.4,
+        -6.07
+      ],
+      "size": [
+        9.05,
+        8.3,
+        0.13
+      ]
+    },
+    {
+      "name": "Observatory end wall",
+      "center": [
+        0,
+        3.4,
+        6.07
+      ],
+      "size": [
+        9.05,
+        8.3,
+        0.13
+      ]
+    }
+  ],
+  "manipulables": [],
+  "sockets": [],
+  "strips": [],
+  "lights": [
+    {
+      "type": "spot",
+      "position": [
+        -3,
+        4.48,
+        2.2
+      ],
+      "color": [
+        0.48,
+        0.48,
+        1
+      ],
+      "intensity": 94,
+      "range": 8,
+      "shadow": true,
+      "direction": [
+        0.54,
+        -0.79,
+        -0.3
+      ],
+      "inner": 23,
+      "outer": 47
+    },
+    {
+      "type": "point",
+      "position": [
+        1.86,
+        2.65,
+        -3.94
+      ],
+      "color": [
+        0.82,
+        0.21,
+        1
+      ],
+      "intensity": 29,
+      "range": 8,
+      "shadow": true
+    },
+    {
+      "type": "spot",
+      "position": [
+        2.89,
+        4.13,
+        -1.71
+      ],
+      "color": [
+        0.16,
+        0.6,
+        1
+      ],
+      "intensity": 91,
+      "range": 8,
+      "shadow": true,
+      "direction": [
+        -0.41,
+        -0.87,
+        -0.11
+      ],
+      "inner": 23,
+      "outer": 47
+    },
+    {
+      "type": "spot",
+      "position": [
+        -3.44,
+        3.11,
+        -3.78
+      ],
+      "color": [
+        1,
+        0.22,
+        0.62
+      ],
+      "intensity": 54,
+      "range": 8,
+      "shadow": true,
+      "direction": [
+        0.64,
+        -0.7,
+        -0.16
+      ],
+      "inner": 23,
+      "outer": 47
+    }
+  ],
+  "architectureTriangles": 5851,
   "look": {
     "window": "rift",
     "grade": [
@@ -14,9 +216,9 @@
       1
     ],
     "surfacePalette": [
-      0.36,
-      0.21,
-      0.49
+      0.87,
+      0.74,
+      1.04
     ],
     "exposureBias": -0.23,
     "fog": 1.35,
@@ -51,27 +253,21 @@
     ],
     "reflectionProbe": {
       "min": [
-        -8,
-        -0.02,
+        -4.5,
+        -1,
         -6
       ],
       "max": [
+        4.5,
         8,
-        3.02,
-        10
+        6
       ],
       "position": [
-        0,
-        1.75,
-        1.4
+        0.2,
+        1.8,
+        -0.65
       ],
       "environment": "environments/workshop/workshop_1k.hdr"
-    },
-    "plannedScenery": [
-      "obsidian slabs",
-      "floating debris",
-      "aurora curtains",
-      "nebula and starfield rift"
-    ]
+    }
   }
 }

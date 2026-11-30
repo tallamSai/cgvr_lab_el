@@ -239,6 +239,73 @@ def boiler():
     lamp(level,[1.60,3.10,2.95],[1,.52,.21],53,[-.51,-.90,-.32])
     return level
 
+def void_chamber():
+    level=fresh('03   /   Parallax Observatory',[0,1.65,4.65])
+    level.update(cameraPitch=-6,playBounds=dict(min=[-4.7,-3.7,-6.2],max=[4.7,9,6.2]))
+    level['probe'].update(min=[-4.5,-1,-6],max=[4.5,8,6],position=[.2,1.8,-.65])
+    PALETTE.update(obsidian=([.093,.093,.165],.67,.22), amethyst=([.38,.14,.59],.80,.32),
+        titanium=([.33,.30,.44],.85,.34), inlay=([.12,.45,.9],.51,.32),
+        riftglass=([.12,.08,.2],.21,.40), phosphor=([.68,.17,.70],.30,.34))
+    EMISSION.update(inlay=[.14,.43,1],phosphor=[.78,.045,.49])
+    m=Model(0)
+    # Two continuous physical decks under individually bevelled polished slabs.
+    for lo,hi in [(-6,-1.64),(1.64,6)]:
+        length=hi-lo;mid=(hi+lo)*.5
+        solid(level,'Obsidian landing',[0,-.34,mid],[9,.68,length])
+        m.box([0,-.41,mid],[9,.52,length],'titanium',b=.008)
+        for i in range(6):
+            for j in range(4):
+                x=-3.75+i*1.5;z=lo+(j+.5)*length/4
+                m.box([x,-.089,z],[1.492,.178,length/4-.008],'obsidian',b=.005)
+        lip=hi if hi<0 else lo
+        for x in [-3.54,-1.79,0,1.79,3.54]:
+            m.box([x,-.37,lip],[1.62,.47,.12],'amethyst')
+            m.box([x,-.29,lip+(.069 if lip<0 else -.069)],[1.36,.029,.016],'inlay')
+        for x in [-.52,.52]:
+            for j in range(5):
+                m.box([x,.006,lip+(.17+j*.17)*(1 if lip>0 else -1)],[.16,.009,.047],'inlay')
+    # Shaft ribs remain visible well below the bridge, with no walkable floor.
+    for x in [-4.43,4.43]:
+        for z in [-5.35,-3.47,-1.48,1.48,3.47,5.35]:
+            m.box([x,2.27,z],[.18,7.7,.32],'titanium')
+            m.box([x*.978,2.72,z],[.053,4.18,.105],'phosphor')
+        for y in [-2.55,-.93,3.91,6.16]:
+            m.box([x,y,0],[.13,.085,12.02],'amethyst')
+        m.box([x,3.92,0],[.12,8.12,12.12],'obsidian')
+        solid(level,'Observatory side wall',[x,3,0],[.12,9,12.12])
+    for z in [-6.07,6.07]:
+        m.box([0,3.48,z],[9.05,8.1,.13],'obsidian')
+        solid(level,'Observatory end wall',[0,3.4,z],[9.05,8.3,.13])
+    # An asymmetric fractured aperture. A bevelled bezel follows the exact opening.
+    outline=[(-4.12,1.50),(-3.71,3.97),(-2.40,5.69),(-.58,6.38),(1.18,6.67),
+             (3.03,5.62),(4.15,4.10),(3.88,1.46),(2.45,.74),(.50,.52),(-2.02,.81)]
+    centre=(0,3.58)
+    ring=lambda k,z:[[centre[0]+(x-centre[0])*k,centre[1]+(y-centre[1])*k,z] for x,y in outline]
+    inner=ring(.985,-5.85);outer=ring(1.04,-5.87);crest=ring(1.015,-5.78)
+    for i in range(len(inner)):
+        j=(i+1)%len(inner)
+        m.face([[0,3.58,-5.86],inner[j],inner[i]],'riftglass')
+        m.face([inner[i],inner[j],crest[j],crest[i]],'phosphor')
+        m.face([crest[i],crest[j],outer[j],outer[i]],'titanium')
+    # Faceted suspended ejecta, using deterministic offset rings and asymmetric fracture planes.
+    for k,(x,y,z,size) in enumerate([(-3.5,2.5,-2.2,.35),(3.2,3.8,-3.8,.57),(-2.74,4.38,-4.1,.48),
+         (1.83,5.2,-2.35,.23),(-3.55,1.14,.25,.20),(3.51,2.47,.81,.37),(-1.8,3.38,-3.7,.17)]):
+        bands=[]
+        for h,radius,twist in [(-1,.24,0),(-.36,1,.19),(.35,.83,-.21),(1,.18,.11)]:
+            bands.append([[x+size*radius*math.cos(j*math.tau/5+twist+k)+h*.13*size,
+                           y+h*size*1.4,z+size*radius*math.sin(j*math.tau/5+twist+k)] for j in range(5)])
+        for b in range(3):
+            for j in range(5):
+                n=(j+1)%5;m.face([bands[b][j],bands[b+1][j],bands[b+1][n]],'amethyst')
+                m.face([bands[b][j],bands[b+1][n],bands[b][n]],'obsidian')
+        m.face(bands[0],'obsidian');m.face(bands[-1][::-1],'titanium')
+    level['architectureTriangles']=skin(level,'g7_observatory',m,11)
+    lamp(level,[-3,4.48,2.2],[.48,.48,1],94,[.54,-.79,-.3])
+    lamp(level,[1.86,2.65,-3.94],[.82,.21,1],29)
+    lamp(level,[2.89,4.13,-1.71],[.16,.60,1],91,[-.41,-.87,-.11])
+    lamp(level,[-3.44,3.11,-3.78],[1,.22,.62],54,[.64,-.7,-.16])
+    return level
+
 def art_direction(room,level):
     names=['rain_city','furnace','rift']
     index=int(room)-1
@@ -251,7 +318,7 @@ def art_direction(room,level):
           [emitter('motes',[0,1.5,0],[3,1.4,4],45,[.55,.2,1])]]
     level['look']=dict(window=names[index],grade=[[.92,1.01,1.09],[1.10,.96,.85],[1.03,.84,1.17]][index],
         emissivePalette=[[.83,.96,1],[1,.72,.41],[.72,.27,1]][index],
-        surfacePalette=[[.95,1,1],[.99,.94,.86],[.36,.21,.49]][index],
+        surfacePalette=[[.95,1,1],[.99,.94,.86],[.87,.74,1.04]][index],
         exposureBias=[-.09,.07,-.23][index],fog=[.62,1.95,1.35][index],grain=[.42,.85,.64][index],
         bloomColour=[[.86,.97,1],[1,.70,.40],[.76,.49,1]][index],vignetteAspect=[.84,1.18,1.04][index],
         shimmer=[0,1,0][index],emitter=sets[index],
@@ -261,9 +328,7 @@ def art_direction(room,level):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('room',choices=['1','2','3'])
     room=parser.parse_args().room
-    result=lab() if room=="1" else boiler() if room=="2" else dict(extends="foundation.json",name="03   /   Void chamber (temporary)")
+    result=lab() if room=="1" else boiler() if room=="2" else void_chamber()
     art_direction(room,result)
-    if room=='3':
-        result['look']['plannedScenery']=['obsidian slabs','floating debris','aurora curtains','nebula and starfield rift']
     (LEVELS/f'room{room}.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['name'],result.get('architectureTriangles',0),'architectural triangles')

@@ -123,3 +123,5 @@ Each identifier below names three files `assets/props/<id>.0.glb`, `.1.glb` and 
 - The archive flooring reuses Poly Haven Interior Tiles, and the boiler shell reuses Poly Haven Concrete Floor 02. The remaining hardware uses ambientCG Metal009. Source authors and attribution are recorded with the existing 1K surface sets above. [Interior Tiles](https://polyhaven.com/a/interior_tiles) · [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02)
 - Rain skyline, motes, steam, sparks and furnace animation are project-authored shader effects by REALITY SHIFT, CC0.
 - `g6_sample_tote.0.glb` and `g6_grate.0.glb` are instanced CC0 workshop pieces by REALITY SHIFT. Both use the existing Metal009 material. [Generator](tools/chambers.py)
+
+- `assets/props/g7_observatory.0.glb` covers the Void Chamber decks, shaft ribs, suspension fragments and rift bezel. Original geometry and nebula/aurora shader by REALITY SHIFT, CC0. Reuses the staged 1K Metal009 BC material by ambientCG / Lennart Demes. [Generator](tools/chambers.py) · [Surface source](https://ambientcg.com/view?id=Metal009)
