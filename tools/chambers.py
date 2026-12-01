@@ -300,12 +300,14 @@ def void_chamber():
                 m.face([bands[b][j],bands[b+1][n],bands[b][n]],'obsidian')
         m.face(bands[0],'obsidian');m.face(bands[-1][::-1],'titanium')
     for sign in [-1,1]:
-        for j,(height,dist) in enumerate([(.19,.89),(.37,.33)]):
-            center=[0,height*.5,sign*(1.64+dist)]
-            size=[1.08,height,.60]
-            m.box(center,size,'titanium')
-            solid(level,'Dock tread',center,size)
-        m.box([0,.375,sign*1.77],[.82,.012,.065],'inlay')
+        # Flanking steps leave a clear approach for the full swept length of the beam.
+        for x in [-.80,.80]:
+            for height,dist in [(.19,.89),(.37,.33)]:
+                center=[x,height*.5,sign*(1.64+dist)]
+                size=[.50,height,.60]
+                m.box(center,size,'titanium')
+                solid(level,'Dock tread',center,size)
+            m.box([x,.375,sign*1.77],[.38,.012,.065],'inlay')
     portal=prop(level,'Transit aperture',[0,0,-4.72])
     stabilizer=prop(level,'Phase stabilizer',[2.32,0,-3.05])
     insert=portal.pop('controls')[0];insert['point']=[.48,.53,.18]
@@ -315,7 +317,7 @@ def void_chamber():
     solid(level,'Power coupling',[2.8,.24,-3.08],[.42,.48,.42])
     prop(level,'Sealed transfer case',[-2.36,0,-3.38])
     cell=prop(level,'Field cell',[-2.36,.16,-3.38]);cell['mountAt']=[2.8,.49,-3.08]
-    instrument(level,'Bridge blank',[-1.33,.32,2.99],'Bridge socket',[0,.34,0])
+    instrument(level,'Bridge blank',[-1.55,.32,2.99],'Bridge socket',[0,.34,0])
     level['manipulables'][-1].update(dimensions=[.64,.64,.64],stretchAxis='z')
     level['sockets'][-1]['dimensions']=[.64,.64,3.28]
     instrument(level,'Stabilizer core',[1.48,.25,-2.64],'Stabilizer socket',[2.32,.408,-3.05])

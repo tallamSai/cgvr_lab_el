@@ -460,12 +460,13 @@ void Pipeline::render(Preview &preview, Telemetry &ui, int w, int h, const glm::
     glBindTextureUnit(7, pointMap);
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
-    if(apertureLive && s.mode==ViewMode::Normal && !ui.channel && !s.shadowView){
+    if(apertureLive && (s.mode==ViewMode::Normal || s.mode==ViewMode::Wire) && !ui.channel && !s.shadowView){
         glUseProgram(apertureProgram);matrix(apertureProgram,0,p*v);
         glProgramUniform3fv(apertureProgram,4,1,glm::value_ptr(rig.aperture));
         glProgramUniform2fv(apertureProgram,5,1,glm::value_ptr(rig.apertureRadii));
         glProgramUniform3f(apertureProgram,6,1.f/nativeW,1.f/nativeH,float(glfwGetTime()));
         glProgramUniform1f(apertureProgram,7,float(s.tier<2));
+        glProgramUniform1i(apertureProgram,8,s.mode==ViewMode::Wire);
         glBindTextureUnit(1,targets.depth());glBindSampler(1,0);
         glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisable(GL_BLEND);

@@ -269,7 +269,7 @@
           "hints": [
             "The two rows of blue marks face each other across the shaft.",
             "The bridge blank stretches towards the far landing.",
-            "F on the blank, scroll to 3.28 m, then F. Carry it to the dock edge, wheel to extend your reach and use E at Insert."
+            "F, scroll to 3.28 m, then F. Carry the beam onto a lit tread. Extend reach, aim into the channel and press E at Insert."
           ],
           "signals": {},
           "seat": [
@@ -424,7 +424,7 @@
           "emit": "TRANSIT_COMPLETE",
           "hints": [
             "The ring is holding steady.",
-            "The route through the aperture is clear.",
+            "Look for the moving rings in Wire. Press Q to see the open portal in Normal.",
             "Walk through the centre of the illuminated ring."
           ],
           "signals": {},

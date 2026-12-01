@@ -26,6 +26,9 @@ struct PlayOptions {
     bool loading=false,hasSave=false;
     int preset=2,master=100,sfx=100,music=75;
     bool completed=false;RunStats result{};
+    void showEnding(RunStats stats){
+        result=stats;page=Page::Ending;paused=true;row=0;completed=true;hasSave=false;
+    }
     int rows()const{if(page==Page::Ending)return 2;if(page==Page::Credits)return 1;return page==Page::Settings?12:4;}
     static constexpr int menuWidth=400,rowHeight=23;
     int menuY(int h)const{if(page==Page::Ending || page==Page::Credits)return h/2+65;return std::max(4,(h-(rows()*rowHeight+98))/2);}

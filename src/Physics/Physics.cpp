@@ -584,16 +584,25 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
     }
 }
 void Physics::character(Camera &camera, const Controls &input, float dt, bool jump, bool bob) {
-    auto characterStart = std::chrono::steady_clock::now();
-    p->characterMs = 0;
-    camera.previousBob = camera.currentBob;
     if (camera.flying) {
+        p->characterMs = 0;
         camera.previousBob = camera.currentBob = 0;
         p->player = nullptr;
         p->grace = 0;
         camera.step(input, dt);
         return;
     }
+    float yaw = glm::radians(camera.yaw);
+    glm::vec3 f(std::cos(yaw), 0, std::sin(yaw)), r(-f.z, 0, f.x);
+    auto wish = f * float(int(input.held(Action::Forward)) - int(input.held(Action::Back))) +
+                r * float(int(input.held(Action::Right)) - int(input.held(Action::Left)));
+    if (glm::dot(wish, wish) > 0)
+        wish = glm::normalize(wish) * (input.held(Action::Fast) ? 6.f : 2.4f);
+    walk(camera, wish, dt, jump, bob);
+}
+void Physics::walk(Camera &camera, glm::vec3 wish, float dt, bool jump, bool bob) {
+    const auto characterStart = std::chrono::steady_clock::now();
+    camera.previousBob = camera.currentBob;
     if (!p->player) {
         CharacterVirtualSettings cfg;
         cfg.mShape = new CapsuleShape(.55f, .35f);
@@ -606,12 +615,6 @@ void Physics::character(Camera &camera, const Controls &input, float dt, bool ju
                                          &p->world);
     }
     camera.previous = camera.current;
-    float yaw = glm::radians(camera.yaw);
-    glm::vec3 f(std::cos(yaw), 0, std::sin(yaw)), r(-f.z, 0, f.x);
-    auto wish = f * float(int(input.held(Action::Forward)) - int(input.held(Action::Back))) +
-                r * float(int(input.held(Action::Right)) - int(input.held(Action::Left)));
-    if (glm::dot(wish, wish) > 0)
-        wish = glm::normalize(wish) * (input.held(Action::Fast) ? 6.f : 2.4f);
     auto &c = *p->player;
     c.UpdateGroundVelocity();
     auto velocity = gv(c.GetLinearVelocity());

@@ -26,6 +26,7 @@ class Physics {
                bool toss,float wheel=0);
     bool holding() const;
     void character(Camera &, const Controls &, float dt, bool jump, bool bob = false);
+    void walk(Camera &, glm::vec3 desiredVelocity, float dt, bool jump, bool bob);
     struct Stats {
         double stepMs = 0;
         float penetration = 0;

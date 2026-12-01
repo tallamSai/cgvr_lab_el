@@ -39,6 +39,7 @@ static void GLAPIENTRY debugMessage(GLenum, GLenum type, GLuint, GLenum severity
         std::fprintf(stderr, "OpenGL: %s\n", msg);
 }
 int main(int argc, char **argv) {
+    if(argc==2 && std::strcmp(argv[1],"--playthrough")==0)return rs::puzzleTest(true);
     if(argc==2 && std::strcmp(argv[1],"--puzzle-test")==0)return rs::puzzleTest();
     if(argc==2 && std::strcmp(argv[1],"--carry-test")==0)return rs::GeometryLab::carryTest();
     if (argc == 2 && std::strcmp(argv[1], "--edit-test") == 0)
@@ -630,8 +631,7 @@ int main(int argc, char **argv) {
                     if(campaign.ended()){
                         endTime+=float(elapsed);play.roomFade=glm::smoothstep(0.f,.55f,endTime);
                         if(endTime>=.55f){
-                            play.result=campaign.stats;play.page=Page::Ending;play.paused=true;play.row=0;
-                            play.completed=true;play.hasSave=false;destination=campaign.position();
+                            play.showEnding(campaign.stats);destination=campaign.position();
                             checkpoint->save(destination);play.save(settingsFile);input.capture(false);input.discardEdges();
                         }
                     }
