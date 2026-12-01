@@ -489,7 +489,7 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
     }
 }
 void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir, bool enabled, bool toggle,
-                    bool toss,float wheel,bool rotate) {
+                    bool toss,float wheel,bool rotate,bool allowDrop) {
     lab.bridgePreview=-1;lab.canInsert=false;lab.previewSocket=-1;
     p->direction=dir;p->distance=glm::clamp(p->distance+.12f*wheel,.65f,2.2f);
     p->eye = eye;
@@ -578,7 +578,7 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
                 if(!block.blocked){nearest=distance;choice=int(k);}
             }
             lab.canInsert=choice>=0;lab.previewSocket=choice;
-            if(toggle){
+            if(toggle && (choice>=0 || allowDrop)){
                 if(choice>=0){
                     p->bridgeSnap=bridge;p->snapRotation=p->carryRotation;
                     p->snapping=index;p->snapStart=dyn.current.pos;

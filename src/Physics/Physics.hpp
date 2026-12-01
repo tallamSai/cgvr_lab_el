@@ -23,7 +23,7 @@ class Physics {
     void debugDraw(const glm::mat4 &vp) const;
     void aim(GeometryLab &, ViewMode, glm::vec3 eye, glm::vec3 dir) const;
     void carry(GeometryLab &, ViewMode, glm::vec3 eye, glm::vec3 direction, bool enabled, bool toggle,
-               bool toss,float wheel=0,bool rotate=false);
+               bool toss,float wheel=0,bool rotate=false,bool allowDrop=true);
     bool holding() const;
     void character(Camera &, const Controls &, float dt, bool jump, bool bob = false);
     void walk(Camera &, glm::vec3 desiredVelocity, float dt, bool jump, bool bob);

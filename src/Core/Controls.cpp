@@ -128,6 +128,9 @@ Controls::Controls(GLFWwindow *w) : window(w) {
         input.cursor = next;
         input.baseline = true;
     });
+    glfwSetWindowIconifyCallback(w, [](GLFWwindow *w,int minimized){
+        if(minimized){auto &input=controls(w);input.discardEdges();input.capture(false);}
+    });
     glfwSetWindowFocusCallback(w, [](GLFWwindow *w, int focus) {
         if (focus)
             return;

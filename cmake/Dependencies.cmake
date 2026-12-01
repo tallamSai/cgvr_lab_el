@@ -55,6 +55,9 @@ target_include_directories(glad_gl PUBLIC "${gen}/include")
 # The executable consumes this interface only in Debug. Multi-config Ninja therefore
 # builds no ImGui objects for Release, even when both configurations share a build tree.
 add_library(rs_imgui INTERFACE)
+# The GLFW backend delivers key events. Disable the legacy native-key arrays,
+# which can otherwise be populated while captured gameplay suppresses UI events.
+target_compile_definitions(rs_imgui INTERFACE IMGUI_DISABLE_OBSOLETE_KEYIO)
 foreach(source IN ITEMS imgui.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp
     backends/imgui_impl_glfw.cpp backends/imgui_impl_opengl3.cpp)
   target_sources(rs_imgui INTERFACE "${imgui_SOURCE_DIR}/${source}")

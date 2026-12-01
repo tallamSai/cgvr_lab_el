@@ -6,6 +6,7 @@
 #include "UI/EditHud.hpp"
 #include "Geometry/GeometryLab.hpp"
 #include "Core/Controls.hpp"
+#include "Core/BridgeInputTest.hpp"
 #include "Core/PlayOptions.hpp"
 #include "Core/FrameTrace.hpp"
 #include "Core/Bench.hpp"
@@ -58,8 +59,8 @@ int main(int argc, char **argv) {
     int preset = 2;
     bool physBench=false,dropStarted=false;
     bool benchGovernor=false,capExplicit=false;
-    bool developer=false,presetExplicit=false;
-    bool roomCost=false,costCheck=false;
+    bool developer=false,presetExplicit=false,cameraInputTest=false;
+    bool roomCost=false,costCheck=false,bridgeInputTest=false;
     bool propViewer=false, sheets=false,roomTour=false;int benchRoom=0;
     bool morphSequence=false;
     double morphStart=-1;
@@ -69,6 +70,8 @@ int main(int argc, char **argv) {
         for (int i = 1; i < argc; ++i) {
             std::string a = argv[i];
             if(a=="--room2-cost" || a=="--room2-check"){roomCost=true;costCheck=a=="--room2-check";continue;}
+            if(a=="--camera-input-test"){cameraInputTest=developer=true;continue;}
+            if(a=="--bridge-input-test"){bridgeInputTest=true;continue;}
             if(a=="--room-tour"){roomTour=true;continue;}
             if(a=="--room"){
                 if(++i>=argc || (argv[i][0]<'1' || argv[i][0]>'3' || argv[i][1]))
@@ -186,6 +189,7 @@ int main(int argc, char **argv) {
         borderless = false;
     }
     if(roomCost){widthHint=1920;heightHint=1080;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);glfwWindowHint(GLFW_DECORATED,GLFW_FALSE);}
+    if(bridgeInputTest){widthHint=960;heightHint=540;}
     if(roomTour){widthHint=1280;heightHint=720;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);}
     if(sheets){widthHint=512;heightHint=384;glfwWindowHint(GLFW_VISIBLE,GLFW_FALSE);}
     GLFWwindow *w =
@@ -254,7 +258,8 @@ int main(int argc, char **argv) {
         bool switchedRoom=false;
         rs::Checkpoint destination{};
         std::unique_ptr<rs::DoorAudio> doorAudio;
-        if(story)checkpoint=std::make_unique<rs::CheckpointFile>(root/"campaign.save");
+        auto testSave=root/"build"/("bridge-input-"+std::to_string(GetCurrentProcessId())+".save");
+        if(story)checkpoint=std::make_unique<rs::CheckpointFile>(bridgeInputTest?testSave:root/"campaign.save");
         if(!benchmark)doorAudio=std::make_unique<rs::DoorAudio>();
         if(doorAudio)for(auto &room:resident)room->lab.events.subscribe(doorAudio.get(),[](void *target,const rs::GameEvent &ev){
             if(ev.name=="DOOR_UNLOCKED")static_cast<rs::DoorAudio*>(target)->play();
@@ -271,7 +276,8 @@ int main(int argc, char **argv) {
         auto requestedMode = initialMode;
         if(!benchmark && !capExplicit && preset==2)cap=90;
         telemetry.settings.governor=!benchmark||benchGovernor;
-        const auto settingsFile=root/"settings.json";
+        const bool transientSettings=bridgeInputTest || cameraInputTest;
+        const auto settingsFile=transientSettings?root/"build"/"bridge-input-defaults.json":root/"settings.json";
         rs::PlayOptions play;
         if(story)for(auto &room:resident)room->lab.events.subscribe(&play,[](void *context,const rs::GameEvent &event){
             if(event.active && (event.name=="KEY_TAKEN" || event.name=="CELL_TAKEN")){
@@ -326,6 +332,7 @@ int main(int argc, char **argv) {
         double previous = glfwGetTime(), accumulator = 0;
         bool mouseWasDown=false;
         double previousMenuX=-1,previousMenuY=-1;
+        rs::BridgeInputTest bridgeDriver;
         using Page=rs::PlayOptions::Page;
         auto beginPlay=[&](rs::Checkpoint start){
             active=start.room;auto &next=*resident.at(active);next.campaign.restore(start);
@@ -514,6 +521,7 @@ int main(int argc, char **argv) {
                         if(destination.room<0 || destination.room>=int(resident.size()))destination={};
                         play.hasSave=!destination.end && std::filesystem::exists(root/"campaign.save");
                         play.row=play.hasSave?1:0;play.loading=false;active=0;
+                        if(bridgeInputTest){glfwFocusWindow(w);beginPlay({2,0,false});}
                         previous=glfwGetTime();accumulator=0;
                         continue;
                     }
@@ -613,7 +621,7 @@ int main(int argc, char **argv) {
                 glfwGetWindowAttrib(w,GLFW_FOCUSED) && !telemetry.wantsKeyboard();
             if (!play.paused)
                 physics.carry(lab, telemetry.settings.mode, eye, aim, activeRoom && ready && !benchmark && (input.captured() || freeHold),
-                              carryKey, dab && wasHeld, holdWheel,rotateBridge);
+                              carryKey, dab && wasHeld, holdWheel,rotateBridge,!freeHold);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
             if(measureMorph){
@@ -717,6 +725,8 @@ int main(int argc, char **argv) {
             snapHeld = snap;
             const double swapStart = (profile || onPath) ? glfwGetTime() : 0;
             glfwSwapBuffers(w);
+            if(bridgeInputTest && ready && active==2 &&
+               bridgeDriver.advance(w,input,camera,lab,physics,campaign))break;
             const double capStart = (profile || onPath) ? glfwGetTime() : 0;
             if (onPath) {
                 for (size_t i = 0; i < 3; ++i)
@@ -741,12 +751,15 @@ int main(int argc, char **argv) {
                              telemetry.lastSceneGpuMs());
         }
         if(story && ready && (!play.paused || play.page==Page::Pause || (play.page==Page::Settings && play.backPage==Page::Pause)))checkpoint->save(resident[active]->campaign.position());
-        if (!benchmark && !errors.load()) {
+        if(bridgeInputTest){checkpoint.reset();std::filesystem::remove(testSave);
+            if(!bridgeDriver.passed())throw std::runtime_error("FAIL bridge input interrupted");
+        }
+        if (!transientSettings && !benchmark && !errors.load()) {
             play.cap = telemetry.cap;
             play.automatic = telemetry.settings.governor;
             play.save(settingsFile);
         }
-        if(!errors.load())resident[active]->pipeline.saveGovernor(settingsFile);
+        if(!transientSettings && !errors.load())resident[active]->pipeline.saveGovernor(settingsFile);
         if (measuring)
             GetProcessIoCounters(GetCurrentProcess(), &ioEnd);
         std::printf("high_resolution_waitable=%d granted_1ms=%d\n", pacer.highResolutionTimer(),

@@ -15,7 +15,7 @@ layout(location=9) uniform int uvSet;
 float hash3(vec3 p){
     p=fract(p*.1031); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z);
 }
-float noise3(vec3 p){
+float thermalNoise(vec3 p){
     vec3 cell=floor(p), f=fract(p); f=f*f*(3.-2.*f);
     vec4 a=vec4(hash3(cell),hash3(cell+vec3(1,0,0)),hash3(cell+vec3(0,1,0)),hash3(cell+vec3(1,1,0)));
     cell.z+=1.;
@@ -35,7 +35,7 @@ void main(){
     if(alphaMask.x>=0. && alphaMask.y*(uvSet<0?1.:texture(baseMap,uv).a)<alphaMask.x) discard;
     if(viewMode==2){
         float heat=smoothstep(30.,85.,info.x);
-        float field=noise3(world*2.2+vec3(0.,-.23*eyeTime.w,0.));
+        float field=thermalNoise(world*2.2+vec3(0.,-.23*eyeTime.w,0.));
         float materialOffset = info.y;
         float temp=materialOffset+info.x+(field-.5)*(3.+5.*heat)+heat*.65*sin(eyeTime.w*5.+world.y*2.);
         float facing=abs(dot(normalize(n),normalize(eyeTime.xyz-world)));

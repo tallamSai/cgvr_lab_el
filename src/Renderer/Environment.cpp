@@ -115,9 +115,18 @@ void Environment::load(const fs::path &hdr, const fs::path &cache, bool cacheOnl
             glTextureSubImage2D(tex, mip, 0, 0, size, size, fmt, GL_HALF_FLOAT, payload.data() + off);
         off += n;
     };
-    transfer(diffuse, 0, 32, true);
+    // The cache stores six consecutive faces. Array views address those layers
+    // directly, including on drivers that reject multi-face DSA cube uploads.
+    GLuint layers[2]{};
+    if(hit){
+        glGenTextures(2,layers);
+        glTextureView(layers[0],GL_TEXTURE_2D_ARRAY,diffuse,GL_RGBA16F,0,1,0,6);
+        glTextureView(layers[1],GL_TEXTURE_2D_ARRAY,spec,GL_RGBA16F,0,specLevels,0,6);
+    }
+    transfer(hit?layers[0]:diffuse, 0, 32, true);
     for (int i = 0; i < specLevels; ++i)
-        transfer(spec, i, 128 >> i, true);
+        transfer(hit?layers[1]:spec, i, 128 >> i, true);
+    glDeleteTextures(2,layers);
     transfer(lut, 0, 128, false);
     if (!hit) {
         auto tmp = file;

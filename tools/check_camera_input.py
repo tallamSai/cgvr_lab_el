@@ -50,11 +50,14 @@ def wait_until(test, seconds=8):
 
 
 def owned_window():
-    window = api.FindWindowW(None, "REALITY SHIFT | Asset inspection")
     pid = w.DWORD()
-    if window:
-        api.GetWindowThreadProcessId(window, c.byref(pid))
-    return window if pid.value == proc.pid else None
+    for title in ("REALITY SHIFT | Asset inspection", "REALITY SHIFT"):
+        window = api.FindWindowW(None, title)
+        if window:
+            api.GetWindowThreadProcessId(window, c.byref(pid))
+            if pid.value == proc.pid:
+                return window
+    return None
 
 
 def client_size():
@@ -158,8 +161,25 @@ def key(code, down):
 
 
 def focus():
-    api.SetForegroundWindow(hwnd)
-    wait_until(lambda: api.GetForegroundWindow() == hwnd)
+    if api.GetForegroundWindow() == hwnd:
+        return
+    self_thread = c.windll.kernel32.GetCurrentThreadId()
+    target = api.GetWindowThreadProcessId(hwnd, None)
+    def focus_game():
+        if api.GetForegroundWindow() == hwnd:
+            return True
+        current = api.GetWindowThreadProcessId(api.GetForegroundWindow(), None)
+        joined = [t for t in {current, target} if t and t != self_thread
+                  and api.AttachThreadInput(self_thread, t, True)]
+        try:
+            api.BringWindowToTop(hwnd)
+            api.SetForegroundWindow(hwnd)
+            api.SetFocus(hwnd)
+        finally:
+            for t in reversed(joined):
+                api.AttachThreadInput(self_thread, t, False)
+        return api.GetForegroundWindow() == hwnd
+    wait_until(focus_game)
 
 
 def move_mouse(dx, dy):
@@ -191,6 +211,7 @@ with log.open("w") as sink:
     proc = subprocess.Popen(
         [
             root / "build" / args.config / "RealityShift.exe",
+            "--camera-input-test",
             "--width",
             "1000",
             "--height",
@@ -275,6 +296,7 @@ with log.open("w") as sink:
             window_key(ord("W"), True)
             time.sleep(0.2)
             api.ShowWindow(hwnd, 6)
+            wait_until(lambda: api.IsIconic(hwnd))
             time.sleep(0.25)
             window_key(ord("W"), False)
             api.ShowWindow(hwnd, 9)
