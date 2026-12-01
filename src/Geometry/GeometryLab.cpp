@@ -82,7 +82,7 @@ void GeometryLab::press(size_t index,ViewMode mode){
 void GeometryLab::resetRoom(){
     traversal.safePlatform=0;
     selected=transaction=aimed=pressTarget=previewSocket=-1;
-    travel=dragSign=0;entry=nullptr;stroke=brush=help=morphHeld=canInsert=false;
+    bridgePreview=-1;travel=dragSign=0;entry=nullptr;stroke=brush=help=morphHeld=canInsert=false;
     wheelResidual=matchFlash=deniedTime=0;observed={};checkMatches=true;
     std::fill(props.signals.begin(),props.signals.end(),0);
     for(auto &s:props.sequences){s.next=1;s.flash=0;}
@@ -469,6 +469,7 @@ size_t GeometryLab::update(Preview &preview, float dt) {
         preview.storyGhosts=true;preview.storyGhost=-1;
         for(auto &s:sockets)if(campaign->allowsBody(s.spec.name)){preview.storyGhost=int(s.mesh);break;}
     }
+    preview.bridgeGhost=bridgePreview>=0?int(sockets[bridgePreview].mesh):-1;
     preview.placementGhost=previewSocket>=0?int(sockets[previewSocket].mesh):-1;
     for(auto &mount:props.mounts){
         bool mounted=props.signals[mount.signal]!=0;

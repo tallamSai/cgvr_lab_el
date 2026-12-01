@@ -605,9 +605,15 @@ int main(int argc, char **argv) {
             if (!play.paused)
                 lab.controls(input, eye, aim, activeRoom && !benchmark && ready, dab && !wasHeld, telemetry.settings.mode,
                              height, telemetry.settings.fov);
+            bool rotateBridge=input.pressed(rs::Action::Up) && input.captured();
+            // A free cursor leaves the held object at its current aim. Only a valid
+            // bridge insertion accepts E there, with keyboard ownership and focus.
+            bool freeHold=wasHeld && !input.captured();
+            if(freeHold)carryKey=carryKey && lab.bridgePreview>=0 && lab.canInsert &&
+                glfwGetWindowAttrib(w,GLFW_FOCUSED) && !telemetry.wantsKeyboard();
             if (!play.paused)
-                physics.carry(lab, telemetry.settings.mode, eye, aim, activeRoom && ready && !benchmark && input.captured(),
-                              carryKey, dab && wasHeld, holdWheel);
+                physics.carry(lab, telemetry.settings.mode, eye, aim, activeRoom && ready && !benchmark && (input.captured() || freeHold),
+                              carryKey, dab && wasHeld, holdWheel,rotateBridge);
             const bool measureMorph=onPath && morphSequence;
             const double startEdit=measureMorph?glfwGetTime():0.;
             if(measureMorph){

@@ -217,7 +217,7 @@ void Preview::drawSockets(const glm::mat4 &vp,glm::vec3 eye,unsigned depth,Telem
     glProgramUniform1f(ghostProgram, 7, float(glfwGetTime()));
     for(const auto &s:ghosts){
         if((storyGhosts && int(s.mesh)!=storyGhost) || !s.modes.visible(mode))continue;
-        glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,float(s.matched || int(s.mesh)==placementGhost));
+        glProgramUniform4f(ghostProgram,4,s.position.x,s.position.y,s.position.z,int(s.mesh)==bridgeGhost?(bridgeGhost==placementGhost?1.f:-1.f):float(s.matched || int(s.mesh)==placementGhost));
         const auto &g=geometry[s.mesh];
         glBindVertexArray(g.vao);glDrawElements(GL_TRIANGLES,g.count,GL_UNSIGNED_INT,nullptr);
         ++stats.draws;stats.triangles+=g.count/3;

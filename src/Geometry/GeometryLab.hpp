@@ -53,7 +53,7 @@ class GeometryLab {
     bool editing() const { return selected >= 0; }
     void (*onDimensionsMatched)(const SocketSpec &) = nullptr;
     int aimed = -1, pressTarget = -1;
-    int previewSocket=-1;
+    int previewSocket=-1,bridgePreview=-1;
     Campaign *campaign=nullptr;
     bool socketAllowed(int i)const;
     bool bodyAllowed(int i)const;

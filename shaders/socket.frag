@@ -10,6 +10,6 @@ void main(){
     vec2 d=min(uv,1.-uv)/max(fwidth(uv),vec2(.00001));
     float outline=1.-smoothstep(.55,1.8,min(d.x,d.y));
     float rim=pow(1.-abs(dot(normalize(n),normalize(eye-world))),2.);
-    color=vec4(mix(vec3(.10,.69,.95),vec3(.24,1.,.32),socket.w),
-        clamp(.09+.68*max(outline,rim)+(.30+.18*sin(time*5.))*socket.w,0.,1.));
+    color=vec4(socket.w<0.?vec3(1.,.08,.08):mix(vec3(.10,.69,.95),vec3(.24,1.,.32),socket.w),
+        clamp(.09+.68*max(outline,rim)+(.30+.18*sin(time*5.))*abs(socket.w),0.,1.));
 }

@@ -92,8 +92,9 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
             auto hint=lab.discoveredHint();
             if(hint[0])label(w/2-int(std::strlen(hint))*5,h/2+32,hint);
         }else if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};
-        const char *hint=!captured?"Tab capture mouse"
+        const char *hint=!captured?(holding && lab.bridgePreview>=0?(lab.canInsert?"E seat bridge   Tab capture":"Tab capture to aim at dock"):"Tab capture mouse")
                          : lab.editing()?lab.toolHint()
+                         : holding && lab.bridgePreview>=0?(lab.canInsert?"R rotate 90   E seat bridge":"R rotate 90   E drop   Aim at dock")
                          : holding?(lab.canInsert?"E insert":lab.developer?"E drop   Click throw":"Wheel distance   E drop")
                          : lab.pressTarget>=0?"E interact"
                          : lab.editableAim()?(lab.canLift?"F reshape   E take":"F reshape")

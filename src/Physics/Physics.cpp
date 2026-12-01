@@ -175,6 +175,21 @@ struct Physics::Impl {
     bool upright=false;
     int snapping=-1;
     float snapTime=0;
+    bool bridgeSnap=false;
+    glm::quat carryRotation{1,0,0,0},snapRotation{1,0,0,0};
+    float liftHeight=0;
+    glm::vec3 snapPoint(float t) const {
+        if(!bridgeSnap)return glm::mix(snapStart,snapEnd,t);
+        glm::vec3 aboveStart=snapStart,aboveEnd=snapEnd;
+        aboveStart.y=aboveEnd.y=liftHeight;
+        if(t<.2f)return glm::mix(snapStart,aboveStart,t/.2f);
+        if(t<.52f)return glm::mix(aboveStart,aboveEnd,(t-.2f)/.32f);
+        if(t<.7f)return aboveEnd;
+        return glm::mix(aboveEnd,snapEnd,(t-.7f)/.3f);
+    }
+    glm::quat snapFacing(float t) const {
+        return glm::slerp(snapRotation,glm::quat(1,0,0,0),glm::smoothstep(.52f,.70f,t));
+    }
     glm::vec3 snapStart{},snapEnd{},worldMin{},worldMax{};
     float distance=1.2f;
     glm::vec3 direction{0,0,-1};
@@ -474,8 +489,8 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
     }
 }
 void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir, bool enabled, bool toggle,
-                    bool toss,float wheel) {
-    lab.canInsert=false;lab.previewSocket=-1;
+                    bool toss,float wheel,bool rotate) {
+    lab.bridgePreview=-1;lab.canInsert=false;lab.previewSocket=-1;
     p->direction=dir;p->distance=glm::clamp(p->distance+.12f*wheel,.65f,2.2f);
     p->eye = eye;
     p->holdTarget = eye + dir * 1.4f;
@@ -490,8 +505,23 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
             const int index=p->held;
             auto &dyn=p->bodies[index];auto shape=bi.GetShape(dyn.id);
             const auto &bounds=body.shape.collider();
-            float nearest=.60001f;int choice=-1;
+            const bool bridge=body.spec.tool==EditTool::StretchAxis;
+            if(bridge)lab.bridgePreview=int(body.socket);
+            float nearest=bridge?2.65f:.60001f;int choice=-1;
             IgnoreSingleBodyFilter ignore(dyn.id);
+            // Check a quarter turn in 5-degree increments before rotating the carried beam.
+            auto clearPose=[&](glm::vec3 pos,glm::quat q){
+                ClosestHitCollisionCollector<CollideShapeCollector> hit;
+                auto pose=RMat44::sRotationTranslation(jq(q),jv(pos)).PreTranslated(shape->GetCenterOfMass());
+                p->world.GetNarrowPhaseQuery().CollideShape(shape,Vec3::sReplicate(1),pose,{},RVec3::sZero(),hit,{},{},ignore);
+                return !hit.HadHit() || hit.mHit.mPenetrationDepth<.004f;
+            };
+            if(bridge && rotate){
+                auto next=std::abs(p->carryRotation.w)>.9f?glm::angleAxis(glm::radians(90.f),glm::vec3(0,1,0)):glm::quat(1,0,0,0);
+                bool clear=true;
+                for(int i=1;i<=18 && clear;++i)clear=clearPose(dyn.current.pos,glm::slerp(p->carryRotation,next,i/18.f));
+                if(clear){p->carryRotation=next;bi.SetRotation(dyn.id,jq(next),EActivation::Activate);}
+            }
             for(size_t k=0;k<lab.socketEntities().size();++k){
                 const auto &s=lab.socketEntities()[k];
                 if(!lab.socketAllowed(int(k)) || (k!=body.socket && !s.spec.acceptAny) || s.matched || !s.spec.modes.canInteract(mode) ||
@@ -499,6 +529,38 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
                    glm::any(glm::greaterThan(glm::abs(bounds.dimensions()-s.spec.dimensions),s.spec.tolerance+glm::vec3(.00001f))))continue;
                 auto delta=s.spec.position-dyn.current.pos;float distance=glm::length(delta);
                 if(distance>=nearest)continue;
+                if(bridge){
+                    const auto toDock=s.spec.position-eye;
+                    // Magnetic docks take over the final reach from either lip. Require
+                    // deliberate aim, correct dimensions and a clear lifted path.
+                    if(glm::length(toDock)>3.75f || glm::dot(glm::normalize(toDock),dir)<.65f)continue;
+                    p->bridgeSnap=true;p->snapStart=dyn.current.pos;p->snapEnd=s.spec.position;
+                    p->snapRotation=p->carryRotation;
+                    p->liftHeight=std::max(p->snapStart.y,s.spec.position.y+.65f);
+                    bool clear=true;
+                    // Translate above the dock, turn there, then lower. Each
+                    // translation is a convex cast at its actual orientation.
+                    auto clearLeg=[&](glm::vec3 from,glm::vec3 to,glm::quat q){
+                        auto delta=to-from;
+                        if(glm::dot(delta,delta)<1.e-9f)return true;
+                        ClosestHitCollisionCollector<CastShapeCollector> hit;
+                        auto cast=RShapeCast::sFromWorldTransform(shape,Vec3::sReplicate(1),
+                            RMat44::sRotationTranslation(jq(q),jv(from)),jv(delta));
+                        p->world.GetNarrowPhaseQuery().CastShape(cast,{},RVec3::sZero(),hit,{},{},ignore);
+                        return !hit.HadHit() || hit.mHit.mFraction>=.999f ||
+                               hit.mHit.mPenetrationAxis.Dot(jv(delta))<=.00001f;
+                    };
+                    auto lifted=p->snapPoint(.20f),above=p->snapPoint(.52f);
+                    glm::quat aligned(1,0,0,0);
+                    clear=clearLeg(p->snapStart,lifted,p->carryRotation) &&
+                          clearLeg(lifted,above,p->carryRotation);
+                    if(std::abs(p->carryRotation.w)<.99f)
+                        for(int i=1;i<=18 && clear;++i)
+                            clear=clearPose(above,glm::slerp(p->carryRotation,aligned,i/18.f));
+                    clear=clear && clearLeg(above,p->snapEnd,aligned) && clearPose(p->snapEnd,aligned);
+                    if(clear){nearest=distance;choice=int(k);}
+                    continue;
+                }
                 // Sweep the whole held volume. Ignore shallow resting contacts parallel to the path.
                 struct Blocker : CastShapeCollector {
                     Vec3 dir;bool blocked=false;
@@ -518,6 +580,7 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
             lab.canInsert=choice>=0;lab.previewSocket=choice;
             if(toggle){
                 if(choice>=0){
+                    p->bridgeSnap=bridge;p->snapRotation=p->carryRotation;
                     p->snapping=index;p->snapStart=dyn.current.pos;
                     p->snapEnd=lab.socketEntities()[choice].spec.position;p->snapTime=0;
                 }else{
@@ -577,7 +640,10 @@ void Physics::carry(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 di
         if(p->upright){
             bi.SetMotionType(id,EMotionType::Kinematic,EActivation::Activate);
             bi.SetLinearAndAngularVelocity(id,Vec3::sZero(),Vec3::sZero());
-            bi.SetRotation(id,Quat::sIdentity(),EActivation::Activate);
+            auto &o=lab.editables()[p->held];
+            bool sideways=o.spec.tool==EditTool::StretchAxis && std::abs((o.rotation*glm::vec3(0,0,1)).x)>.7071f;
+            p->carryRotation=sideways?glm::angleAxis(glm::radians(90.f),glm::vec3(0,1,0)):glm::quat(1,0,0,0);
+            bi.SetRotation(id,jq(p->carryRotation),EActivation::Activate);
             p->bodies[p->held].kinematic=true;
         }
         bi.ActivateBody(id);
@@ -684,14 +750,14 @@ void Physics::step(float dt) {
                 }
             } hit;
             hit.direction=jv(displacement);
-            auto cast=RShapeCast::sFromWorldTransform(shape,Vec3::sReplicate(1),RMat44::sTranslation(jv(from)),jv(displacement));
+            auto cast=RShapeCast::sFromWorldTransform(shape,Vec3::sReplicate(1),RMat44::sRotationTranslation(jq(p->carryRotation),jv(from)),jv(displacement));
             p->world.GetNarrowPhaseQuery().CastShape(cast,{},RVec3::sZero(),hit,{},{},filter);
             return hit.HadHit()?glm::clamp(hit.mHit.mFraction-.002f/glm::length(displacement),0.f,1.f):1.f;
         };
         auto ray=p->direction*p->distance;
         auto target=p->eye+ray*sweep(p->eye,ray);
         auto delta=(target-b.current.pos)*float(-std::expm1(-18.f*dt));
-        bi.SetPositionAndRotation(b.id,jv(b.current.pos+delta*sweep(b.current.pos,delta)),Quat::sIdentity(),EActivation::Activate);
+        bi.SetPositionAndRotation(b.id,jv(b.current.pos+delta*sweep(b.current.pos,delta)),jq(p->carryRotation),EActivation::Activate);
     }else if (holding()) {
         auto &bi = p->world.GetBodyInterface();
         auto id = p->bodies[p->held].id;
@@ -720,10 +786,10 @@ void Physics::step(float dt) {
     }
     if(p->snapping>=0){
         auto &b=p->bodies[p->snapping];auto &o=p->lab->editables()[p->snapping];
-        p->snapTime=std::min(1.f,p->snapTime+dt/.20f);
+        p->snapTime=std::min(1.f,p->snapTime+dt/(p->bridgeSnap?.35f:.20f));
         float t=p->snapTime*p->snapTime*(3-2*p->snapTime);
-        auto pos=glm::mix(p->snapStart,p->snapEnd,t);
-        p->world.GetBodyInterface().SetPositionAndRotation(b.id,jv(pos),Quat::sIdentity(),EActivation::Activate);
+        auto pos=p->snapPoint(t);
+        p->world.GetBodyInterface().SetPositionAndRotation(b.id,jv(pos),jq(p->snapFacing(t)),EActivation::Activate);
         if(p->snapTime==1){o.position=p->snapEnd;o.rotation={1,0,0,0};o.seated=o.moved=true;p->snapping=-1;}
     }
     for (auto &b : p->bodies)
