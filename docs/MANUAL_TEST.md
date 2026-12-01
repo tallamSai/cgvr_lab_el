@@ -21,8 +21,8 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 ## Stage 2A view checks
 
 - [ ] From spawn, look toward the far wall. Press **1** and find the green wireframe button behind the left inspection cover. Change line thickness with the brackets.
-- [ ] Press **2**. On the right mounting rail, the three switches progress left to right from 35 to 55 to 80 °C. Compare them with the scale and inspect the subtle shimmer and hot bloom up close.
-- [ ] Face the cabinet at **(−5, 0.5, 3)** from the aisle. Press **3**. Check the cyan key through the cabinet and inspect the rim at a grazing angle. Move until an opaque wall or prop stands between the camera and the cabinet and check that it occludes the key.
+- [ ] Press **2**. On the right mounting rail, the three switches progress left to right from 35 to 55 to 80 Â°C. Compare them with the scale and inspect the subtle shimmer and hot bloom up close.
+- [ ] Face the cabinet at **(âˆ’5, 0.5, 3)** from the aisle. Press **3**. Check the cyan key through the cabinet and inspect the rim at a grazing angle. Move until an opaque wall or prop stands between the camera and the cabinet and check that it occludes the key.
 - [ ] Press **4**. Near surfaces are pale, distant surfaces dark. Each contour marks one metre of axial depth. Find the recessed release on the front of the sealed transfer case.
 - [ ] Press **Q**. Confirm the key, inspection button and case release disappear. Repeat the four keys quickly, ending with Q. Check that the camera stays put and Normal returns after a single dissolve.
 - [ ] In each settled mode press **F12**. Open the corresponding `screenshots/<mode>-<timestamp>.png` and check the view and legend. For AC acceptance run the same High path with `--bench --preset High --mode N` for N = 0 through 4 and compare `mode_gpu_ms` with 8 ms.
@@ -31,7 +31,7 @@ Both builds start with **MOUSE FREE | FLY** in the lower-left corner. Click the 
 
 ## Verified on the target laptop
 
-Release registered the raw mouse to the game window. The control test moved the camera with each WASD key, changed height in Fly using the original Stage 1 bindings, sprinted, switched to Walk and confirmed that W produced zero displacement while the cursor was free. F11 changed the client from 1000 × 720 to 1920 × 1080 and restored the original size. In Debug, Tab transferred input from the active ImGui cap editor to the camera. Relative mouse input turned the view by 48° horizontally and 32° vertically, and W moved it 0.96 m. The editor accepted input again after release. [Captured HUD states](measurements/camera-states.png) · [Release input readings](measurements/camera-Release.log) · [Debug input readings](measurements/camera-Debug.log)
+Release registered the raw mouse to the game window. The control test moved the camera with each WASD key, changed height in Fly using the original Stage 1 bindings, sprinted, switched to Walk and confirmed that W produced zero displacement while the cursor was free. F11 changed the client from 1000 Ã— 720 to 1920 Ã— 1080 and restored the original size. In Debug, Tab transferred input from the active ImGui cap editor to the camera. Relative mouse input turned the view by 48Â° horizontally and 32Â° vertically, and W moved it 0.96 m. The editor accepted input again after release. [Captured HUD states](measurements/camera-states.png) Â· [Release input readings](measurements/camera-Release.log) Â· [Debug input readings](measurements/camera-Debug.log)
 
 ## Chamber and renderer toggles
 
@@ -66,7 +66,7 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 
 ## Player controls and campaign
 
-- Tab captures or releases the mouse. Use WASD and mouse look. Q restores Normal; 1–4 select Wire, Thermal, X-ray and Depth. H gives a current-step hint even with a free cursor. Further nudges unlock at 20-second intervals.
+- Tab captures or releases the mouse. Use WASD and mouse look. Q restores Normal; 1â€“4 select Wire, Thermal, X-ray and Depth. H gives a current-step hint even with a free cursor. Further nudges unlock at 20-second intervals.
 - When a puzzle needs shaping, look for its subtle outline in Normal. Aim within 2.5 m and press F. Wheel uniformly scales the archive cube or changes only the bridge length. M toggles the induction cube to a sphere or the stabilizer core to a cylinder. F exits. Backspace resets and Ctrl+Z undoes up to ten changes.
 - E takes the aimed object. While carrying, use the wheel to change reach. Move the upright object to within 0.6 m of a compatible ghost. E on Insert seats it; E elsewhere sets it down. Left-click has no throw action in player mode.
 - Solved steps autosave. Choose Continue on the main menu to restore your room and inventory. Esc opens Resume, Restart Room, Settings and Main Menu. Follow the archive exit into the induction works, then enter the Void Chamber. Check the door walk, fade and next objective.
@@ -74,7 +74,7 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 - Run `--room-tour` for the first two rooms in `screenshots/g6/` and all five Void Chamber views, the active portal and ending in `screenshots/g7a/`. Run `--bench --preset High --mode 0 --room 3` on AC for the 1080p Void Chamber path. Append `--governor` to enable adaptive quality.
 - Developer inspection uses `--dev`. The automated checks are `--edit-test`, `--carry-test`, `--puzzle-test` and the event-only `--playthrough`.
 
-- [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only case release against the new **0–12 m** ramp. Check the ceiling near the warm light while moving.
+- [ ] Check the thermal switches against the legend, the X-ray cabinet key behind its cover, and the depth-only case release against the new **0â€“12 m** ramp. Check the ceiling near the warm light while moving.
 - [ ] On AC, compare High runs with `--bench --preset High --mode 0` and with `--morph` added. `morph_cpu_ms` is mean CPU deformation plus upload submission per measured frame. `morph_active_ms` averages frames that upload vertices; `morph_max_ms` is the slowest update and `upload_bytes` is the run total.
 
 ## Stage 2C physics and thermal checks
@@ -84,8 +84,8 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 - [ ] In `--dev`, aim at a settled test object within 2.5 m. E picks it up, E drops it, and left-click throws it. Try holding against a wall. The spring releases on capsule overlap or sustained separation above 0.8 m. Bodies above 45 kg cannot be lifted.
 - [ ] Edit a cube on the floor and attempt to grow it downward into the floor. Verify the mesh and dimensions stay at their last accepted state. Exit edit mode, lift it with E and set it down in a clear space before editing again.
 - [ ] Check moving shadows on old and new faces of the cube shadow map. In Wire look along the ceiling. In Normal inspect the cool shaft on the upper left.
-- [ ] High starts capped at 90 FPS. Debug → Renderer → Adaptive quality shows tier and scale. Under load the scene scales down first; the HUD stays native. After 3 seconds of 20% headroom quality can recover one tier.
-- [ ] At a sustained overload, watch for a step down within about 8 completed GPU samples. The scene can reach 60% scale. After a normal exit, relaunch with the same preset and compare the startup tier and scale with the stable values in `settings.json`. A saved tier 11 lowers High MSAA from 2× to 1× or Ultra from 4× to 2× at launch.
+- [ ] High starts capped at 90 FPS. Debug â†’ Renderer â†’ Adaptive quality shows tier and scale. Under load the scene scales down first; the HUD stays native. After 3 seconds of 20% headroom quality can recover one tier.
+- [ ] At a sustained overload, watch for a step down within about 8 completed GPU samples. The scene can reach 60% scale. After a normal exit, relaunch with the same preset and compare the startup tier and scale with the stable values in `settings.json`. A saved tier 11 lowers High MSAA from 2Ã— to 1Ã— or Ultra from 4Ã— to 2Ã— at launch.
 - [ ] In a `--bench --governor` result, check `start_tier`, `start_render_scale`, `start_msaa`, and `low_1pct_skipped_frames`. Only the 1% low omits the first three seconds of the measured path.
 - [ ] On AC run the High Normal path alone, with `--morph`, with `--phys`, and with `--governor`. Baseline benches are uncapped with fixed quality. The governor run also uses the uncapped bench path to expose GPU load.
 - [ ] For the physics drop study check that all three bodies sleep and inspect maximum penetration in metres. Compare `physics_ms` with 1 ms. For moving shadows compare `cpu_shadow_ms` and `shadow_gpu_ms` with 1 ms. NVML fields summarize mean graphics clock, device maximum clock, peak sampled temperature and the union of sampled throttle flags.
@@ -98,7 +98,19 @@ Hardware responsiveness, subjective image quality and external 1440p display pre
 - In Thermal, press the three switches with **E** in order of increasing temperature. A wrong press clears the sequence and briefly flashes the red lamp. Completing it emits SWITCH_ORDER_OK. Open the first cabinet, take its key in X-ray, and use the security reader. Its lamp turns green and the slab slides aside.
 - Use Wire for the service contact and Depth for the case release. Inspect the cell through the case window in Thermal and X-ray. Check that it disappears in the other three modes even with the lid raised.
 - Seat the 40 cm cube at the pedestal and a 50 cm sphere at the generator. Compare the idle and powered lamps. Open the case using its Depth release. Inspect the cell in both Thermal and X-ray, then take it. Seat the 50 cm cylinder at the wire-only receiver, then insert the cell at the adjacent coupling. Walk through the powered ring. Confirm the ending shows time, hints and reshapes, then test Credits and Main Menu.
-- In the Void Chamber, stretch the blank to 3.28 m. Lift it clear of the floor, walk onto the lit side tread, then aim down the channel. Scroll forward to extend reach and press E when Insert appears. Walk across. Step into the pit from each deck and check that the fade returns you to that deck.
+- In the Void Chamber, follow the dock controls below. Step into the pit from each deck and check that the fade returns you to that deck.
 - Approach to 0.3 m and inspect bevels, fittings, labels, joints and edge wear. Step back through both LOD changes and inspect silhouettes. Use the interactive viewer to inspect rear and underside surfaces.
 
 For the 0.2 ms interaction target, inspect **Interaction** in the Debug overlay while using objects. The AC benchmark reports `interaction_cpu_ms` for the fixed camera path, including aim queries, interaction state updates, transform synchronization and mesh uploads. User input is disabled on that path.
+
+## Finish the Void Chamber with keyboard and mouse
+
+1. If a previous attempt left the beam out of reach, use **Esc → Restart Room**. **Tab** captures the mouse when the HUD says **FREE**. Use the mouse to look and **W/A/S/D** to walk.
+2. On the starting deck, aim at the blank on the left. Press **F**, scroll **up** until the length reads **3.28 m**, stop scrolling and press **F** again. If you went past it, scroll down until it snaps back.
+3. Aim at the beam and press **E** to lift it. Hold it clear of the floor. **R** turns the held beam 90°. Walk to a lit side tread and aim at the centre of the ghost between the docks. Scroll up while carrying if you need more reach.
+4. **Red** means the beam cannot seat from this position. Check its length, step closer or move sideways to clear the tread. **Green** means press **E**. The docks align a sideways beam automatically. In captured mode, pressing **E** while red drops the beam. **Tab** keeps it held. With the game focused and the cursor free, **E** can still seat a green bridge unless a debug widget owns the keyboard. Recapture with **Tab**, step onto the beam and walk to the far deck.
+5. At the case on the left, press **4** (Depth), aim at the release and press **E**. Look down at the exposed cell in **2** (Thermal) and **3** (X-ray). Keep it in sight and press **E** to take it.
+6. Press **Q** for Normal and aim at the core on the right. Press **F**, **M**, **F** to make a cylinder. Press **1** (Wire), take the core with **E**, and press **E** at **Insert** to seat it. Aim at the small coupling immediately to its right and press **E** to insert the energy cell.
+7. Press **Q** for Normal and walk through the centre of the powered ring. **H** gives a hint for the current step.
+
+The Windows regression command is `".\build\Release\RealityShift.exe" --bridge-input-test`. It opens its own focused game window and uses a separate test checkpoint. The Debug build exercises placement with the cursor free.
