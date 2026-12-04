@@ -71,7 +71,7 @@ int main(int argc, char **argv) {
             std::string a = argv[i];
             if(a=="--room2-cost" || a=="--room2-check"){roomCost=true;costCheck=a=="--room2-check";continue;}
             if(a=="--camera-input-test"){cameraInputTest=developer=true;continue;}
-            if(a=="--bridge-input-test"){bridgeInputTest=true;continue;}
+            if(a=="--bridge-input-test" || a=="--room3-input-test"){bridgeInputTest=true;continue;}
             if(a=="--room-tour"){roomTour=true;continue;}
             if(a=="--room"){
                 if(++i>=argc || (argv[i][0]<'1' || argv[i][0]>'3' || argv[i][1]))
@@ -646,7 +646,7 @@ int main(int argc, char **argv) {
                         endTime+=float(elapsed);play.roomFade=glm::smoothstep(0.f,.55f,endTime);
                         if(endTime>=.55f){
                             play.showEnding(campaign.stats);destination=campaign.position();
-                            checkpoint->save(destination);play.save(settingsFile);input.capture(false);input.discardEdges();
+                            checkpoint->save(destination);if(!transientSettings)play.save(settingsFile);input.capture(false);input.discardEdges();
                         }
                     }
                     if(campaign.roomIndex()!=oldRoom){transition=0;switchedRoom=false;}
@@ -726,7 +726,7 @@ int main(int argc, char **argv) {
             const double swapStart = (profile || onPath) ? glfwGetTime() : 0;
             glfwSwapBuffers(w);
             if(bridgeInputTest && ready && active==2 &&
-               bridgeDriver.advance(w,input,camera,lab,physics,campaign))break;
+               bridgeDriver.advance(w,input,camera,lab,physics,campaign,play.paused && play.page==Page::Ending && play.completed))break;
             const double capStart = (profile || onPath) ? glfwGetTime() : 0;
             if (onPath) {
                 for (size_t i = 0; i < 3; ++i)

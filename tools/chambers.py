@@ -315,8 +315,10 @@ def void_chamber():
     m.box([2.80,.24,-3.08],[.42,.48,.42],'titanium')
     m.ring([2.8,.48,-3.08],.168,.125,.07,'amethyst')
     solid(level,'Power coupling',[2.8,.24,-3.08],[.42,.48,.42])
-    prop(level,'Sealed transfer case',[-2.36,0,-3.38])
+    case=prop(level,'Sealed transfer case',[-2.36,0,-3.38])
+    case['controls'][0].update(useOnSurface=True,latched=True,hideAfter='@release')
     cell=prop(level,'Field cell',[-2.36,.16,-3.38]);cell['mountAt']=[2.8,.49,-3.08]
+    cell['controls'][0]['useOnSurface']=True
     instrument(level,'Bridge blank',[-1.55,.32,2.99],'Bridge socket',[0,.34,0])
     level['manipulables'][-1].update(dimensions=[.64,.64,.64],stretchAxis='z')
     level['sockets'][-1]['dimensions']=[.64,.64,3.28]

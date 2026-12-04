@@ -81,7 +81,10 @@
           },
           "signal": "@release",
           "verb": "Open",
-          "event": "CONTAINER_TOGGLED"
+          "event": "CONTAINER_TOGGLED",
+          "useOnSurface": true,
+          "latched": true,
+          "hideAfter": "@release"
         }
       ]
     },
@@ -114,7 +117,8 @@
           "hideAfter": "cell_taken",
           "latched": true,
           "event": "CELL_TAKEN",
-          "subject": "Field cell"
+          "subject": "Field cell",
+          "useOnSurface": true
         }
       ],
       "mountWhen": "cell_inserted",

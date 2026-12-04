@@ -13,7 +13,7 @@
 
 namespace rs {
 bool BridgeInputTest::advance(GLFWwindow *window,const Controls &input,const Camera &camera,
-                             const GeometryLab &lab,const Physics &physics,const Campaign &game){
+                             const GeometryLab &lab,const Physics &physics,const Campaign &game,bool ending){
     const double now=glfwGetTime();
     const auto hwnd=glfwGetWin32Window(window);
     if(started<0){
@@ -31,11 +31,14 @@ bool BridgeInputTest::advance(GLFWwindow *window,const Controls &input,const Cam
     if(GetForegroundWindow()!=hwnd)throw std::runtime_error("FAIL bridge input: game window lost focus");
     const auto &beam=lab.editables().at(0);
     const auto &socket=lab.socketEntities().at(beam.socket).spec;
-    if(now-changed>6. || now-started>32.){
+    if(now-changed>6. || now-started>65.){
         std::fprintf(stderr,"FAIL bridge input phase=%d waypoint=%d aim=%d held=%d editing=%d ready=%d camera=(%.2f %.2f %.2f) look=(%.1f %.1f) beam=(%.2f %.2f %.2f) yaw_q=%.2f length=%.3f\n",
             int(phase),waypoint,lab.aimed,physics.holding(),lab.editing(),lab.canInsert,camera.current.x,camera.current.y,camera.current.z,
             camera.yaw,camera.pitch,beam.position.x,beam.position.y,beam.position.z,beam.rotation.w,beam.shape.collider().dimensions().z);
-        throw std::runtime_error("Bridge input did not reach the next observable state");
+        std::fprintf(stderr,"Room step=%d prompt=%s observed=%.*s mode=%d core=(%.2f,%.2f,%.2f)\n",
+            game.stepIndex(),lab.usePrompt(),int(lab.observed.size()),lab.observed.data(),int(lab.lastView),
+            lab.editables()[1].position.x,lab.editables()[1].position.y,lab.editables()[1].position.z);
+        throw std::runtime_error("Room 3 input did not reach the next observable state");
     }
     auto next=[&](Phase to){phase=to;changed=now;};
     // WM_KEYDOWN/UP are scoped to this HWND. GLFW maintains the same held-key
@@ -67,6 +70,10 @@ bool BridgeInputTest::advance(GLFWwindow *window,const Controls &input,const Cam
         if(glm::length(delta)<.09f){forward(false);return true;}
         forward(look({target.x,pos.y,target.y}));return false;
     };
+    const auto &core=lab.editables().at(1);
+    const auto &receiver=lab.socketEntities().at(core.socket).spec;
+    const glm::vec3 caseLid(-2.20f,.69f,-3.34f),cellTop(-2.36f,.53f,-3.38f);
+    auto prompt=[&](std::string_view verb){return verb==lab.usePrompt();};
     switch(phase){
     case Take:
         if(!input.captured()){
@@ -134,10 +141,69 @@ bool BridgeInputTest::advance(GLFWwindow *window,const Controls &input,const Cam
                     " after recapture"
 #endif
                 );
-                next(Finished);
+                next(CaseApproach);
             }
         }
         break;}
+    case CaseApproach:
+        if(walkTo({-1.44f,-3.36f}))next(CaseNormal);
+        break;
+    case CaseNormal:
+        if(look(caseLid)){
+            if(prompt("Open"))throw std::runtime_error("FAIL case opened outside Depth");
+            tap('4');next(CaseDepth);
+        }break;
+    case CaseDepth:
+        if(lab.lastView==ViewMode::Depth && look(caseLid) && prompt("Open")){
+            tap('E');next(CaseOpen);
+        }break;
+    case CaseOpen:
+        if(game.stepIndex()==2 && now-changed>.6){
+            tap('2');next(CellThermal);
+        }break;
+    case CellThermal:
+        if(look(cellTop) && lab.lastView==ViewMode::Thermal && lab.observed=="Field cell"){
+            if(prompt("Take"))throw std::runtime_error("FAIL cell taken before second signature");
+            tap('3');next(CellXray);
+        }break;
+    case CellXray:
+        if(look(cellTop) && lab.lastView==ViewMode::Xray && game.stepIndex()==3 && prompt("Take")){
+            tap('E');next(TakeCell);
+        }break;
+    case TakeCell:
+        if(game.stepIndex()==4){tap('Q');next(CoreApproach);}break;
+    case CoreApproach:
+        if(walkTo({1.55f,-3.78f}))next(CoreEdit);
+        break;
+    case CoreEdit:
+        if(look(core.position) && lab.editableAim()){tap('F');next(CoreMorph);}break;
+    case CoreMorph:
+        if(lab.editing()){tap('M');next(CoreDone);}break;
+    case CoreDone:
+        if(!core.shape.animating() && core.shape.collider().shape==Shape::Cylinder){
+            tap('F');tap('1');next(CoreLift);
+        }break;
+    case CoreLift:
+        if(lab.lastView==ViewMode::Wire && !lab.editing() && look(core.position) && lab.canLift){
+            tap('E');next(CoreSeat);
+        }break;
+    case CoreSeat:
+        if(physics.holding() && look(receiver.position) && lab.canInsert){tap('E');next(Charge);}break;
+    case Charge:
+        if(game.stepIndex()==5 && look({2.8f,.53f,-2.87f}) && prompt("Insert")){
+            tap('E');next(PortalApproach);
+        }break;
+    case PortalApproach:
+        if(game.stepIndex()==6 && walkTo({0,-3.69f})){tap('Q');next(PortalWalk);}break;
+    case PortalWalk:
+        if(game.ended()){forward(false);next(Results);}
+        else walkTo({0,-5.1f});
+        break;
+    case Results:
+        if(ending){
+            std::puts("PASS Room 3 input: E Open on case lid in Depth, dual cell signatures, E Take, cylinder seated in Wire, cell inserted, walked into portal, You escaped screen");
+            next(Finished);
+        }break;
     case Finished:return true;
     }
     return false;

@@ -88,7 +88,9 @@ void EditHud::draw(int w, int h, const GeometryLab &lab, bool captured, bool hol
         bool usable=captured && !lab.editing() && ((holding && lab.canInsert) || (!holding && prompt[0]));
         if(usable){
             glyph[count++]={w/2-8,h/2-8,-8,0};
-            label(w/2-int(std::strlen(prompt))*5,h/2+12,prompt);
+            char command[32];
+            std::snprintf(command,sizeof(command),"%s%s",std::strcmp(prompt,"Locked")==0?"":"E  ",prompt);
+            label(w/2-int(std::strlen(command))*5,h/2+12,command);
             auto hint=lab.discoveredHint();
             if(hint[0])label(w/2-int(std::strlen(hint))*5,h/2+32,hint);
         }else if(captured)glyph[count++]={w/2-1,h/2-1,-1,0};

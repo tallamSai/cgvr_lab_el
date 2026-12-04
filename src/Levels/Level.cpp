@@ -190,6 +190,7 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
                 if(signal>=0 || joint>=0 || hide>=0)scene.props.nodes.push_back({n,node.local,joint,signal,when,hide,mount});
             }
         }
+        const auto firstCollider=scene.colliders.size();
         for(const auto &box:desc.at("colliders")){
             StaticCollider c;c.hide=hide;c.mount=mount;c.mountOffset=offset;c.name=name;c.center=origin+v(box.at("center"));
             if(box.contains("points")){for(const auto &pt:box.at("points"))c.hull.push_back(v(pt));}
@@ -212,6 +213,13 @@ static Scene load(const fs::path &assets, const fs::path &level,bool viewer,bool
             auto part=ctrl.value("part",std::string{});
             scene.props.controls.push_back({origin+v(ctrl.at("point")),m,slot(ctrl.at("signal")),
                 order,joints.count(part)?joints.at(part):-1,sequence});
+            if(ctrl.value("useOnSurface",false)){
+                for(size_t k=firstCollider;k<scene.colliders.size();++k){
+                    auto &c=scene.colliders[k];
+                    if(c.useControl>=0)throw std::runtime_error("Ambiguous surface interaction on "+name);
+                    c.useControl=int(scene.props.controls.size())-1;
+                }
+            }
             auto &action=scene.props.controls.back();
             const std::string verb=ctrl.value("verb",std::string("Press"));
             if(verb=="Open")action.verb=UseVerb::Open;

@@ -293,13 +293,13 @@
           "hints": [
             "Inspect the sealed case.",
             "Look for a change in its surface depth.",
-            "Press 4, aim at the case release and press E."
+            "Press 4 for Depth. Look at the case within reach and press E to open it."
           ],
           "signals": {
             "Sealed transfer case@release": 1
           },
           "seat": [],
-          "objective": "Release the sealed case"
+          "objective": "4 Depth: open the sealed case"
         },
         {
           "id": "CELL_IDENTIFIED",
@@ -329,7 +329,7 @@
             "Sealed transfer case@release": 1
           },
           "seat": [],
-          "objective": "Identify the energy cell"
+          "objective": "Inspect the cell in 2 Thermal and 3 X-ray"
         },
         {
           "id": "CELL_RECOVERED",
@@ -355,7 +355,7 @@
             "cell_carried": 1
           },
           "seat": [],
-          "objective": "Recover the energy cell"
+          "objective": "Thermal or X-ray: take the exposed cell"
         },
         {
           "id": "STABILIZED",

@@ -87,7 +87,7 @@ struct PropRig {
         names.push_back(name);signals.push_back(0);return int(names.size()-1);
     }
 };
-struct StaticCollider {int joint=-1,hide=-1,mount=-1;glm::vec3 mountOffset{};std::string name;glm::vec3 center{},size{};std::vector<glm::vec3> hull;};
+struct StaticCollider {int joint=-1,hide=-1,mount=-1;glm::vec3 mountOffset{};std::string name;glm::vec3 center{},size{};std::vector<glm::vec3> hull;int useControl=-1;};
 struct Traversal {
     struct Platform {glm::vec3 low{},high{},spawn{};};
     std::vector<Platform> platforms;

@@ -271,6 +271,7 @@ void Physics::load(const Scene &scene, GeometryLab &lab, bool debugDrawing) {
             shape = built.Get();
         }
         BodyCreationSettings settings(shape, jv(c.center), Quat::sIdentity(), EMotionType::Static, 0);
+        settings.mUserData=uint64_t(c.useControl+1);
         settings.mFriction = .75f;
         auto id = bi.CreateAndAddBody(settings, EActivation::DontActivate);
         if (id.IsInvalid())
@@ -478,7 +479,20 @@ void Physics::aim(GeometryLab &lab, ViewMode mode, glm::vec3 eye, glm::vec3 dir)
         }
         if(lab.available(i,mode)){nearest=d;lab.pressTarget=i;}
     }
-    if(lab.pressTarget>=0 || !found)return;
+    if(!found)return;
+    // A surface action belongs to the first solid the crosshair actually hits.
+    // The same Jolt ray therefore handles lid movement, reach and occlusion.
+    auto owner=p->world.GetBodyInterface().GetUserData(hit.mBodyID);
+    if(owner && lab.pressTarget<0){
+        int control=int(owner-1);
+        const auto &c=lab.props.controls.at(control);
+        if(c.modes.visible(mode) && (c.hideAfter<0 || !lab.props.signals[c.hideAfter]) &&
+           (c.showWhen<0 || lab.props.signals[c.showWhen])){
+            if(!c.subject.empty())lab.observed=c.subject;
+            if(lab.available(control,mode))lab.pressTarget=control;
+        }
+    }
+    if(lab.pressTarget>=0)return;
     for(int i=0;i<int(p->bodies.size());++i){
         if(hit.mBodyID!=p->bodies[i].id || !lab.editables()[i].spec.modes.canInteract(mode))continue;
         lab.observed=lab.editables()[i].spec.name;
@@ -757,7 +771,12 @@ void Physics::step(float dt) {
         auto ray=p->direction*p->distance;
         auto target=p->eye+ray*sweep(p->eye,ray);
         auto delta=(target-b.current.pos)*float(-std::expm1(-18.f*dt));
-        bi.SetPositionAndRotation(b.id,jv(b.current.pos+delta*sweep(b.current.pos,delta)),jq(p->carryRotation),EActivation::Activate);
+        auto pos=b.current.pos+delta*sweep(b.current.pos,delta);
+        // A carried core can touch the receiver's vertical lip before reaching its
+        // top. Preserve the unblocked upward motion while maintaining clearance.
+        auto lift=glm::vec3(0,std::max(0.f,b.current.pos.y+delta.y-pos.y),0);
+        if(lift.y>.00001f)pos+=lift*sweep(pos,lift);
+        bi.SetPositionAndRotation(b.id,jv(pos),jq(p->carryRotation),EActivation::Activate);
     }else if (holding()) {
         auto &bi = p->world.GetBodyInterface();
         auto id = p->bodies[p->held].id;
